@@ -22,6 +22,7 @@
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowMapCommand}" />
     <KeyBinding Gesture="Ctrl+M" Command="{Binding ShowSelectedOnMapCommand}" />
     <KeyBinding Gesture="Ctrl+R" Command="{Binding ToggleReviewedCommand}" />
+    <KeyBinding Gesture="Ctrl+Enter" Command="{Binding OpenPhotoCommand}" />
     <KeyBinding Gesture="Escape" Command="{Binding CancelImportCommand}" />
   </Window.KeyBindings>
 
@@ -189,9 +190,22 @@
           <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding IsListView}">
             <DataGrid x:Name="PhotoGrid" ItemsSource="{Binding Photos}" SelectedItem="{Binding SelectedPhoto}"
                       IsReadOnly="True" SelectionMode="Single" CanUserSortColumns="True" CanUserResizeColumns="True"
-                      GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="40"
+                      GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="52"
                       AutomationProperties.Name="Photos">
               <DataGrid.Columns>
+                <DataGridTemplateColumn Header="" Width="76" CanUserSort="False" CanUserResize="False">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                      <Border Width="56" Height="42" CornerRadius="3" ClipToBounds="True" Background="#E6E6E6" Margin="10,0,0,0"
+                              HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Panel>
+                          <PathIcon Data="{StaticResource IconImage}" Foreground="#5C5C5C" Width="18" Height="18" />
+                          <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                        </Panel>
+                      </Border>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn x:DataType="vm:PhotoItemViewModel" Header="File" Binding="{Binding FileName}" Width="2*" />
                 <DataGridTextColumn x:DataType="vm:PhotoItemViewModel" Header="Taken" Binding="{Binding TakenText}"
                                     SortMemberPath="Taken" Width="130" />
@@ -223,9 +237,10 @@
           <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding IsMapView}">
             <Panel>
               <mapsui:MapControl x:Name="MapView" />
-              <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="10,6" CornerRadius="6"
-                      Background="#F2FFFFFF" BoxShadow="0 1 4 0 #33000000">
-                <StackPanel Orientation="Horizontal" Spacing="14">
+              <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,64,12" Padding="10,6" CornerRadius="6"
+                      Background="#F2FFFFFF" BoxShadow="0 1 4 0 #33000000"
+                      ToolTip.Tip="A blue ring around a group: the selected photo is in it. An amber ring: at least one photo in the group has edit signs.">
+                <WrapPanel ItemSpacing="14" LineSpacing="4">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Ellipse Width="12" Height="12" Fill="#005FB8" Stroke="White" StrokeThickness="2" />
                     <TextBlock Text="Selected" FontSize="12" />
@@ -238,7 +253,13 @@
                     <Ellipse Width="12" Height="12" Fill="#3B3B3B" Stroke="White" StrokeThickness="2" />
                     <TextBlock Text="Other photos" FontSize="12" />
                   </StackPanel>
-                </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border Width="18" Height="18" CornerRadius="9" Background="#3B3B3B" BorderBrush="#9D5D00" BorderThickness="2">
+                      <TextBlock Text="5" Foreground="White" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Group: click to zoom in" FontSize="12" VerticalAlignment="Center" />
+                  </StackPanel>
+                </WrapPanel>
               </Border>
               <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12,12,12,32" Spacing="0">
                 <Button Classes="icon" Background="White" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in" CornerRadius="6,6,0,0">
@@ -268,6 +289,34 @@
                 <SelectableTextBlock Classes="h2" Text="{Binding SelectedPhoto.FileName}" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" />
                 <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.SubtitleText}" TextWrapping="Wrap" />
               </StackPanel>
+
+              <!-- Preview -->
+              <Border CornerRadius="8" ClipToBounds="True" Background="#E6E6E6" Height="220">
+                <Panel>
+                  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding !SelectedPhoto.HasPreview}">
+                    <PathIcon Data="{StaticResource IconImage}" Width="28" Height="28" Foreground="#5C5C5C" />
+                    <TextBlock Text="{Binding SelectedPhoto.PreviewText}" FontSize="12" Foreground="#3B3B3B" TextWrapping="Wrap"
+                               TextAlignment="Center" MaxWidth="280" />
+                  </StackPanel>
+                  <Image Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform"
+                         AutomationProperties.Name="{Binding SelectedPhoto.FileName, StringFormat='Preview of {0}'}" />
+                </Panel>
+              </Border>
+              <WrapPanel>
+                <Button Classes="cmd" Margin="0,0,8,0" Command="{Binding OpenPhotoCommand}"
+                        ToolTip.Tip="Open the photo in your default viewer (Ctrl+Enter, or double-click the row)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconOpen}" />
+                    <TextBlock Text="Open photo" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="cmd" Command="{Binding ShowInFolderCommand}" ToolTip.Tip="Show the file in File Explorer">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconFolder}" />
+                    <TextBlock Text="Show in folder" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
 
               <Border Classes="card" Background="#FDE7E9" BorderBrush="#E8A5AA" IsVisible="{Binding SelectedPhoto.HasReadError}">
                 <TextBlock Text="{Binding SelectedPhoto.ReadErrorText}" TextWrapping="Wrap" />

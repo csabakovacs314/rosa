@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PhotoLocator.Core.Export;
 using PhotoLocator.Core.Models;
 using PhotoLocator.Core.Util;
+using PhotoLocator.Desktop.Services;
 
 namespace PhotoLocator.Desktop.ViewModels;
 
@@ -196,6 +199,60 @@ public sealed partial class PhotoItemViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _reviewed;
+
+    // ----- Previews (loaded on demand; the list only asks for rows on screen) -----
+
+    private bool _thumbLoading;
+    private bool _previewLoading;
+
+    public Bitmap? Thumbnail => GetImage(ThumbnailService.ThumbSize, ref _thumbLoading, nameof(Thumbnail));
+
+    public Bitmap? Preview => GetImage(ThumbnailService.PreviewSize, ref _previewLoading, nameof(Preview), nameof(PreviewText), nameof(HasPreview));
+
+    public bool HasPreview => ThumbnailService.Shared.TryGetCached(Record.Sha256, ThumbnailService.PreviewSize) != null;
+
+    public string PreviewText =>
+        ThumbnailService.Shared.FailureReason(Record.Sha256, ThumbnailService.PreviewSize) is { } why
+            ? $"No preview: {why}"
+            : "Loading preview...";
+
+    private Bitmap? GetImage(int size, ref bool loading, params string[] notify)
+    {
+        var svc = ThumbnailService.Shared;
+        if (svc.TryGetCached(Record.Sha256, size) is { } bmp)
+        {
+            return bmp;
+        }
+
+        if (!loading && !svc.HasFailed(Record.Sha256, size))
+        {
+            loading = true;
+            _ = LoadAsync(size, notify);
+        }
+
+        return null;
+    }
+
+    private async Task LoadAsync(int size, string[] notify)
+    {
+        await ThumbnailService.Shared.GetAsync(Record.Sha256, Record.FilePath, size).ConfigureAwait(false);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (size == ThumbnailService.ThumbSize)
+            {
+                _thumbLoading = false;
+            }
+            else
+            {
+                _previewLoading = false;
+            }
+
+            foreach (var n in notify)
+            {
+                OnPropertyChanged(n);
+            }
+        });
+    }
 
     public bool Matches(string search)
     {

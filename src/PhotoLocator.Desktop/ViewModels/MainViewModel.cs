@@ -294,6 +294,8 @@ public sealed partial class MainViewModel : ObservableObject
         ShowMessage(title, detail, warning: s.Failed > 0 || s.Cancelled);
     }
 
+    public void ShowInfo(string title, string? detail) => ShowMessage(title, detail, warning: false);
+
     private void ShowMessage(string title, string? detail, bool warning)
     {
         Message = title;
@@ -371,6 +373,42 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedPhoto?.Record is { Latitude: { } lat, Longitude: { } lon })
         {
             _ui.OpenUrl(Geo.OpenStreetMapUrl(lat, lon));
+        }
+    }
+
+    [RelayCommand]
+    private void OpenPhoto()
+    {
+        if (SelectedPhoto is not { } p)
+        {
+            return;
+        }
+
+        if (File.Exists(p.FilePath))
+        {
+            _ui.OpenFile(p.FilePath);
+        }
+        else
+        {
+            ShowMessage("The original file is no longer there.", p.FilePath, warning: true);
+        }
+    }
+
+    [RelayCommand]
+    private void ShowInFolder()
+    {
+        if (SelectedPhoto is not { } p)
+        {
+            return;
+        }
+
+        if (File.Exists(p.FilePath))
+        {
+            _ui.ShowInFolder(p.FilePath);
+        }
+        else
+        {
+            ShowMessage("The original file is no longer there.", p.FilePath, warning: true);
         }
     }
 

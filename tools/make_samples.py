@@ -226,6 +226,23 @@ def main():
         "Google", "Pixel 8", "HDR+ 1.0.641377693d", "2026:08:16 12:05:30", None, "+01:00",
         gps_ifd(51.70590, -8.52220, "2026:08:16", "11:05:31", alt=3.0)))
 
+    # 13. Portrait photo stored sideways with an EXIF orientation flag (6 = rotate 90 clockwise to view)
+    img = scene(1600, 1200, (140, 185, 225), (80, 120, 70), "rotated_portrait")
+    d = ImageDraw.Draw(img)
+    # An arrow that points to the top of the scene once the viewer applies the rotation
+    d.polygon([(200, 600), (420, 480), (420, 720)], fill=(200, 30, 30))
+    d.rectangle([420, 560, 700, 640], fill=(200, 30, 30))
+    ex = piexif.load(exif_bytes("Google", "Pixel 8", "HDR+ 1.0.641377693d", "2026:05:02 15:20:00", None, "+01:00",
+                                gps_ifd(52.65410, -7.24480, "2026:05:02", "14:20:01", alt=60.0)))
+    ex["0th"][piexif.ImageIFD.Orientation] = 6
+    save_jpeg("rotated_portrait.jpg", img, piexif.dump(ex))
+
+    # 14. A second shot on exactly the same spot as phone_dublin.jpg (map groups must not split it)
+    img = scene(1600, 1200, (135, 182, 232), (72, 122, 62), "phone_dublin_burst")
+    save_jpeg("phone_dublin_burst.jpg", img, exif_bytes(
+        "Google", "Pixel 8", "HDR+ 1.0.641377693d", "2026:10:14 10:12:02", None, "+01:00",
+        gps_ifd(53.34981, -6.26031, "2026:10:14", "09:12:04", alt=12.4, direction=245.0, h_error=8.0)))
+
     # Not a photo: must be skipped by the importer
     with open(os.path.join(OUT, "readme_not_a_photo.txt"), "w") as f:
         f.write("This file is not a photo and must be skipped.\n")

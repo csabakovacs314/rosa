@@ -11,6 +11,9 @@ namespace PhotoLocator.Core.Tests;
 
 internal static class Samples
 {
+    /// <summary>Photos in samples/ (the .txt file is not one).</summary>
+    public const int PhotoCount = 14;
+
     public static string Dir => Path.Combine(AppContext.BaseDirectory, "samples");
     public static string Path_(string name) => Path.Combine(Dir, name);
 
@@ -128,6 +131,8 @@ public class CheckTests
     [InlineData("ai_marker.jpg", Verdict.EditSigns)]
     [InlineData("screenshot.png", Verdict.MetadataRemoved)]
     [InlineData("trip/nested_kinsale.webp", Verdict.NoEditSigns)]
+    [InlineData("rotated_portrait.jpg", Verdict.NoEditSigns)]
+    [InlineData("phone_dublin_burst.jpg", Verdict.NoEditSigns)]
     public void Sample_verdicts(string file, Verdict expected)
     {
         var p = Samples.ReadChecked(file);
@@ -227,15 +232,15 @@ public class LibraryTests
         var import = new ImportService(repo);
 
         var first = await import.ImportAsync(new[] { Samples.Dir });
-        Assert.Equal(12, first.Found);
-        Assert.Equal(12, first.Added);
+        Assert.Equal(Samples.PhotoCount, first.Found);
+        Assert.Equal(Samples.PhotoCount, first.Added);
         Assert.Equal(0, first.Failed);
         Assert.False(first.Cancelled);
 
         var second = await import.ImportAsync(new[] { Samples.Dir });
         Assert.Equal(0, second.Added);
-        Assert.Equal(12, second.Duplicates);
-        Assert.Equal(12, repo.Count());
+        Assert.Equal(Samples.PhotoCount, second.Duplicates);
+        Assert.Equal(Samples.PhotoCount, repo.Count());
     }
 
     [Fact]
@@ -284,12 +289,12 @@ public class LibraryTests
         using var wb = new XLWorkbook(path);
         var ws = wb.Worksheet("Photos");
         Assert.Equal("File name", ws.Cell(1, 1).GetString());
-        Assert.Equal(13, ws.LastRowUsed()!.RowNumber()); // header + 12 photos
+        Assert.Equal(Samples.PhotoCount + 1, ws.LastRowUsed()!.RowNumber()); // header + photos
         var latCol = ws.Row(1).CellsUsed().First(c => c.GetString() == "Latitude").Address.ColumnNumber;
         var dublin = ws.RowsUsed().First(r => r.Cell(1).GetString() == "phone_dublin.jpg");
         Assert.Equal(53.34981, dublin.Cell(latCol).GetDouble(), 5);
         Assert.True(dublin.Cell(latCol + 7).HasHyperlink);
-        Assert.Equal(12 * 6 + 1, wb.Worksheet("Checks").LastRowUsed()!.RowNumber());
+        Assert.Equal(Samples.PhotoCount * 6 + 1, wb.Worksheet("Checks").LastRowUsed()!.RowNumber());
         Assert.True(wb.TryGetWorksheet("Summary", out _));
     }
 

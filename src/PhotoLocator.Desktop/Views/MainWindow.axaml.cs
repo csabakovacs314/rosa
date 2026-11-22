@@ -17,6 +17,9 @@ public partial class MainWindow : Window, IUiServices
 {
     private MapController? _map;
 
+    /// <summary>The map logic, exposed for tests.</summary>
+    public MapController? Map => _map;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -33,6 +36,7 @@ public partial class MainWindow : Window, IUiServices
         {
             MapView.Map = new Mapsui.Map();
             _map = new MapController(MapView.Map, vm);
+            PhotoGrid.DoubleTapped += (_, _) => vm.OpenPhotoCommand.Execute(null);
             vm.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(MainViewModel.SelectedPhoto) && vm.SelectedPhoto != null)
@@ -184,6 +188,37 @@ public partial class MainWindow : Window, IUiServices
         catch (Exception)
         {
             // No browser available: ignore, the URL is also in the Excel export.
+        }
+    }
+
+    public void OpenFile(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // No app registered for this file type
+        }
+    }
+
+    public void ShowInFolder(string path)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
+            }
+            else if (Path.GetDirectoryName(path) is { } dir)
+            {
+                Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
+            }
+        }
+        catch (Exception)
+        {
+            // Explorer not available
         }
     }
 

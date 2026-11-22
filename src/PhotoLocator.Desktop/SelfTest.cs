@@ -1,0 +1,93 @@
+using System.Diagnostics;
+using System.Text;
+using ClosedXML.Excel;
+using PhotoLocator.Core.Export;
+using PhotoLocator.Core.Import;
+using PhotoLocator.Core.Storage;
+using PhotoLocator.Desktop.Services;
+
+namespace PhotoLocator.Desktop;
+
+/// <summary>
+/// PhotoLocator.exe --self-test [samples folder] [report file]
+/// Imports the samples into a throwaway library, renders every preview and exports Excel.
+/// Writes a report and exits 0 when everything worked. Touches nothing outside %TEMP%.
+/// </summary>
+public static class SelfTest
+{
+    public static int Run(string[] args)
+    {
+        var samples = args.Length > 1 ? args[1] : Path.Combine(AppContext.BaseDirectory, "samples");
+        var report = args.Length > 2 ? args[2] : Path.Combine(Path.GetTempPath(), "PhotoLocator-selftest.txt");
+        var work = Path.Combine(Path.GetTempPath(), "PhotoLocator-selftest-" + Guid.NewGuid().ToString("N")[..8]);
+        var sb = new StringBuilder();
+        var ok = true;
+        void Line(string s) => sb.AppendLine(s);
+        void Check(bool pass, string what)
+        {
+            ok &= pass;
+            Line($"{(pass ? "PASS" : "FAIL")}  {what}");
+        }
+
+        var sw = Stopwatch.StartNew();
+        Line($"PhotoLocator {AppPaths.Version} self-test, {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        Line($"Samples: {samples}");
+        try
+        {
+            Directory.CreateDirectory(work);
+            var repo = new PhotoRepository(Path.Combine(work, "library.db"));
+            var s = new ImportService(repo).ImportAsync(new[] { samples }).GetAwaiter().GetResult();
+            Check(s.Found > 0, $"import found {s.Found} photos");
+            Check(s.Added == s.Found && s.Failed == 0, $"import added {s.Added}, failed {s.Failed}");
+
+            var photos = repo.GetAll();
+            Check(photos.Any(p => p.HasLocation), $"{photos.Count(p => p.HasLocation)} photos have a location");
+            Check(photos.Any(p => p.FileName.EndsWith(".heic", StringComparison.OrdinalIgnoreCase) && p.HasLocation),
+                "HEIC location read");
+
+            var rendered = 0;
+            foreach (var p in photos)
+            {
+                var dest = Path.Combine(work, "thumbs", p.Sha256 + ".jpg");
+                var err = ThumbnailRenderer.Render(p.FilePath, dest, ThumbnailService.ThumbSize);
+                if (err == null && File.Exists(dest))
+                {
+                    rendered++;
+                }
+                else
+                {
+                    Line($"      no preview for {p.FileName}: {err}");
+                }
+            }
+
+            Check(rendered == photos.Count, $"previews rendered {rendered} of {photos.Count} (Magick.NET native library loaded)");
+
+            var xlsx = Path.Combine(work, "export.xlsx");
+            new ExcelExporter().Export(photos, xlsx);
+            using (var wb = new XLWorkbook(xlsx))
+            {
+                var rows = wb.Worksheet("Photos").LastRowUsed()!.RowNumber() - 1;
+                Check(rows == photos.Count, $"Excel export has {rows} photo rows");
+            }
+        }
+        catch (Exception ex)
+        {
+            Check(false, "unexpected error: " + ex);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(work, recursive: true);
+            }
+            catch (Exception)
+            {
+                // SQLite may still hold the file for a moment; it is in %TEMP% anyway.
+            }
+        }
+
+        Line($"{(ok ? "RESULT: PASS" : "RESULT: FAIL")} in {sw.Elapsed.TotalSeconds:0.0} s");
+        File.WriteAllText(report, sb.ToString());
+        return ok ? 0 : 1;
+    }
+}

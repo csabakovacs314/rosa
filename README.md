@@ -1,13 +1,14 @@
-# Photo Location Identifier (PhotoLocator) 0.1.0
+# Photo Location Identifier (PhotoLocator) 0.2.0
 
 Windows app (Android later) that reads where and when photos were taken, checks them for signs
 of editing, keeps everything in a local database, shows the photos on a map and exports to Excel.
 
-Idea by Csaba Kovacs. Phase 0 prototype.
+Idea by Csaba Kovacs. Phase 1.
 
 ## Run it
 
-- `app\PhotoLocator.exe` in this folder is a ready-built portable exe (no install, no .NET needed).
+- `app\PhotoLocator-Setup-0.2.0.exe` installs it for your user only (no admin rights). Uninstall from Windows Settings > Apps.
+- `app\PhotoLocator.exe` is the same app as a portable exe (no install, no .NET needed).
 - First start: drag the `samples` folder onto the window to try it with the 12 synthetic photos.
 - Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a
   `data` folder beside the exe instead of `%LOCALAPPDATA%\PhotoLocator`.
@@ -17,23 +18,25 @@ Idea by Csaba Kovacs. Phase 0 prototype.
 Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 - `publish\portable\PhotoLocator.exe` (self-contained, about 90 MB)
 - `publish\small\PhotoLocator.exe` (needs the .NET 10 runtime)
+- `publish\installer\PhotoLocator-Setup-x.y.z.exe` (only when Inno Setup 6 is installed)
 
 To open in Visual Studio or Rider: `PhotoLocator.sln`.
 
-## What it does in 0.1.0
+## What it does in 0.2.0
 
 | Area | Status |
 |---|---|
 | Add photos / folders / drag and drop | Done |
 | Metadata: camera, time, time zone, GPS (lat, lon, altitude, accuracy, direction, GPS time) | Done |
-| Formats: JPEG, HEIC, PNG, WebP, TIFF, DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF | Metadata yes, previews not yet |
+| Formats: JPEG, HEIC, PNG, WebP, TIFF, DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF | Metadata and previews |
 | SHA-256 per file, duplicate detection | Done |
 | SQLite library | Done |
 | List, filters, search, details | Done |
-| Map (OpenStreetMap, cached tiles) | Done, no clustering yet |
+| Map (OpenStreetMap, cached tiles) | Done, with numbered groups |
 | Excel export | Done |
 | Authenticity checks | 6 of 12 (see below) |
-| Photo preview / thumbnails | Phase 1 |
+| Photo preview / thumbnails | Done (0.2.0) |
+| Windows installer | Done (0.2.0) |
 | Place names (offline reverse geocoding) | Phase 3 |
 | GPX / timeline matching | Phase 3 |
 | Android | Phase 4 |
@@ -60,7 +63,7 @@ two or more warnings give **Inconclusive**; otherwise **No edit signs**.
 The checks find evidence of editing. They cannot prove a photo is original, and GPS positions can be
 faked without a trace.
 
-## Phase 0 test: what I need from you
+## Real-photo test checklist
 
 The sample photos are synthetic. Please try real ones:
 1. Photos straight from your phone (iPhone HEIC and/or Android JPEG) with location on.
@@ -75,13 +78,15 @@ The sample photos are synthetic. Please try real ones:
 src/PhotoLocator.Core       metadata, checks, SQLite, import, Excel export (no UI, reused on Android)
 src/PhotoLocator.Desktop    Avalonia 11 Windows app, Mapsui map
 tests/                      xUnit tests (core) and headless UI smoke tests
-samples/                    12 synthetic sample photos (made by tools/make_samples.py)
+installer/                  Inno Setup script
+samples/                    14 synthetic sample photos (made by tools/make_samples.py)
 tools/make_samples.py       regenerates the samples (pip install pillow piexif pillow-heif)
 ```
 
 ## Third-party components
 
 Avalonia (MIT), Mapsui (MIT), BruTile (Apache 2.0), MetadataExtractor (Apache 2.0),
+Magick.NET / ImageMagick (Apache 2.0 / ImageMagick License),
 Microsoft.Data.Sqlite / SQLite (MIT / public domain), ClosedXML (MIT), CommunityToolkit.Mvvm (MIT),
 Material Design Icons path data (Apache 2.0). Map data © OpenStreetMap contributors (ODbL);
 tiles from tile.openstreetmap.org under the OSM tile usage policy (light personal use, cached).

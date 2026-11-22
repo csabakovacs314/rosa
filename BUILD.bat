@@ -5,7 +5,7 @@ REM Needs the .NET 10 SDK (dotnet --list-sdks).
 cd /d "%~dp0"
 
 echo === Tests ===
-dotnet test tests\PhotoLocator.Core.Tests -c Release || goto :fail
+dotnet test PhotoLocator.sln -c Release || goto :fail
 
 echo === Portable exe (self-contained, no .NET install needed) ===
 dotnet publish src\PhotoLocator.Desktop -c Release -r win-x64 --self-contained true ^
@@ -16,6 +16,16 @@ echo === Small exe (needs the .NET 10 runtime installed) ===
 dotnet publish src\PhotoLocator.Desktop -c Release -r win-x64 --self-contained false ^
   -p:PublishSingleFile=true -p:DebugType=none ^
   -o publish\small || goto :fail
+
+echo === Installer (Inno Setup 6, optional) ===
+set "ISCC="
+for %%P in ("%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "%ProgramFiles%\Inno Setup 6\ISCC.exe") do if exist %%P set "ISCC=%%~P"
+if defined ISCC (
+  "%ISCC%" /Q installer\PhotoLocator.iss || goto :fail
+  echo Installer: publish\installer\
+) else (
+  echo Inno Setup 6 not found, installer skipped. Get it from https://jrsoftware.org/isinfo.php
+)
 
 echo.
 echo Done. Run publish\portable\PhotoLocator.exe
