@@ -233,6 +233,71 @@ public sealed partial class PhotoItemViewModel : ObservableObject
         return null;
     }
 
+    // ----- Inspector images -----
+
+    private bool _elaLoading;
+    private bool _exifPreviewLoading;
+
+    public bool IsJpeg => Record.MimeType == "image/jpeg" ||
+                          Path.GetExtension(Record.FileName).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe";
+
+    public Bitmap? ElaImage => GetGenerated("ela", ref _elaLoading, dest =>
+        IsJpeg ? MagickPixelAnalyzer.RenderEla(Record.FilePath, dest) : "Error level analysis works on JPEG files only.",
+        nameof(ElaImage), nameof(ElaText));
+
+    public string ElaText =>
+        ThumbnailService.Shared.GeneratedFailure(Record.Sha256, "ela") is { } why ? why : "Making the error level image...";
+
+    public Bitmap? EmbeddedPreview => GetGenerated("exifpreview", ref _exifPreviewLoading, dest =>
+        MagickPixelAnalyzer.ExtractPreview(Record, dest) ? null : "This file has no embedded preview.",
+        nameof(EmbeddedPreview), nameof(EmbeddedPreviewText));
+
+    public string EmbeddedPreviewText =>
+        ThumbnailService.Shared.GeneratedFailure(Record.Sha256, "exifpreview") is { } why ? why : "Reading the embedded preview...";
+
+    public CheckItemViewModel? CheckById(string id) => Checks.FirstOrDefault(c => c.Id == id);
+
+    public string PreviewCheckText => CheckById("A04")?.Detail ?? "";
+    public string ElaCheckText => CheckById("A07")?.Detail ?? "";
+
+    private Bitmap? GetGenerated(string kind, ref bool loading, Func<string, string?> produce, params string[] notify)
+    {
+        var svc = ThumbnailService.Shared;
+        if (svc.TryGetGenerated(Record.Sha256, kind) is { } bmp)
+        {
+            return bmp;
+        }
+
+        if (!loading && svc.GeneratedFailure(Record.Sha256, kind) == null)
+        {
+            loading = true;
+            _ = LoadGeneratedAsync(kind, produce, notify);
+        }
+
+        return null;
+    }
+
+    private async Task LoadGeneratedAsync(string kind, Func<string, string?> produce, string[] notify)
+    {
+        await ThumbnailService.Shared.GetGeneratedAsync(Record.Sha256, kind, produce).ConfigureAwait(false);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (kind == "ela")
+            {
+                _elaLoading = false;
+            }
+            else
+            {
+                _exifPreviewLoading = false;
+            }
+
+            foreach (var n in notify)
+            {
+                OnPropertyChanged(n);
+            }
+        });
+    }
+
     private async Task LoadAsync(int size, string[] notify)
     {
         await ThumbnailService.Shared.GetAsync(Record.Sha256, Record.FilePath, size).ConfigureAwait(false);

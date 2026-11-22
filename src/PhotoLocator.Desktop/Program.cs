@@ -12,6 +12,11 @@ internal static class Program
             return SelfTest.Run(args);
         }
 
+        if (args.Length > 0 && args[0].Equals("--evaluate", StringComparison.OrdinalIgnoreCase))
+        {
+            return Evaluate.Run(args);
+        }
+
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

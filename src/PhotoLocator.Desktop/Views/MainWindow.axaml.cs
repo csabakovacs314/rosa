@@ -36,7 +36,8 @@ public partial class MainWindow : Window, IUiServices
         {
             MapView.Map = new Mapsui.Map();
             _map = new MapController(MapView.Map, vm);
-            PhotoGrid.DoubleTapped += (_, _) => vm.OpenPhotoCommand.Execute(null);
+            PhotoGrid.DoubleTapped += (_, _) => vm.OpenInspectorCommand.Execute(null);
+            WireMapPopup(vm);
             vm.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(MainViewModel.SelectedPhoto) && vm.SelectedPhoto != null)
@@ -74,6 +75,79 @@ public partial class MainWindow : Window, IUiServices
         {
             vm.ImportPathsCommand.Execute(paths);
         }
+    }
+
+    // ----- Map photo card -----
+
+    private readonly Avalonia.Threading.DispatcherTimer _popupHideTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
+
+    private void WireMapPopup(MainViewModel vm)
+    {
+        var popup = vm.MapPopup;
+        _popupHideTimer.Tick += (_, _) =>
+        {
+            _popupHideTimer.Stop();
+            popup.HideIfUnused();
+        };
+
+        void ScheduleHideCheck()
+        {
+            _popupHideTimer.Stop();
+            _popupHideTimer.Start();
+        }
+
+        // handledEventsToo: the map control handles pointer events itself
+        MapView.AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            var p = e.GetPosition(MapView);
+            _map?.PointerAt(p.X, p.Y);
+            ScheduleHideCheck();
+        }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        MapView.PointerExited += (_, _) =>
+        {
+            popup.PointerLeftPin();
+            ScheduleHideCheck();
+        };
+        MapPopupCard.PointerEntered += (_, _) => popup.PointerOnCard = true;
+        MapPopupCard.PointerExited += (_, _) =>
+        {
+            popup.PointerOnCard = false;
+            ScheduleHideCheck();
+        };
+
+        popup.AnchorChanged += (_, _) => PlacePopup();
+        popup.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MapPopupViewModel.IsOpen) or nameof(MapPopupViewModel.IsPinned))
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(PlacePopup, Avalonia.Threading.DispatcherPriority.Render);
+            }
+        };
+        MapPopupCard.SizeChanged += (_, _) => PlacePopup();
+        PopupLayer.SizeChanged += (_, _) => PlacePopup();
+        _map!.ViewportMoved += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(PlacePopup);
+    }
+
+    /// <summary>Puts the card beside its pin: right of it if there is room, else left; never outside the map.</summary>
+    public void PlacePopup()
+    {
+        if (_map == null || DataContext is not MainViewModel vm || !vm.MapPopup.IsOpen)
+        {
+            return;
+        }
+
+        var (x, y) = _map.ScreenOf(vm.MapPopup.WorldX, vm.MapPopup.WorldY);
+        var w = PopupLayer.Bounds.Width;
+        var h = PopupLayer.Bounds.Height;
+        var cw = MapPopupCard.Bounds.Width > 0 ? MapPopupCard.Bounds.Width : MapPopupCard.Width;
+        var ch = MapPopupCard.Bounds.Height > 0 ? MapPopupCard.Bounds.Height : 380;
+        var onScreen = x >= 0 && y >= 0 && x <= w && y <= h;
+        MapPopupCard.Opacity = onScreen ? 1 : 0;
+        MapPopupCard.IsHitTestVisible = onScreen;
+        var left = x + 20 + cw <= w - 8 ? x + 20 : x - 20 - cw;
+        var top = Math.Clamp(y - ch / 2, 8, Math.Max(8, h - ch - 8));
+        Canvas.SetLeft(MapPopupCard, Math.Max(8, left));
+        Canvas.SetTop(MapPopupCard, top);
     }
 
     // ----- Map buttons -----

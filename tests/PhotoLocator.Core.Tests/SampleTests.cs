@@ -12,7 +12,8 @@ namespace PhotoLocator.Core.Tests;
 internal static class Samples
 {
     /// <summary>Photos in samples/ (the .txt file is not one).</summary>
-    public const int PhotoCount = 14;
+    public const int PhotoCount = 20;
+    public const int CheckCount = 12;
 
     public static string Dir => Path.Combine(AppContext.BaseDirectory, "samples");
     public static string Path_(string name) => Path.Combine(Dir, name);
@@ -133,6 +134,10 @@ public class CheckTests
     [InlineData("trip/nested_kinsale.webp", Verdict.NoEditSigns)]
     [InlineData("rotated_portrait.jpg", Verdict.NoEditSigns)]
     [InlineData("phone_dublin_burst.jpg", Verdict.NoEditSigns)]
+    [InlineData("camera_original_noisy.jpg", Verdict.NoEditSigns)]
+    [InlineData("cropped_stale_exif.jpg", Verdict.EditSigns)]
+    [InlineData("photoshop_block.jpg", Verdict.Inconclusive)]
+    [InlineData("content_credentials.jpg", Verdict.NoEditSigns)]
     public void Sample_verdicts(string file, Verdict expected)
     {
         var p = Samples.ReadChecked(file);
@@ -264,7 +269,7 @@ public class LibraryTests
         Assert.Equal(new DateTime(2026, 10, 14, 10, 12, 0), p.TakenLocal);
         Assert.Equal(DateTimeKind.Utc, p.GpsTimeUtc!.Value.Kind);
         Assert.Equal(Verdict.NoEditSigns, p.Verdict);
-        Assert.Equal(6, p.Checks.Count);
+        Assert.Equal(Samples.CheckCount, p.Checks.Count);
         Assert.Equal(64, p.Sha256.Length);
         Assert.NotEmpty(repo.GetRawTags(p.Id));
 
@@ -294,7 +299,7 @@ public class LibraryTests
         var dublin = ws.RowsUsed().First(r => r.Cell(1).GetString() == "phone_dublin.jpg");
         Assert.Equal(53.34981, dublin.Cell(latCol).GetDouble(), 5);
         Assert.True(dublin.Cell(latCol + 7).HasHyperlink);
-        Assert.Equal(Samples.PhotoCount * 6 + 1, wb.Worksheet("Checks").LastRowUsed()!.RowNumber());
+        Assert.Equal(Samples.PhotoCount * Samples.CheckCount + 1, wb.Worksheet("Checks").LastRowUsed()!.RowNumber());
         Assert.True(wb.TryGetWorksheet("Summary", out _));
     }
 

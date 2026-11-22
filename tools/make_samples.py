@@ -118,6 +118,31 @@ def insert_xmp(path, xmp_xml):
         f.write(data[:2] + seg + data[2:])
 
 
+def insert_segment(path, marker, payload):
+    """Insert an APPn segment right after SOI."""
+    with open(path, "rb") as f:
+        data = f.read()
+    seg = bytes([0xFF, marker]) + (len(payload) + 2).to_bytes(2, "big") + payload
+    with open(path, "wb") as f:
+        f.write(data[:2] + seg + data[2:])
+
+
+def cbor_text(s):
+    b = s.encode()
+    assert len(b) < 256
+    return (bytes([0x60 + len(b)]) if len(b) < 24 else bytes([0x78, len(b)])) + b
+
+
+def minimal_c2pa():
+    """Not a valid signed manifest: just enough structure for the reader (JP header, jumb box, c2pa label, CBOR texts)."""
+    claim = (b"\xa2" + cbor_text("claim_generator") + cbor_text("LEICA M11-P c2pa-rs/0.32") +
+             cbor_text("actions") + b"\x81\xa1" + cbor_text("action") + cbor_text("c2pa.created"))
+    label = b"jumd" + b"c2pa\x00" * 0 + b"\x63\x32\x70\x61\x00\x11\x00\x10\x80\x00\x00\xaa\x00\x38\x9b\x71\x03c2pa\x00"
+    body = label + claim
+    box = (len(body) + 8).to_bytes(4, "big") + b"jumb" + body
+    return b"JP" + b"\x00\x01" + b"\x00\x00\x00\x01" + box
+
+
 def xmp_packet(body_attrs="", body_inner=""):
     return (
         '<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>'
@@ -242,6 +267,35 @@ def main():
     save_jpeg("phone_dublin_burst.jpg", img, exif_bytes(
         "Google", "Pixel 8", "HDR+ 1.0.641377693d", "2026:10:14 10:12:02", None, "+01:00",
         gps_ifd(53.34981, -6.26031, "2026:10:14", "09:12:04", alt=12.4, direction=245.0, h_error=8.0)))
+
+    # 15-18: careful edits that keep the camera metadata (made like the evaluation corpus)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import make_corpus as mc
+    base = mc.photo_like(7)
+    ex = mc.camera_exif(base, 7)
+    path = os.path.join(OUT, "camera_original_noisy.jpg")
+    base.save(path, "JPEG", quality=92, exif=ex)
+    on_disk = Image.open(path).convert("RGB")
+    donor = mc.jpeg_roundtrip(mc.photo_like(77), 60)
+    spliced = on_disk.copy()
+    spliced.paste(donor.crop((200, 300, 680, 660)), (900, 150))
+    spliced.save(os.path.join(OUT, "spliced_patch.jpg"), "JPEG", quality=92, exif=ex)
+    on_disk.crop((101, 203, 101 + 1120, 203 + 660)).save(os.path.join(OUT, "cropped_stale_exif.jpg"), "JPEG",
+                                                          quality=92, exif=ex)
+    mc.jpeg_roundtrip(base, 70).save(os.path.join(OUT, "double_saved.jpg"), "JPEG", quality=95,
+                                     exif=mc.camera_exif(base, 7))
+
+    # 19. Photoshop resource block (APP13) although the Software tag names a camera
+    img = scene(1200, 900, (150, 180, 210), (90, 120, 80), "photoshop_block")
+    path = save_jpeg("photoshop_block.jpg", img, exif_bytes(
+        "Canon", "Canon EOS R6", "Firmware Version 1.8.2", "2026:04:11 12:00:00", None, "+01:00"))
+    insert_segment(path, 0xED, b"Photoshop 3.0\x008BIM\x04\x04\x00\x00\x00\x00\x00\x00")
+
+    # 20. Content Credentials (C2PA) block: a minimal JUMBF box with a manifest that lists actions
+    img = scene(1200, 900, (140, 170, 220), (70, 110, 70), "content_credentials")
+    path = save_jpeg("content_credentials.jpg", img, exif_bytes(
+        "Leica Camera AG", "LEICA M11-P", "1.2.0", "2026:03:21 10:30:00", None, "+01:00"))
+    insert_segment(path, 0xEB, minimal_c2pa())
 
     # Not a photo: must be skipped by the importer
     with open(os.path.join(OUT, "readme_not_a_photo.txt"), "w") as f:

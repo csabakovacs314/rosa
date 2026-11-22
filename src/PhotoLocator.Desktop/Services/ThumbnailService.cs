@@ -174,6 +174,66 @@ public sealed class ThumbnailService
         }));
     }
 
+    /// <summary>
+    /// A cached image made by <paramref name="produce"/> (error level image, embedded preview, ...).
+    /// produce writes the file at the given path and returns null, or returns why it could not.
+    /// </summary>
+    public Task<Bitmap?> GetGeneratedAsync(string sha256, string kind, Func<string, string?> produce)
+    {
+        var key = $"{sha256}_{kind}";
+        lock (_lruLock)
+        {
+            if (_index.TryGetValue(key, out var node))
+            {
+                return Task.FromResult<Bitmap?>(node.Value.Bitmap);
+            }
+        }
+
+        if (_failed.ContainsKey(key))
+        {
+            return Task.FromResult<Bitmap?>(null);
+        }
+
+        return _inflight.GetOrAdd(key, _ => Task.Run(async () =>
+        {
+            await _gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                var file = Path.Combine(_cacheDir, sha256.Length >= 2 ? sha256[..2] : "00", key + ".jpg");
+                if (!File.Exists(file) && produce(file) is { } error)
+                {
+                    _failed[key] = error;
+                    return null;
+                }
+
+                var bmp = new Bitmap(file);
+                Remember(key, bmp);
+                return bmp;
+            }
+            catch (Exception ex)
+            {
+                _failed[key] = ex.Message;
+                return null;
+            }
+            finally
+            {
+                _gate.Release();
+                _inflight.TryRemove(key, out Task<Bitmap?>? _);
+            }
+        }));
+    }
+
+    public Bitmap? TryGetGenerated(string sha256, string kind)
+    {
+        lock (_lruLock)
+        {
+            return _index.TryGetValue($"{sha256}_{kind}", out var node) ? node.Value.Bitmap : null;
+        }
+    }
+
+    public string? GeneratedFailure(string sha256, string kind) =>
+        _failed.TryGetValue($"{sha256}_{kind}", out var r) ? r : null;
+
     private void Remember(string key, Bitmap bmp)
     {
         lock (_lruLock)

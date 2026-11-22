@@ -36,7 +36,7 @@ public static class SelfTest
         {
             Directory.CreateDirectory(work);
             var repo = new PhotoRepository(Path.Combine(work, "library.db"));
-            var s = new ImportService(repo).ImportAsync(new[] { samples }).GetAwaiter().GetResult();
+            var s = new ImportService(repo, new MagickPixelAnalyzer()).ImportAsync(new[] { samples }).GetAwaiter().GetResult();
             Check(s.Found > 0, $"import found {s.Found} photos");
             Check(s.Added == s.Found && s.Failed == 0, $"import added {s.Added}, failed {s.Failed}");
 
@@ -44,6 +44,18 @@ public static class SelfTest
             Check(photos.Any(p => p.HasLocation), $"{photos.Count(p => p.HasLocation)} photos have a location");
             Check(photos.Any(p => p.FileName.EndsWith(".heic", StringComparison.OrdinalIgnoreCase) && p.HasLocation),
                 "HEIC location read");
+
+            var pixelChecks = photos.Count(p => p.Checks.Any(c => c.CheckId == "A06" && c.Result != Core.Models.CheckResult.NoData));
+            Check(pixelChecks > 0, $"pixel checks ran on {pixelChecks} photos");
+            if (photos.FirstOrDefault(p => p.FileName == "spliced_patch.jpg") is { } spliced)
+            {
+                Check(spliced.Checks.Any(c => c.CheckId == "A07" && c.Result == Core.Models.CheckResult.Warn), "pasted-in area found in spliced_patch.jpg");
+            }
+
+            if (photos.FirstOrDefault(p => p.FileName == "double_saved.jpg") is { } twice)
+            {
+                Check(twice.Checks.Any(c => c.CheckId == "A06" && c.Result == Core.Models.CheckResult.Warn), "double save found in double_saved.jpg");
+            }
 
             var rendered = 0;
             foreach (var p in photos)

@@ -24,7 +24,7 @@ public static class TestApp
 
 internal static class Ui
 {
-    public const int PhotoCount = 14;
+    public const int PhotoCount = 20;
 
     public static string Samples => Path.Combine(AppContext.BaseDirectory, "samples");
 
@@ -132,6 +132,7 @@ public class UiSmokeTests
     private static (MainWindow, MainViewModel) Open(PhotoRepository repo)
     {
         ThumbnailService.Shared = new ThumbnailService(Ui.Temp("-thumbs"));
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         var w = new MainWindow { Width = 1320, Height = 840 };
         var vm = new MainViewModel(repo, w);
         w.DataContext = vm;
@@ -152,7 +153,7 @@ public class UiSmokeTests
     public async Task Library_list_details_previews_and_map_render()
     {
         var repo = new PhotoRepository(Ui.Temp(".db"));
-        await new ImportService(repo).ImportAsync(new[] { Ui.Samples });
+        await new ImportService(repo, new MagickPixelAnalyzer()).ImportAsync(new[] { Ui.Samples });
         var (w, vm) = Open(repo);
         Assert.Equal(Ui.PhotoCount, vm.Photos.Count);
 
@@ -176,7 +177,7 @@ public class UiSmokeTests
         vm.ShowMapCommand.Execute(null);
         Assert.True(vm.IsMapView);
         Ui.Pump(20);
-        w.Map!.ZoomToAll();
+        w.Map!.ZoomToAll(0);
         Assert.True(Ui.WaitFor(() => w.Map!.PinCount > 0));
         var located = vm.Photos.Count(p => p.HasLocation);
         Assert.InRange(w.Map!.PinCount, 1, located - 1); // at least the Dublin photos are grouped
@@ -209,5 +210,188 @@ public class UiSmokeTests
         Assert.NotNull(a);
         Assert.Same(a, b);
         Assert.True(File.Exists(svc.CachePath(sha, 160)));
+    }
+}
+
+public class Phase2UiTests
+{
+    private static async Task<(MainWindow W, MainViewModel Vm, PhotoRepository Repo)> Library()
+    {
+        var repo = new PhotoRepository(Ui.Temp(".db"));
+        await new ImportService(repo, new MagickPixelAnalyzer()).ImportAsync(new[] { Ui.Samples });
+        ThumbnailService.Shared = new ThumbnailService(Ui.Temp("-thumbs"));
+        var w = new MainWindow { Width = 1320, Height = 840 };
+        var vm = new MainViewModel(repo, w);
+        w.DataContext = vm;
+        vm.Load();
+        w.Show();
+        return (w, vm, repo);
+    }
+
+    [AvaloniaFact]
+    public async Task Pixel_checks_run_on_import()
+    {
+        var (_, vm, _) = await Library();
+        var spliced = vm.Photos.First(p => p.FileName == "spliced_patch.jpg");
+        Assert.Equal(PhotoLocator.Core.Models.Verdict.Inconclusive, spliced.Record.Verdict);
+        Assert.Equal(PhotoLocator.Core.Models.CheckResult.Warn, spliced.CheckById("A07")!.Outcome.Result);
+        var twice = vm.Photos.First(p => p.FileName == "double_saved.jpg");
+        Assert.Contains("quality 70", twice.CheckById("A06")!.Detail);
+        Assert.Equal(PhotoLocator.Core.Models.CheckResult.Fail,
+            vm.Photos.First(p => p.FileName == "edited_photoshop_vienna.jpg").CheckById("A04")!.Outcome.Result);
+    }
+
+    [AvaloniaFact]
+    public async Task Inspector_shows_evidence_and_pages_through_photos()
+    {
+        var (w, vm, _) = await Library();
+        vm.SelectedPhoto = vm.Photos.First(p => p.FileName == "edited_photoshop_vienna.jpg");
+        vm.OpenInspectorCommand.Execute(null);
+        Assert.True(vm.IsInspectorOpen);
+        Assert.False(vm.ShowLibraryContent);
+        Assert.True(Ui.WaitFor(() => vm.SelectedPhoto!.Preview != null));
+        Ui.Shot(w, "10-inspector-photo.png");
+
+        vm.ShowInspectorModeCommand.Execute("ela");
+        Assert.True(Ui.WaitFor(() => vm.SelectedPhoto!.ElaImage != null), "error level image did not load");
+        Ui.Shot(w, "11-inspector-ela.png");
+
+        vm.ShowInspectorModeCommand.Execute("preview");
+        Assert.True(Ui.WaitFor(() => vm.SelectedPhoto!.EmbeddedPreview != null), "embedded preview did not load");
+        Ui.Shot(w, "12-inspector-preview.png");
+
+        var before = vm.SelectedPhoto;
+        if (vm.NextPhotoCommand.CanExecute(null))
+        {
+            vm.NextPhotoCommand.Execute(null);
+            Assert.NotSame(before, vm.SelectedPhoto);
+            vm.PreviousPhotoCommand.Execute(null);
+            Assert.Same(before, vm.SelectedPhoto);
+        }
+
+        vm.EscapeCommand.Execute(null);
+        Assert.False(vm.IsInspectorOpen);
+        Assert.True(vm.ShowLibraryContent);
+    }
+
+    [AvaloniaFact]
+    public async Task Older_results_are_offered_a_recheck()
+    {
+        var (_, vm, repo) = await Library();
+        foreach (var r in repo.GetAll().Take(3))
+        {
+            r.EngineVersion = "0.1";
+            r.RawTags = repo.GetRawTags(r.Id);
+            repo.Update(r);
+        }
+
+        vm.DismissMessageCommand.Execute(null);
+        vm.Load();
+        Assert.Equal(3, vm.OutdatedCount);
+        Assert.True(vm.HasMessageAction);
+        await vm.RecheckOutdatedCommand.ExecuteAsync(null);
+        Assert.Equal(0, vm.OutdatedCount);
+        Assert.Contains("Checked 3 photos again", vm.Message);
+    }
+
+    [AvaloniaFact]
+    public async Task Map_card_on_hover_and_click()
+    {
+        var (w, vm, _) = await Library();
+        vm.SelectedPhoto = vm.Photos.First(p => p.FileName == "southern_rio.jpg");
+        vm.ShowMapCommand.Execute(null);
+        Ui.Pump(10);
+        var map = w.Map!;
+        map.ShowPhoto(vm.SelectedPhoto.Id, 0); // Rio is alone: a single pin
+        Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.IsSingle && c.Ids.Contains(vm.SelectedPhoto!.Id))));
+        var rio = map.Clusters.First(c => c.Ids.Contains(vm.SelectedPhoto!.Id));
+        var (x, y) = map.ScreenOf(rio.X, rio.Y);
+
+        // hover: card opens, not pinned
+        map.PointerAt(x + 2, y + 1);
+        Assert.True(vm.MapPopup.IsOpen);
+        Assert.False(vm.MapPopup.IsPinned);
+        Assert.Equal("southern_rio.jpg", vm.MapPopup.Photo!.FileName);
+        Assert.True(Ui.WaitFor(() => vm.MapPopup.Photo!.Preview != null));
+        w.PlacePopup();
+        Ui.Shot(w, "13-map-hover.png");
+
+        // pointer leaves without a click: card goes away
+        map.PointerAt(x + 200, y + 200);
+        vm.MapPopup.HideIfUnused();
+        Assert.False(vm.MapPopup.IsOpen);
+
+        // pointer on the card keeps it (WCAG 1.4.13 hoverable)
+        map.PointerAt(x, y);
+        map.PointerAt(x + 200, y + 200);
+        vm.MapPopup.PointerOnCard = true;
+        vm.MapPopup.HideIfUnused();
+        Assert.True(vm.MapPopup.IsOpen);
+        vm.MapPopup.PointerOnCard = false;
+
+        // click: pinned, stays after the pointer leaves
+        map.Tap(rio);
+        Assert.True(vm.MapPopup.IsPinned);
+        map.PointerAt(x + 200, y + 200);
+        vm.MapPopup.HideIfUnused();
+        Assert.True(vm.MapPopup.IsOpen);
+        w.PlacePopup();
+        Ui.Shot(w, "14-map-pinned.png");
+
+        // hovering another pin does not replace a pinned card; Esc closes it
+        vm.EscapeCommand.Execute(null);
+        Assert.False(vm.MapPopup.IsOpen);
+
+        // click on empty map closes a pinned card
+        map.Tap(rio);
+        map.Tap(null);
+        Assert.False(vm.MapPopup.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task Same_spot_group_pages_through_its_photos()
+    {
+        var (w, vm, _) = await Library();
+        var dublin = vm.Photos.First(p => p.FileName == "phone_dublin.jpg");
+        vm.SelectedPhoto = dublin;
+        vm.ShowMapCommand.Execute(null);
+        Ui.Pump(10);
+        var map = w.Map!;
+        map.ShowPhoto(dublin.Id, 0);
+        Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.Ids.Contains(dublin.Id))));
+        var group = map.Clusters.First(c => c.Ids.Contains(dublin.Id));
+        Assert.Equal(2, group.Count); // phone_dublin and phone_dublin_burst share one spot
+        map.Tap(group);
+        Assert.True(vm.MapPopup.IsPinned);
+        Assert.True(vm.MapPopup.IsGroup);
+        Assert.Contains("at this spot", vm.MapPopup.PositionText);
+        var first = vm.MapPopup.Photo;
+        vm.MapPopup.NextCommand.Execute(null);
+        Assert.NotSame(first, vm.MapPopup.Photo);
+        Assert.True(Ui.WaitFor(() => vm.MapPopup.Photo!.Preview != null));
+        w.PlacePopup();
+        Ui.Shot(w, "15-map-group.png");
+    }
+}
+
+public class AnalyzerResourceTests
+{
+    [Fact]
+    public void Repeated_analysis_leaves_no_imagemagick_temp_files()
+    {
+        static int Leftovers() => Directory.GetFileSystemEntries(Path.GetTempPath(), "magick-*").Length;
+        var before = Leftovers();
+        var reader = new PhotoLocator.Core.Metadata.PhotoMetadataReader();
+        var analyzer = new MagickPixelAnalyzer();
+        for (var i = 0; i < 25; i++)
+        {
+            var p = reader.Read(Path.Combine(Ui.Samples, i % 2 == 0 ? "camera_original_noisy.jpg" : "spliced_patch.jpg"));
+            p.Sha256 = "x";
+            Assert.Null(analyzer.Analyze(p).Error);
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Assert.True(Leftovers() <= before, $"ImageMagick left {Leftovers() - before} temporary files behind");
     }
 }

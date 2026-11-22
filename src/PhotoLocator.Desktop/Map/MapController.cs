@@ -3,6 +3,7 @@ using BruTile.Cache;
 using BruTile.Predefined;
 using BruTile.Web;
 using Mapsui;
+using Mapsui.Extensions;
 using Mapsui.Layers;
 using Mapsui.Projections;
 using Mapsui.Styles;
@@ -48,12 +49,19 @@ public sealed class MapController
         _map.Layers.Add(_photos);
         _map.Layers.Add(_selected);
         _map.Tapped += OnTapped;
-        _map.Navigator.ViewportChanged += (_, _) => OnViewportChanged();
+        _map.Navigator.ViewportChanged += (_, _) =>
+        {
+            OnViewportChanged();
+            ViewportMoved?.Invoke(this, EventArgs.Empty);
+        };
 
         vm.PhotosChanged += (_, _) => RefreshPhotos(force: true);
         vm.PropertyChanged += OnVmPropertyChanged;
         RefreshPhotos(force: true);
     }
+
+    /// <summary>Any pan or zoom: the view re-places the photo card.</summary>
+    public event EventHandler? ViewportMoved;
 
     public static string UserAgent => $"PhotoLocator/{AppPaths.Version} (desktop; personal use)";
 
@@ -200,38 +208,104 @@ public sealed class MapController
         _map.RefreshGraphics();
     }
 
+    /// <summary>Screen position (pixels in the map control) of a map coordinate.</summary>
+    public (double X, double Y) ScreenOf(double worldX, double worldY)
+    {
+        var p = _map.Navigator.Viewport.WorldToScreen(worldX, worldY);
+        return (p.X, p.Y);
+    }
+
+    /// <summary>Radius in pixels of a drawn pin (Mapsui symbols are 32 px at scale 1), plus a little slack.</summary>
+    private static double HitRadius(Cluster c) =>
+        16 * (c.IsSingle ? 0.55 : 0.95 + Math.Min(0.6, Math.Log10(c.Count) * 0.35)) + 4;
+
+    /// <summary>The pin or group under a screen point, if any (the nearest one when pins overlap).</summary>
+    public Cluster? HitTest(double screenX, double screenY)
+    {
+        Cluster? best = null;
+        var bestDistance = double.MaxValue;
+        foreach (var c in _clusters)
+        {
+            var (x, y) = ScreenOf(c.X, c.Y);
+            var d = Math.Sqrt((x - screenX) * (x - screenX) + (y - screenY) * (y - screenY));
+            if (d <= HitRadius(c) && d < bestDistance)
+            {
+                best = c;
+                bestDistance = d;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The photos of a pin or group, oldest first.</summary>
+    public List<PhotoItemViewModel> Members(Cluster c)
+    {
+        var ids = c.Ids.ToHashSet();
+        return _vm.AllPhotos.Where(p => ids.Contains(p.Id)).OrderBy(p => p.Taken ?? DateTime.MaxValue).ThenBy(p => p.FileName).ToList();
+    }
+
+    public bool IsSameSpot(Cluster c)
+    {
+        var members = Members(c).Where(p => p.HasLocation)
+            .Select(p => SphericalMercator.FromLonLat(p.Record.Longitude!.Value, p.Record.Latitude!.Value)).ToList();
+        return members.Count > 0 &&
+               members.Max(m => m.x) - members.Min(m => m.x) <= SameSpotMetres &&
+               members.Max(m => m.y) - members.Min(m => m.y) <= SameSpotMetres;
+    }
+
+    /// <summary>The pointer moved over the map: show, keep or release the hover card.</summary>
+    public void PointerAt(double screenX, double screenY)
+    {
+        if (HitTest(screenX, screenY) is { } c)
+        {
+            _vm.MapPopup.Hover(Members(c), IsSameSpot(c), c.X, c.Y);
+        }
+        else
+        {
+            _vm.MapPopup.PointerLeftPin();
+        }
+    }
+
     private void OnTapped(object? sender, MapEventArgs e)
     {
-        var info = e.GetMapInfo(new ILayer[] { _photos, _selected });
-        if (info?.Feature?[IdsField] is not long[] ids || ids.Length == 0)
+        var c = HitTest(e.ScreenPosition.X, e.ScreenPosition.Y);
+        e.Handled = c != null;
+        Tap(c);
+    }
+
+    /// <summary>A click on a pin pins its card; on a group it zooms in (or pins the card when zooming cannot split it).</summary>
+    public void Tap(Cluster? c)
+    {
+        if (c == null)
+        {
+            _vm.MapPopup.Close(); // click on empty map
+            return;
+        }
+
+        var members = Members(c);
+        if (members.Count == 0)
         {
             return;
         }
 
-        e.Handled = true;
-        if (ids.Length == 1)
+        if (c.IsSingle || IsSameSpot(c))
         {
-            _vm.SelectById(ids[0]);
+            var current = _vm.SelectedPhoto is { } sel && members.Contains(sel) ? sel : members[0];
+            _vm.SelectById(current.Id);
+            _vm.MapPopup.Pin(members, !c.IsSingle, c.X, c.Y, current.Id);
             return;
         }
 
-        var members = _vm.AllPhotos.Where(p => ids.Contains(p.Id) && p.HasLocation)
-            .Select(p => SphericalMercator.FromLonLat(p.Record.Longitude!.Value, p.Record.Latitude!.Value))
-            .ToList();
-        var box = new MRect(members.Min(m => m.x), members.Min(m => m.y), members.Max(m => m.x), members.Max(m => m.y));
-        if (box.Width <= SameSpotMetres && box.Height <= SameSpotMetres)
-        {
-            // Zooming in cannot split photos taken on the same spot: select the first and say so.
-            _vm.SelectById(ids[0]);
-            _vm.ShowInfo($"{ids.Length} photos were taken at this spot.",
-                "They are all in the list. Sort the list by Coordinates to see them together.");
-            return;
-        }
-
+        _vm.MapPopup.Close();
+        var box = new MRect(c.MinX, c.MinY, c.MaxX, c.MaxY);
         _map.Navigator.ZoomToBox(box.Grow(Math.Max(box.Width, box.Height) * 0.3 + 50), MBoxFit.Fit, 300);
     }
 
-    public void ZoomToAll()
+    /// <summary>Current pins and groups (for tests).</summary>
+    public IReadOnlyList<Cluster> Clusters => _clusters;
+
+    public void ZoomToAll(long duration = 300)
     {
         var points = _vm.Photos.Where(p => p.HasLocation)
             .Select(p => ToPoint(p.Record.Longitude!.Value, p.Record.Latitude!.Value))
@@ -246,30 +320,30 @@ public sealed class MapController
 
         if (points.Count == 1)
         {
-            ZoomTo(points[0]);
+            ZoomTo(points[0], duration);
             return;
         }
 
         var box = new MRect(points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y));
         var pad = Math.Max(box.Width, box.Height) * 0.15 + 500;
-        _map.Navigator.ZoomToBox(box.Grow(pad), MBoxFit.Fit, 300);
+        _map.Navigator.ZoomToBox(box.Grow(pad), MBoxFit.Fit, duration);
         _zoomedOnce = true;
     }
 
-    public void ShowPhoto(long id)
+    public void ShowPhoto(long id, long duration = 300)
     {
         var p = _vm.AllPhotos.FirstOrDefault(x => x.Id == id);
         if (p is { HasLocation: true })
         {
-            ZoomTo(ToPoint(p.Record.Longitude!.Value, p.Record.Latitude!.Value));
+            ZoomTo(ToPoint(p.Record.Longitude!.Value, p.Record.Latitude!.Value), duration);
         }
     }
 
-    private void ZoomTo(MPoint point)
+    private void ZoomTo(MPoint point, long duration = 300)
     {
         var res = _map.Navigator.Resolutions;
         var target = res.Count > 16 ? res[16] : (res.Count > 0 ? res[^1] : 2.4);
-        _map.Navigator.CenterOnAndZoomTo(point, target, 300);
+        _map.Navigator.CenterOnAndZoomTo(point, target, duration);
         _zoomedOnce = true;
     }
 

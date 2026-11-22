@@ -134,6 +134,45 @@ public sealed class PhotoRepository
         return p.Id;
     }
 
+    /// <summary>Replaces everything known about a photo (after its checks ran again). Keeps its id.</summary>
+    public void Update(PhotoRecord p)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE photos SET sha256 = $sha, file_path = $path, file_name = $name, file_size = $size, mime_type = $mime,
+                    file_type = $ftype, width = $w, height = $h, read_error = $err, taken_local = $taken, tz_offset = $tz,
+                    modified_local = $mod, camera_make = $make, camera_model = $model, lens_model = $lens, software = $sw,
+                    creator_tool = $tool, lat = $lat, lon = $lon, altitude_m = $alt, accuracy_m = $acc, direction_deg = $dir,
+                    gps_time_utc = $gps, location_source = $src, place = $place, country_code = $cc, verdict = $verdict,
+                    fail_count = $fails, warn_count = $warns, engine_version = $engine, checked_utc = $checked,
+                    imported_utc = $imported, reviewed = $reviewed, notes = $notes
+                WHERE id = $id;
+                """;
+            AddPhotoParameters(cmd, p);
+            cmd.Parameters.AddWithValue("$id", p.Id);
+            if (cmd.ExecuteNonQuery() != 1)
+            {
+                throw new InvalidOperationException($"Photo {p.Id} is not in the library.");
+            }
+        }
+
+        using (var del = c.CreateCommand())
+        {
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM metadata WHERE photo_id = $id;";
+            del.Parameters.AddWithValue("$id", p.Id);
+            del.ExecuteNonQuery();
+        }
+
+        WriteChecks(c, tx, p);
+        WriteRawTags(c, tx, p);
+        tx.Commit();
+    }
+
     private static void AddPhotoParameters(SqliteCommand cmd, PhotoRecord p)
     {
         cmd.Parameters.AddWithValue("$sha", p.Sha256);

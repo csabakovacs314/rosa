@@ -37,6 +37,15 @@ public sealed partial class PhotoMetadataReader
         }
 
         Fill(rec, dirs);
+        if (JpegInspector.LooksLikeJpeg(path))
+        {
+            rec.Jpeg = JpegInspector.Read(path);
+            if (rec.Jpeg is { Width: > 0, Height: > 0 } j)
+            {
+                (rec.Width, rec.Height) = (j.Width, j.Height);
+            }
+        }
+
         return rec;
     }
 
@@ -70,16 +79,18 @@ public sealed partial class PhotoMetadataReader
             rec.ModifiedLocal = DateTime.SpecifyKind(modified, DateTimeKind.Unspecified);
         }
 
-        // Size: EXIF first, then any directory that reports an image width/height (JPEG, PNG, WebP, HEIF)
+        // Recorded size (what the camera wrote) and actual size (the image data itself)
         if (sub != null && sub.TryGetInt32(ExifDirectoryBase.TagExifImageWidth, out var w) &&
             sub.TryGetInt32(ExifDirectoryBase.TagExifImageHeight, out var h) && w > 0 && h > 0)
         {
-            rec.Width = w;
-            rec.Height = h;
+            rec.RecordedWidth = w;
+            rec.RecordedHeight = h;
         }
-        else
+
+        (rec.Width, rec.Height) = FindImageSize(dirs);
+        if (rec.Width == null)
         {
-            (rec.Width, rec.Height) = FindImageSize(dirs);
+            (rec.Width, rec.Height) = (rec.RecordedWidth, rec.RecordedHeight);
         }
 
         if (gps != null)

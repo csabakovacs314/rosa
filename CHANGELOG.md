@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 (22 Nov 2026): Phase 2, all 12 checks, inspector, map photo card
+
+- Six new checks (engine 0.2):
+  A04 embedded preview vs photo, A05 compression signature, A06 double compression,
+  A07 pasted-in area (JPEG block grid), A08 recorded size vs actual size, A11 Content Credentials (read, not verified).
+- Verdict rule: one warning from a structure or pixel check now gives Inconclusive
+  (time warnings A02/A03 still need two).
+- Measured on a synthetic corpus of 140 photos: 0 % false alarms on originals, every edit type caught
+  (docs/evaluation.md). tools/make_corpus.py and PhotoLocator.exe --evaluate reproduce it.
+- Evidence inspector (double-click a row, Inspect, or Ctrl+I): photo, error level image and embedded
+  preview vs photo, every check with its ID, metadata. Page Up/Down or Alt+Left/Right to move, Esc to go back.
+- Map photo card: hover a pin to see the photo, date taken, camera, lens, place and check result;
+  it disappears when the pointer leaves. Click the pin to keep it open (Inspect, Open photo).
+  Close with x, Esc or a click on empty map. Groups page through their photos. Meets WCAG 2.2 SC 1.4.13.
+- Check again: re-runs all checks on the photos in the list; photos checked by an older engine are
+  offered a re-check when the app starts. Moved or changed files keep their old results and are reported.
+- Import checks up to 4 photos at once.
+- JPEG structure reader (pure .NET, ready for Android): quantization tables, libjpeg quality estimate,
+  Photoshop/Adobe segments, embedded preview position, C2PA block.
+- Fixed before release: pixel views were not released, which left ImageMagick temporary files behind
+  on large imports. Regression test added.
+- 81 core tests and 17 UI tests.
+
 ## 0.2.0 (22 Nov 2026): Phase 1, previews, map groups, installer
 
 - Photo previews: a thumbnail in every list row and a large preview in the details pane.

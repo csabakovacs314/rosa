@@ -46,8 +46,12 @@ public sealed class PhotoRecord
     public long FileSize { get; set; }
     public string? MimeType { get; set; }
     public string? FileType { get; set; }
+    /// <summary>Actual pixel size of the image data.</summary>
     public int? Width { get; set; }
     public int? Height { get; set; }
+    /// <summary>Size the camera wrote into EXIF (PixelXDimension / PixelYDimension), if any.</summary>
+    public int? RecordedWidth { get; set; }
+    public int? RecordedHeight { get; set; }
     public string? ReadError { get; set; }
 
     // Capture
@@ -90,6 +94,12 @@ public sealed class PhotoRecord
     public List<string> XmpHistoryAgents { get; set; } = new();
     public string? DigitalSourceType { get; set; }
     public bool HasExifThumbnail { get; set; }
+
+    /// <summary>JPEG structure (tables, segments, preview position). Not stored; re-read when checks run.</summary>
+    public Metadata.JpegInfo? Jpeg { get; set; }
+
+    /// <summary>Pixel measurements from the platform analyzer. Not stored.</summary>
+    public Checks.PixelFindings? Pixels { get; set; }
 
     public bool HasLocation => Latitude.HasValue && Longitude.HasValue;
 

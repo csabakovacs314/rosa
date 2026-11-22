@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PhotoLocator.Core.Checks;
 using PhotoLocator.Core.Export;
 using PhotoLocator.Core.Import;
 using PhotoLocator.Core.Models;
@@ -48,7 +49,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(PhotoRepository repository, IUiServices ui)
     {
         _repository = repository;
-        _import = new ImportService(repository);
+        _import = new ImportService(repository, new MagickPixelAnalyzer());
         _ui = ui;
         NavItems = new ObservableCollection<NavItem>
         {
@@ -87,7 +88,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(AddPhotosCommand), nameof(AddFolderCommand), nameof(ExportCommand),
-        nameof(ExportWithoutLocationCommand), nameof(CancelImportCommand), nameof(ImportPathsCommand))]
+        nameof(ExportWithoutLocationCommand), nameof(CancelImportCommand), nameof(ImportPathsCommand),
+        nameof(RecheckCommand), nameof(RecheckOutdatedCommand))]
     private bool _isImporting;
 
     [ObservableProperty]
@@ -110,7 +112,40 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _messageIsWarning;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyState), nameof(ShowLibrary))]
+    [NotifyPropertyChangedFor(nameof(HasMessageAction))]
+    private string? _messageActionText;
+
+    [ObservableProperty]
+    private IRelayCommand? _messageAction;
+
+    public bool HasMessageAction => MessageActionText != null;
+
+    // ----- Inspector (concept D) -----
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(InspectorPositionText))]
+    [NotifyCanExecuteChangedFor(nameof(NextPhotoCommand), nameof(PreviousPhotoCommand), nameof(CloseInspectorCommand))]
+    private bool _isInspectorOpen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InspectorShowsPhoto), nameof(InspectorShowsEla), nameof(InspectorShowsPreview))]
+    private string _inspectorMode = "photo";
+
+    public bool InspectorShowsPhoto => InspectorMode == "photo";
+    public bool InspectorShowsEla => InspectorMode == "ela";
+    public bool InspectorShowsPreview => InspectorMode == "preview";
+    public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen;
+
+    public string InspectorPositionText =>
+        SelectedPhoto != null && Photos.IndexOf(SelectedPhoto) is >= 0 and var i ? $"{i + 1} of {Photos.Count}" : "";
+
+    /// <summary>The photo card over the map.</summary>
+    public MapPopupViewModel MapPopup { get; } = new();
+
+    public int OutdatedCount => _all.Count(p => p.Record.EngineVersion != AuthenticityEngine.Version);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyState), nameof(ShowLibrary), nameof(ShowLibraryContent))]
     private int _libraryCount;
 
     [ObservableProperty]
@@ -128,10 +163,24 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void Load()
     {
+        var keepId = SelectedPhoto?.Id;
         _all.Clear();
         _all.AddRange(_repository.GetAll().Select(r => new PhotoItemViewModel(r)));
         LibraryCount = _all.Count;
+        SelectedPhoto = null;
         ApplyFilter();
+        if (keepId is { } id && Photos.FirstOrDefault(p => p.Id == id) is { } again)
+        {
+            SelectedPhoto = again;
+        }
+
+        OnPropertyChanged(nameof(OutdatedCount));
+        if (OutdatedCount > 0 && !HasMessage)
+        {
+            ShowMessage($"{OutdatedCount} photos were checked by an older version of the checks.",
+                "Check them again to add the new checks: embedded preview, compression, double save, pasted-in areas, image size and Content Credentials.",
+                warning: false, "Check again", RecheckOutdatedCommand);
+        }
     }
 
     partial void OnSelectedNavChanged(NavItem value) => ApplyFilter();
@@ -140,6 +189,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedPhotoChanged(PhotoItemViewModel? value)
     {
+        OnPropertyChanged(nameof(InspectorPositionText));
+        NextPhotoCommand.NotifyCanExecuteChanged();
+        PreviousPhotoCommand.NotifyCanExecuteChanged();
         if (value != null && value.RawTags.Count == 0)
         {
             foreach (var t in _repository.GetRawTags(value.Id))
@@ -151,6 +203,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ApplyFilter()
     {
+        MapPopup.Close();
         var keep = SelectedPhoto;
         var filter = SelectedNav?.Filter ?? LibraryFilter.All;
         var items = _all.Where(p => filter switch
@@ -296,11 +349,164 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void ShowInfo(string title, string? detail) => ShowMessage(title, detail, warning: false);
 
-    private void ShowMessage(string title, string? detail, bool warning)
+    private void ShowMessage(string title, string? detail, bool warning, string? actionText = null, IRelayCommand? action = null)
     {
         Message = title;
         MessageDetail = detail;
         MessageIsWarning = warning;
+        MessageActionText = actionText;
+        MessageAction = action;
+    }
+
+    [RelayCommand]
+    private void RunMessageAction()
+    {
+        var action = MessageAction;
+        Message = null;
+        MessageActionText = null;
+        MessageAction = null;
+        action?.Execute(null);
+    }
+
+    // ----- Check again -----
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task RecheckAsync() => RecheckCoreAsync(Photos.Select(p => p.Record).ToList(), "the photos in the list");
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task RecheckOutdatedAsync() =>
+        RecheckCoreAsync(_all.Where(p => p.Record.EngineVersion != AuthenticityEngine.Version).Select(p => p.Record).ToList(), "older results");
+
+    private async Task RecheckCoreAsync(IReadOnlyList<PhotoRecord> photos, string what)
+    {
+        if (photos.Count == 0)
+        {
+            ShowMessage("There is nothing to check.", "Add photos, or clear the search and filters.", warning: true);
+            return;
+        }
+
+        _importCts = new CancellationTokenSource();
+        IsImporting = true;
+        Message = null;
+        ImportDone = 0;
+        ImportTotal = photos.Count;
+        ImportText = "Checking again...";
+        var progress = new Progress<ImportProgress>(p =>
+        {
+            ImportTotal = Math.Max(1, p.Total);
+            ImportDone = p.Done;
+            ImportText = $"Checking again {p.Done} of {p.Total}{(p.CurrentFile != null ? $": {p.CurrentFile}" : "")}";
+        });
+
+        try
+        {
+            var s = await _import.RecheckAsync(photos, progress, _importCts.Token);
+            Load();
+            var parts = new List<string> { $"Checked {s.Checked} photos again" };
+            if (s.Missing > 0)
+            {
+                parts.Add($"{s.Missing} files are no longer where they were added from");
+            }
+
+            if (s.Changed > 0)
+            {
+                parts.Add($"{s.Changed} files changed since they were added (add them again to check the new version)");
+            }
+
+            if (s.Failed > 0)
+            {
+                parts.Add($"{s.Failed} could not be checked");
+            }
+
+            ShowMessage(string.Join(", ", parts) + (s.Cancelled ? ". Stopped." : "."),
+                s.Errors.Count > 0 ? string.Join(Environment.NewLine, s.Errors.Take(5)) : $"Finished in {Humanize.Duration(s.Elapsed)}.",
+                warning: s.Missing + s.Changed + s.Failed > 0 || s.Cancelled);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"Checking {what} again stopped because of an error.", ex.Message, warning: true);
+        }
+        finally
+        {
+            IsImporting = false;
+            _importCts.Dispose();
+            _importCts = null;
+        }
+    }
+
+    // ----- Inspector commands -----
+
+    [RelayCommand]
+    private void OpenInspector()
+    {
+        if (SelectedPhoto != null)
+        {
+            InspectorMode = "photo";
+            IsInspectorOpen = true;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsInspectorOpen))]
+    private void CloseInspector() => IsInspectorOpen = false;
+
+    [RelayCommand]
+    private void ShowInspectorMode(string mode) => InspectorMode = mode;
+
+    private bool CanGoNext() => IsInspectorOpen && SelectedPhoto != null && Photos.IndexOf(SelectedPhoto) < Photos.Count - 1;
+
+    private bool CanGoPrevious() => IsInspectorOpen && SelectedPhoto != null && Photos.IndexOf(SelectedPhoto) > 0;
+
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void NextPhoto() => SelectedPhoto = Photos[Photos.IndexOf(SelectedPhoto!) + 1];
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private void PreviousPhoto() => SelectedPhoto = Photos[Photos.IndexOf(SelectedPhoto!) - 1];
+
+    /// <summary>Esc: leave the inspector, or else stop an import.</summary>
+    [RelayCommand]
+    private void InspectFromPopup()
+    {
+        if (MapPopup.Photo is { } p)
+        {
+            SelectById(p.Id);
+            MapPopup.Close();
+            OpenInspector();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenFromPopup()
+    {
+        if (MapPopup.Photo is { } p)
+        {
+            SelectById(p.Id);
+            OpenPhoto();
+        }
+    }
+
+    partial void OnIsMapViewChanged(bool value)
+    {
+        if (!value)
+        {
+            MapPopup.Close();
+        }
+    }
+
+    [RelayCommand]
+    private void Escape()
+    {
+        if (MapPopup.IsOpen)
+        {
+            MapPopup.Close();
+        }
+        else if (IsInspectorOpen)
+        {
+            IsInspectorOpen = false;
+        }
+        else if (IsImporting)
+        {
+            _importCts?.Cancel();
+        }
     }
 
     [RelayCommand]
