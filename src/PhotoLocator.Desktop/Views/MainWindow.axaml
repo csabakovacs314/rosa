@@ -1,0 +1,416 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PhotoLocator.Desktop.ViewModels"
+        xmlns:core="using:PhotoLocator.Core.Models"
+        xmlns:mapsui="clr-namespace:Mapsui.UI.Avalonia;assembly=Mapsui.UI.Avalonia"
+        x:Class="PhotoLocator.Desktop.Views.MainWindow"
+        x:Name="Root"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding WindowTitle}"
+        Icon="avares://PhotoLocator/Assets/app.ico"
+        Width="1320" Height="840" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PageBrush}"
+        DragDrop.AllowDrop="True">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding AddPhotosCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+O" Command="{Binding AddFolderCommand}" />
+    <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportCommand}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding FocusSearchCommand}" />
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowListCommand}" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowMapCommand}" />
+    <KeyBinding Gesture="Ctrl+M" Command="{Binding ShowSelectedOnMapCommand}" />
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding ToggleReviewedCommand}" />
+    <KeyBinding Gesture="Escape" Command="{Binding CancelImportCommand}" />
+  </Window.KeyBindings>
+
+  <DockPanel>
+    <!-- Command bar -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+            BorderThickness="0,0,0,1" Padding="16,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="cmd accent" Command="{Binding AddPhotosCommand}" ToolTip.Tip="Add photos (Ctrl+O)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconAdd}" />
+              <TextBlock Text="Add photos" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="cmd" Command="{Binding AddFolderCommand}" ToolTip.Tip="Add a folder and its subfolders (Ctrl+Shift+O)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconFolder}" />
+              <TextBlock Text="Add folder" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Rectangle Width="1" Height="24" Fill="{StaticResource BorderSubtleBrush}" VerticalAlignment="Center" Margin="4,0" />
+          <SplitButton Classes="cmd" Command="{Binding ExportCommand}"
+                       ToolTip.Tip="Export the photos in the current list to an Excel file (Ctrl+E)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconExport}" />
+              <TextBlock Text="Export to Excel" VerticalAlignment="Center" />
+            </StackPanel>
+            <SplitButton.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="Export to Excel" Command="{Binding ExportCommand}" InputGesture="Ctrl+E" />
+                <MenuItem Header="Export without location columns" Command="{Binding ExportWithoutLocationCommand}" />
+              </MenuFlyout>
+            </SplitButton.Flyout>
+          </SplitButton>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <TextBox x:Name="SearchBox" Width="280" MinHeight="36" VerticalContentAlignment="Center"
+                   Watermark="Search photos (Ctrl+F)"
+                   AutomationProperties.Name="Search photos"
+                   Text="{Binding SearchText}">
+            <TextBox.InnerLeftContent>
+              <PathIcon Data="{StaticResource IconSearch}" Margin="10,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <Border BorderBrush="#D1D1D1" BorderThickness="1" CornerRadius="4">
+            <StackPanel Orientation="Horizontal">
+              <ToggleButton Classes="cmd" IsChecked="{Binding IsListView, Mode=OneWay}" Command="{Binding ShowListCommand}"
+                            ToolTip.Tip="List view (Ctrl+1)" AutomationProperties.Name="List view" CornerRadius="3,0,0,3" BorderThickness="0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource IconList}" />
+                  <TextBlock Text="List" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+              <ToggleButton Classes="cmd" IsChecked="{Binding IsMapView, Mode=OneWay}" Command="{Binding ShowMapCommand}"
+                            ToolTip.Tip="Map view (Ctrl+2)" AutomationProperties.Name="Map view" CornerRadius="0,3,3,0" BorderThickness="0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource IconMap}" />
+                  <TextBlock Text="Map" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Background="#EBEBEB" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="16,4">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="#3B3B3B" />
+        <TextBlock Grid.Column="2" Text="{Binding DatabaseText}" FontSize="12" Foreground="#3B3B3B" TextTrimming="CharacterEllipsis" />
+      </Grid>
+    </Border>
+
+    <!-- Import progress (rule V2: background work with progress and Cancel) -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding IsImporting}" Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="16,8">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <TextBlock Text="{Binding ImportText}" TextTrimming="CharacterEllipsis" />
+        <ProgressBar Grid.Row="1" Margin="0,6,16,0" Minimum="0" Maximum="{Binding ImportTotal}" Value="{Binding ImportDone}"
+                     AutomationProperties.Name="Import progress" />
+        <Button Grid.Column="1" Grid.RowSpan="2" Classes="cmd" Content="Cancel" Command="{Binding CancelImportCommand}"
+                ToolTip.Tip="Stop the import (Esc). Photos already added stay in the library." />
+      </Grid>
+    </Border>
+
+    <!-- Message bar -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding HasMessage}" Padding="16,10" BorderThickness="0,0,0,1"
+            Classes.warn="{Binding MessageIsWarning}" Classes.ok="{Binding !MessageIsWarning}">
+      <Border.Styles>
+        <Style Selector="Border.ok"><Setter Property="Background" Value="#E5EEF8" /><Setter Property="BorderBrush" Value="#B9D1EA" /></Style>
+        <Style Selector="Border.warn"><Setter Property="Background" Value="#FFF4CE" /><Setter Property="BorderBrush" Value="#E8C96A" /></Style>
+      </Border.Styles>
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <PathIcon Data="{StaticResource IconInfo}" VerticalAlignment="Top" Margin="0,2,10,0" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <SelectableTextBlock Text="{Binding MessageDetail}" TextWrapping="Wrap" Foreground="#3B3B3B" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="icon" Background="Transparent" Command="{Binding DismissMessageCommand}"
+                AutomationProperties.Name="Close message" ToolTip.Tip="Close">
+          <PathIcon Data="{StaticResource IconClose}" Width="14" Height="14" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <Panel>
+      <!-- Empty library: first run (concept C, step 1) -->
+      <Grid IsVisible="{Binding ShowEmptyState}">
+        <Border Classes="card" Width="620" Padding="40" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel Spacing="16" HorizontalAlignment="Center">
+            <PathIcon Data="{StaticResource IconPin}" Width="40" Height="40" Foreground="{StaticResource AccentBrush}" />
+            <TextBlock Text="Add photos to get started" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="#3B3B3B" MaxWidth="480"
+                       Text="Drag photos or folders onto this window, or use the buttons. The app reads where and when each photo was taken and checks it for signs of editing." />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+              <Button Classes="cmd accent" Command="{Binding AddPhotosCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource IconAdd}" />
+                  <TextBlock Text="Add photos" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="cmd" Command="{Binding AddFolderCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource IconFolder}" />
+                  <TextBlock Text="Add folder" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+            <TextBlock Classes="secondary" FontSize="12" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Photos stay on this PC. Nothing is uploaded, and your original files are never changed. Supported: JPEG, HEIC, PNG, WebP, TIFF and common raw formats." />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Library: concept A (nav, list or map, details) -->
+      <Grid IsVisible="{Binding ShowLibrary}" ColumnDefinitions="200,*,360">
+
+        <!-- Navigation -->
+        <StackPanel Margin="8,12" Spacing="4">
+          <TextBlock Classes="label" Text="Library" Margin="12,0,0,4" />
+          <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                   AutomationProperties.Name="Library filters">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItem">
+                <Grid ColumnDefinitions="*,Auto" AutomationProperties.Name="{Binding AccessibleName}">
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Count}" VerticalAlignment="Center" FontWeight="Normal"
+                             Foreground="{StaticResource TextSecondaryBrush}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+
+        <!-- List or map -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="0,12,0,12">
+          <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,10">
+            <TextBlock Classes="h1" Text="{Binding ListTitle}" />
+            <TextBlock Classes="secondary" Text="{Binding ListCountText}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+          </StackPanel>
+
+          <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding IsListView}">
+            <DataGrid x:Name="PhotoGrid" ItemsSource="{Binding Photos}" SelectedItem="{Binding SelectedPhoto}"
+                      IsReadOnly="True" SelectionMode="Single" CanUserSortColumns="True" CanUserResizeColumns="True"
+                      GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="40"
+                      AutomationProperties.Name="Photos">
+              <DataGrid.Columns>
+                <DataGridTextColumn x:DataType="vm:PhotoItemViewModel" Header="File" Binding="{Binding FileName}" Width="2*" />
+                <DataGridTextColumn x:DataType="vm:PhotoItemViewModel" Header="Taken" Binding="{Binding TakenText}"
+                                    SortMemberPath="Taken" Width="130" />
+                <DataGridTextColumn x:DataType="vm:PhotoItemViewModel" Header="Camera" Binding="{Binding CameraText}" Width="*" MinWidth="90" />
+                <DataGridTemplateColumn Header="Coordinates" SortMemberPath="CoordinatesText" Width="160">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                      <TextBlock Classes="mono" Text="{Binding CoordinatesText}" Foreground="{Binding CoordinatesBrush}"
+                                 VerticalAlignment="Center" Margin="10,0" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Check result" SortMemberPath="VerdictText" Width="158">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                      <Border Classes="badge" Background="{Binding VerdictTone.Background}" Margin="12,0">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{Binding VerdictTone.Icon}" Foreground="{Binding VerdictTone.Foreground}" />
+                          <TextBlock Text="{Binding VerdictText}" Foreground="{Binding VerdictTone.Foreground}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+
+          <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding IsMapView}">
+            <Panel>
+              <mapsui:MapControl x:Name="MapView" />
+              <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="10,6" CornerRadius="6"
+                      Background="#F2FFFFFF" BoxShadow="0 1 4 0 #33000000">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Ellipse Width="12" Height="12" Fill="#005FB8" Stroke="White" StrokeThickness="2" />
+                    <TextBlock Text="Selected" FontSize="12" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Ellipse Width="12" Height="12" Fill="#9D5D00" Stroke="White" StrokeThickness="2" />
+                    <TextBlock Text="Edit signs" FontSize="12" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Ellipse Width="12" Height="12" Fill="#3B3B3B" Stroke="White" StrokeThickness="2" />
+                    <TextBlock Text="Other photos" FontSize="12" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12,12,12,32" Spacing="0">
+                <Button Classes="icon" Background="White" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in" CornerRadius="6,6,0,0">
+                  <PathIcon Data="{StaticResource IconAdd}" />
+                </Button>
+                <Button Classes="icon" Background="White" Click="OnZoomOut" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out" CornerRadius="0">
+                  <PathIcon Data="{StaticResource IconMinus}" />
+                </Button>
+                <Button Classes="icon" Background="White" Click="OnZoomAll" AutomationProperties.Name="Fit all photos" ToolTip.Tip="Fit all photos" CornerRadius="0,0,6,6">
+                  <PathIcon Data="{StaticResource IconFit}" />
+                </Button>
+              </StackPanel>
+              <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" Padding="6,2" FontSize="11"
+                      Background="#E6FFFFFF" Click="OnAttribution" Content="© OpenStreetMap contributors"
+                      ToolTip.Tip="Map data licence (opens in your browser)" />
+            </Panel>
+          </Border>
+        </Grid>
+
+        <!-- Details -->
+        <ScrollViewer Grid.Column="2" Padding="16,12,4,12" HorizontalScrollBarVisibility="Disabled">
+          <Panel Margin="0,0,14,0">
+            <TextBlock IsVisible="{Binding HasNoSelection}" Classes="secondary" TextWrapping="Wrap"
+                       Text="Select a photo to see where it was taken and what the checks found." />
+            <StackPanel IsVisible="{Binding HasSelection}" Spacing="12">
+              <StackPanel Spacing="2">
+                <SelectableTextBlock Classes="h2" Text="{Binding SelectedPhoto.FileName}" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.SubtitleText}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Border Classes="card" Background="#FDE7E9" BorderBrush="#E8A5AA" IsVisible="{Binding SelectedPhoto.HasReadError}">
+                <TextBlock Text="{Binding SelectedPhoto.ReadErrorText}" TextWrapping="Wrap" />
+              </Border>
+
+              <!-- Verdict -->
+              <Border Classes="card" Background="{Binding SelectedPhoto.VerdictTone.Background}" BorderThickness="0">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{Binding SelectedPhoto.VerdictTone.Icon}" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+                    <TextBlock Text="{Binding SelectedPhoto.VerdictText}" FontWeight="SemiBold" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding SelectedPhoto.VerdictSummary}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <!-- Location -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="Location" />
+                  <StackPanel Spacing="8" IsVisible="{Binding SelectedPhoto.HasLocation}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <SelectableTextBlock Classes="mono" Text="{Binding SelectedPhoto.CoordinatesText}" VerticalAlignment="Center" FontSize="14" />
+                      <Button Classes="icon" Width="32" Height="32" Command="{Binding CopyCoordinatesCommand}"
+                              AutomationProperties.Name="Copy coordinates" ToolTip.Tip="Copy coordinates (full precision)">
+                        <PathIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+                      </Button>
+                    </StackPanel>
+                    <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.LocationDetailText}" TextWrapping="Wrap" />
+                    <WrapPanel>
+                      <Button Classes="cmd" Margin="0,0,8,0" Command="{Binding ShowSelectedOnMapCommand}" ToolTip.Tip="Show on map (Ctrl+M)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconMap}" />
+                          <TextBlock Text="Show on map" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="cmd" Command="{Binding OpenInBrowserCommand}" ToolTip.Tip="Open this place on openstreetmap.org">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconOpen}" />
+                          <TextBlock Text="Open in browser" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </WrapPanel>
+                  </StackPanel>
+                  <TextBlock IsVisible="{Binding SelectedPhoto.HasNoLocation}" TextWrapping="Wrap" Foreground="#3B3B3B"
+                             Text="This photo has no GPS position. A later version will let you add one from a GPX track or place it on the map by hand." />
+                </StackPanel>
+              </Border>
+
+              <!-- Checks -->
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="label" Text="Checks" />
+                  <ItemsControl ItemsSource="{Binding SelectedPhoto.Checks}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CheckItemViewModel">
+                        <Grid ColumnDefinitions="84,*" AutomationProperties.Name="{Binding AccessibleText}">
+                          <Border Classes="badge" Background="{Binding Tone.Background}" VerticalAlignment="Top" MinWidth="76">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                              <PathIcon Data="{Binding Tone.Icon}" Foreground="{Binding Tone.Foreground}" />
+                              <TextBlock Text="{Binding ResultText}" Foreground="{Binding Tone.Foreground}" />
+                            </StackPanel>
+                          </Border>
+                          <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="#3B3B3B" />
+                          </StackPanel>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock FontSize="12" Classes="secondary" TextWrapping="Wrap"
+                             Text="Checks look for evidence of editing. They cannot prove a photo is original, and GPS positions can be faked without a trace." />
+                </StackPanel>
+              </Border>
+
+              <!-- File -->
+              <Border Classes="card">
+                <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" >
+                  <Grid.Styles>
+                    <Style Selector="TextBlock.k"><Setter Property="Foreground" Value="#5C5C5C" /><Setter Property="Margin" Value="0,2" /></Style>
+                    <Style Selector="SelectableTextBlock.v"><Setter Property="Margin" Value="0,2" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                  </Grid.Styles>
+                  <TextBlock Classes="k" Grid.Row="0" Text="Type" />
+                  <SelectableTextBlock Classes="v" Grid.Row="0" Grid.Column="1" Text="{Binding SelectedPhoto.FileTypeText}" />
+                  <TextBlock Classes="k" Grid.Row="1" Text="Size" />
+                  <SelectableTextBlock Classes="v" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedPhoto.SizeText}" />
+                  <TextBlock Classes="k" Grid.Row="2" Text="Lens" />
+                  <SelectableTextBlock Classes="v" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPhoto.LensText}" />
+                  <TextBlock Classes="k" Grid.Row="3" Text="Software" />
+                  <SelectableTextBlock Classes="v" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPhoto.SoftwareText}" />
+                  <TextBlock Classes="k" Grid.Row="4" Text="Taken" />
+                  <SelectableTextBlock Classes="v" Grid.Row="4" Grid.Column="1" Text="{Binding SelectedPhoto.TakenLongText}" />
+                  <TextBlock Classes="k" Grid.Row="5" Text="SHA-256" VerticalAlignment="Center" />
+                  <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="mono" Text="{Binding SelectedPhoto.ShaShort}" VerticalAlignment="Center" />
+                    <Button Classes="icon" Width="32" Height="32" Command="{Binding CopyHashCommand}"
+                            AutomationProperties.Name="Copy SHA-256 hash" ToolTip.Tip="Copy the full SHA-256 hash">
+                      <PathIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+                    </Button>
+                  </StackPanel>
+                  <TextBlock Classes="k" Grid.Row="6" Text="File" />
+                  <SelectableTextBlock Classes="v" Grid.Row="6" Grid.Column="1" Text="{Binding SelectedPhoto.FilePath}" FontSize="12" />
+                </Grid>
+              </Border>
+
+              <WrapPanel>
+                <ToggleButton Classes="cmd" Margin="0,0,8,8" IsChecked="{Binding SelectedPhoto.Reviewed, Mode=OneWay}"
+                              Command="{Binding ToggleReviewedCommand}" ToolTip.Tip="Mark as reviewed, removes it from Needs attention (Ctrl+R)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconCheck}" />
+                    <TextBlock Text="Reviewed" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+                <Button Classes="cmd" Margin="0,0,8,8" Content="Remove from library" Command="{Binding RemoveFromLibraryCommand}"
+                        ToolTip.Tip="Removes the photo from this library only. The file on disk is not changed." />
+              </WrapPanel>
+
+              <Expander Header="All metadata" HorizontalAlignment="Stretch">
+                <ItemsControl ItemsSource="{Binding SelectedPhoto.RawTags}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="core:RawTag">
+                      <Grid ColumnDefinitions="140,*" Margin="0,2">
+                        <TextBlock Text="{Binding Tag}" Foreground="#5C5C5C" TextWrapping="Wrap" FontSize="12" ToolTip.Tip="{Binding Group}" />
+                        <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+            </StackPanel>
+          </Panel>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- Drop overlay -->
+      <Border x:Name="DropOverlay" IsVisible="False" Background="#CCE5EEF8" BorderBrush="#005FB8" BorderThickness="3" Margin="8" CornerRadius="8">
+        <TextBlock Text="Drop photos or folders to add them" FontSize="22" FontWeight="SemiBold" Foreground="#003E7A"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+    </Panel>
+  </DockPanel>
+</Window>

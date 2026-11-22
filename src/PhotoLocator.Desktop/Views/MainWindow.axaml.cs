@@ -1,0 +1,201 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using PhotoLocator.Core.Util;
+using PhotoLocator.Desktop.Map;
+using PhotoLocator.Desktop.Services;
+using PhotoLocator.Desktop.ViewModels;
+
+namespace PhotoLocator.Desktop.Views;
+
+public partial class MainWindow : Window, IUiServices
+{
+    private MapController? _map;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is MainViewModel vm && _map == null)
+        {
+            MapView.Map = new Mapsui.Map();
+            _map = new MapController(MapView.Map, vm);
+            vm.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(MainViewModel.SelectedPhoto) && vm.SelectedPhoto != null)
+                {
+                    PhotoGrid.ScrollIntoView(vm.SelectedPhoto, null);
+                }
+            };
+        }
+    }
+
+    // ----- Drag and drop (rule E1) -----
+
+    private static IReadOnlyList<string> DroppedPaths(DragEventArgs e) =>
+#pragma warning disable CS0618 // Data/GetFiles is the stable API across Avalonia 11.x
+        e.Data.GetFiles()?.Select(f => f.TryGetLocalPath()).OfType<string>().ToList() ?? new List<string>();
+#pragma warning restore CS0618
+
+    private void OnDragEnter(object? sender, DragEventArgs e)
+    {
+        var ok = DroppedPaths(e).Count > 0 && DataContext is MainViewModel { IsIdle: true };
+        e.DragEffects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        DropOverlay.IsVisible = ok;
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs e) =>
+        e.DragEffects = DropOverlay.IsVisible ? DragDropEffects.Copy : DragDropEffects.None;
+
+    private void OnDragLeave(object? sender, DragEventArgs e) => DropOverlay.IsVisible = false;
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        DropOverlay.IsVisible = false;
+        var paths = DroppedPaths(e);
+        if (paths.Count > 0 && DataContext is MainViewModel vm && vm.ImportPathsCommand.CanExecute(paths))
+        {
+            vm.ImportPathsCommand.Execute(paths);
+        }
+    }
+
+    // ----- Map buttons -----
+
+    private void OnZoomIn(object? sender, RoutedEventArgs e) => _map?.ZoomIn();
+
+    private void OnZoomOut(object? sender, RoutedEventArgs e) => _map?.ZoomOut();
+
+    private void OnZoomAll(object? sender, RoutedEventArgs e) => _map?.ZoomToAll();
+
+    private void OnAttribution(object? sender, RoutedEventArgs e) => OpenUrl("https://www.openstreetmap.org/copyright");
+
+    // ----- IUiServices -----
+
+    private static readonly FilePickerFileType PhotoFiles = new("Photos")
+    {
+        Patterns = SupportedFiles.Extensions.Select(x => "*" + x).ToArray(),
+        MimeTypes = new[] { "image/*" },
+    };
+
+    public async Task<IReadOnlyList<string>> PickPhotosAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Add photos",
+            AllowMultiple = true,
+            FileTypeFilter = new[] { PhotoFiles, FilePickerFileTypes.All },
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+    }
+
+    public async Task<string?> PickFolderAsync()
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Add a folder (subfolders are included)",
+            AllowMultiple = false,
+        });
+        return folders.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickExcelSavePathAsync(string suggestedName)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export to Excel",
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "xlsx",
+            ShowOverwritePrompt = true,
+            FileTypeChoices = new[] { new FilePickerFileType("Excel workbook") { Patterns = new[] { "*.xlsx" } } },
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel")
+    {
+        // Microsoft dialog guidance: the title asks the question, the buttons name the actions.
+        var result = false;
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        var confirm = new Button { Content = confirmText, Classes = { "accent", "cmd" }, MinWidth = 120 };
+        var cancel = new Button { Content = cancelText, Classes = { "cmd" }, MinWidth = 100, IsCancel = true };
+        confirm.Click += (_, _) =>
+        {
+            result = true;
+            dialog.Close();
+        };
+        cancel.Click += (_, _) => dialog.Close();
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(24),
+            Spacing = 16,
+            Children =
+            {
+                new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    Spacing = 8,
+                    Children = { confirm, cancel },
+                },
+            },
+        };
+        dialog.Opened += (_, _) => cancel.Focus(); // safe default for a destructive action
+        await dialog.ShowDialog(this);
+        return result;
+    }
+
+    public async Task CopyTextAsync(string text)
+    {
+        if (Clipboard != null)
+        {
+            await Clipboard.SetTextAsync(text);
+        }
+    }
+
+    public void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // No browser available: ignore, the URL is also in the Excel export.
+        }
+    }
+
+    public void FocusSearch()
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }
+
+    public void ShowOnMap(long photoId) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _map?.ShowPhoto(photoId), Avalonia.Threading.DispatcherPriority.Background);
+
+    public void ZoomMapToAll() =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _map?.ZoomToAll(), Avalonia.Threading.DispatcherPriority.Background);
+}

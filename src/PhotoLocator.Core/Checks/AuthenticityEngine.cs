@@ -1,0 +1,252 @@
+using PhotoLocator.Core.Models;
+using PhotoLocator.Core.Util;
+
+namespace PhotoLocator.Core.Checks;
+
+/// <summary>
+/// Runs the authenticity checks on a photo's metadata and decides an overall verdict.
+/// The checks look for evidence of editing. They cannot prove a photo is original,
+/// and someone who rewrites metadata on purpose will not be caught by them.
+/// </summary>
+public sealed class AuthenticityEngine
+{
+    /// <summary>Bump when check logic changes, so stored results can be re-run.</summary>
+    public const string Version = "0.1";
+
+    public static readonly TimeSpan SameMomentTolerance = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan GpsStaleTolerance = TimeSpan.FromMinutes(30);
+
+    // Retouching and image editors: a file saved by these was edited.
+    private static readonly string[] Editors =
+    {
+        "photoshop", "gimp", "snapseed", "affinity", "paint.net", "pixelmator", "picsart", "facetune",
+        "canva", "luminar", "photopea", "fotor", "polarr", "vsco", "meitu", "airbrush", "photoscape",
+        "faceapp", "remini", "picasa", "photo editor", "photodirector", "inshot", "lensa", "krita",
+        "corel", "paintshop", "pixlr",
+    };
+
+    // Raw developers and organisers: processing is normal for raw photos, retouching is possible.
+    private static readonly string[] Developers =
+    {
+        "lightroom", "capture one", "darktable", "rawtherapee", "dxo", "on1", "acdsee", "camera raw",
+        "digital photo professional", "nx studio", "imaging edge", "silkypix", "apple photos",
+    };
+
+    private static readonly string[] AiSourceTypes =
+    {
+        "trainedalgorithmicmedia", "compositewithtrainedalgorithmicmedia", "algorithmicmedia",
+    };
+
+    public IReadOnlyList<CheckOutcome> Run(PhotoRecord p) => new[]
+    {
+        EditingSoftware(p),
+        DatesAgree(p),
+        GpsTimeVsCameraTime(p),
+        CameraData(p),
+        XmpHistory(p),
+        AiMarker(p),
+    };
+
+    /// <summary>Runs every check and stores outcome, counts and verdict on the record.</summary>
+    public void Apply(PhotoRecord p)
+    {
+        p.Checks = Run(p).ToList();
+        p.FailCount = p.Checks.Count(c => c.Result == CheckResult.Fail);
+        p.WarnCount = p.Checks.Count(c => c.Result == CheckResult.Warn);
+        p.Verdict = Decide(p.Checks);
+        p.EngineVersion = Version;
+        p.CheckedUtc = DateTime.UtcNow;
+    }
+
+    public static Verdict Decide(IReadOnlyCollection<CheckOutcome> checks)
+    {
+        var fails = checks.Count(c => c.Result == CheckResult.Fail);
+        var warns = checks.Count(c => c.Result == CheckResult.Warn);
+        var noCamera = checks.Any(c => c.CheckId == "A09" && c.Result == CheckResult.Warn);
+
+        if (fails > 0)
+        {
+            return Verdict.EditSigns;
+        }
+
+        if (noCamera)
+        {
+            return Verdict.MetadataRemoved;
+        }
+
+        return warns >= 2 ? Verdict.Inconclusive : Verdict.NoEditSigns;
+    }
+
+    // A01
+    internal static CheckOutcome EditingSoftware(PhotoRecord p)
+    {
+        const string id = "A01", name = "Editing software";
+        var names = new[] { p.Software, p.CreatorTool }
+            .Concat(p.XmpHistoryAgents)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (names.Count == 0)
+        {
+            return new(id, name, CheckResult.NoData, "The file does not name any software.");
+        }
+
+        var editor = names.FirstOrDefault(n => Editors.Any(e => n.Contains(e, StringComparison.OrdinalIgnoreCase)));
+        if (editor != null)
+        {
+            return new(id, name, CheckResult.Fail, $"The file was saved by an image editor: {editor}.");
+        }
+
+        var developer = names.FirstOrDefault(n => Developers.Any(e => n.Contains(e, StringComparison.OrdinalIgnoreCase)));
+        if (developer != null)
+        {
+            return new(id, name, CheckResult.Warn,
+                $"Processed in {developer}. Normal for raw photos, but retouching is possible.");
+        }
+
+        return new(id, name, CheckResult.Pass, $"Software named in the file: {string.Join(", ", names)}. Not a known editor.");
+    }
+
+    // A02
+    internal static CheckOutcome DatesAgree(PhotoRecord p)
+    {
+        const string id = "A02", name = "Dates agree";
+        if (p.TakenLocal is not { } taken || p.ModifiedLocal is not { } modified)
+        {
+            return new(id, name, CheckResult.NoData, "The capture date or the change date is missing.");
+        }
+
+        var diff = modified - taken;
+        if (diff.Duration() <= SameMomentTolerance)
+        {
+            return new(id, name, CheckResult.Pass, "The file was not changed after it was taken.");
+        }
+
+        if (diff < TimeSpan.Zero)
+        {
+            return new(id, name, CheckResult.Warn,
+                $"The change date is {Humanize.Duration(diff)} before the capture date. Usually a wrong camera clock.");
+        }
+
+        if (diff <= TimeSpan.FromHours(1))
+        {
+            return new(id, name, CheckResult.Warn, $"The file was changed {Humanize.Duration(diff)} after it was taken.");
+        }
+
+        return new(id, name, CheckResult.Fail,
+            $"Taken {taken:dd MMM yyyy HH:mm}, changed {modified:dd MMM yyyy HH:mm} ({Humanize.Duration(diff)} later).");
+    }
+
+    // A03
+    internal static CheckOutcome GpsTimeVsCameraTime(PhotoRecord p)
+    {
+        const string id = "A03", name = "GPS time vs camera time";
+        if (p.TakenLocal is not { } local || p.GpsTimeUtc is not { } gpsUtc)
+        {
+            return new(id, name, CheckResult.NoData, "The GPS time or the capture time is missing.");
+        }
+
+        TimeSpan residual;
+        string how;
+        if (p.ParsedOffset is { } offset)
+        {
+            residual = (local - offset - gpsUtc).Duration();
+            how = $"after applying the camera's time zone {TimeZoneOffsets.Format(offset)}";
+        }
+        else
+        {
+            var diff = local - gpsUtc;
+            var candidates = PlausibleOffsets(p.Longitude);
+            var best = candidates.MinBy(o => (diff - o).Duration());
+            residual = (diff - best).Duration();
+            var ahead = diff >= TimeSpan.Zero ? "ahead of" : "behind";
+            how = $"(camera time is {Humanize.Duration(diff)} {ahead} GPS time; the camera wrote no time zone, " +
+                  $"closest time zone for this place is {TimeZoneOffsets.Format(best)})";
+        }
+
+        if (residual <= SameMomentTolerance)
+        {
+            return new(id, name, CheckResult.Pass, $"Difference {Humanize.Duration(residual)} {how}.");
+        }
+
+        if (residual <= GpsStaleTolerance)
+        {
+            return new(id, name, CheckResult.Warn,
+                $"Difference {Humanize.Duration(residual)} {how}. The GPS fix may be older than the photo.");
+        }
+
+        return new(id, name, CheckResult.Fail,
+            $"GPS time and camera time differ by {Humanize.Duration(residual)} {how}, which is not a time zone step. " +
+            "The location may have been added or changed later.");
+    }
+
+    /// <summary>Real UTC offsets that fit the longitude (within 3.5 hours of solar time), or all of them.</summary>
+    internal static IReadOnlyList<TimeSpan> PlausibleOffsets(double? longitude)
+    {
+        if (longitude is not { } lon)
+        {
+            return TimeZoneOffsets.RealOffsets;
+        }
+
+        var solar = TimeSpan.FromHours(lon / 15.0);
+        var list = TimeZoneOffsets.RealOffsets.Where(o =>
+        {
+            var d = (o - solar).TotalHours;
+            d = ((d % 24) + 36) % 24 - 12; // wrap across the date line
+            return Math.Abs(d) <= 3.5;
+        }).ToList();
+        return list.Count > 0 ? list : TimeZoneOffsets.RealOffsets;
+    }
+
+    // A09
+    internal static CheckOutcome CameraData(PhotoRecord p)
+    {
+        const string id = "A09", name = "Camera data present";
+        if (p.HasCameraData)
+        {
+            var who = string.Join(" ", new[] { p.CameraMake, p.CameraModel }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            return new(id, name, CheckResult.Pass, who.Length > 0 ? $"Camera: {who}." : "Capture date present.");
+        }
+
+        return new(id, name, CheckResult.Warn,
+            "No camera make, model or capture date. Typical for messaging apps, social media downloads and screenshots. " +
+            "The photo cannot be judged from its metadata.");
+    }
+
+    // A10
+    internal static CheckOutcome XmpHistory(PhotoRecord p)
+    {
+        const string id = "A10", name = "Edit history (XMP)";
+        if (p.XmpHistoryAgents.Count == 0)
+        {
+            return new(id, name, CheckResult.NoData, "No edit history in the file. That proves nothing either way.");
+        }
+
+        var agents = string.Join(", ", p.XmpHistoryAgents);
+        var editor = p.XmpHistoryAgents.Any(a => Editors.Any(e => a.Contains(e, StringComparison.OrdinalIgnoreCase)));
+        return editor
+            ? new(id, name, CheckResult.Fail, $"The edit history lists: {agents}.")
+            : new(id, name, CheckResult.Warn, $"The edit history lists: {agents}.");
+    }
+
+    // A12
+    internal static CheckOutcome AiMarker(PhotoRecord p)
+    {
+        const string id = "A12", name = "AI generation marker";
+        if (string.IsNullOrWhiteSpace(p.DigitalSourceType))
+        {
+            return new(id, name, CheckResult.NoData, "No AI marker in the file. That proves nothing either way.");
+        }
+
+        var dst = p.DigitalSourceType.ToLowerInvariant();
+        var last = dst.Split('/').Last();
+        if (AiSourceTypes.Contains(last))
+        {
+            return new(id, name, CheckResult.Fail, $"The file says it was made or changed by AI ({last}).");
+        }
+
+        return new(id, name, CheckResult.Pass, $"The file declares its source as: {last}.");
+    }
+}

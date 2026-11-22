@@ -1,0 +1,87 @@
+# Photo Location Identifier (PhotoLocator) 0.1.0
+
+Windows app (Android later) that reads where and when photos were taken, checks them for signs
+of editing, keeps everything in a local database, shows the photos on a map and exports to Excel.
+
+Idea by Csaba Kovacs. Phase 0 prototype.
+
+## Run it
+
+- `app\PhotoLocator.exe` in this folder is a ready-built portable exe (no install, no .NET needed).
+- First start: drag the `samples` folder onto the window to try it with the 12 synthetic photos.
+- Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a
+  `data` folder beside the exe instead of `%LOCALAPPDATA%\PhotoLocator`.
+
+## Build it yourself
+
+Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
+- `publish\portable\PhotoLocator.exe` (self-contained, about 90 MB)
+- `publish\small\PhotoLocator.exe` (needs the .NET 10 runtime)
+
+To open in Visual Studio or Rider: `PhotoLocator.sln`.
+
+## What it does in 0.1.0
+
+| Area | Status |
+|---|---|
+| Add photos / folders / drag and drop | Done |
+| Metadata: camera, time, time zone, GPS (lat, lon, altitude, accuracy, direction, GPS time) | Done |
+| Formats: JPEG, HEIC, PNG, WebP, TIFF, DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF | Metadata yes, previews not yet |
+| SHA-256 per file, duplicate detection | Done |
+| SQLite library | Done |
+| List, filters, search, details | Done |
+| Map (OpenStreetMap, cached tiles) | Done, no clustering yet |
+| Excel export | Done |
+| Authenticity checks | 6 of 12 (see below) |
+| Photo preview / thumbnails | Phase 1 |
+| Place names (offline reverse geocoding) | Phase 3 |
+| GPX / timeline matching | Phase 3 |
+| Android | Phase 4 |
+
+## Authenticity checks
+
+| ID | Check | In 0.1.0 |
+|---|---|---|
+| A01 | Editing software (Software tag, XMP CreatorTool, XMP history) | Yes |
+| A02 | Capture date vs change date | Yes |
+| A03 | GPS time vs camera time, time zone aware | Yes |
+| A04 | Embedded preview vs main image | Phase 2 |
+| A05 | JPEG compression signature | Phase 2 |
+| A06 | Double JPEG compression | Phase 2 |
+| A07 | Error level analysis | Phase 2 |
+| A08 | Camera model vs image size | Phase 2 |
+| A09 | Camera data present | Yes |
+| A10 | XMP edit history | Yes |
+| A11 | Content Credentials (C2PA) | Phase 2 |
+| A12 | AI generation marker (IPTC Digital Source Type) | Yes |
+
+Verdict rules: any failed check gives **Edit signs found**; no camera data gives **Metadata removed**;
+two or more warnings give **Inconclusive**; otherwise **No edit signs**.
+The checks find evidence of editing. They cannot prove a photo is original, and GPS positions can be
+faked without a trace.
+
+## Phase 0 test: what I need from you
+
+The sample photos are synthetic. Please try real ones:
+1. Photos straight from your phone (iPhone HEIC and/or Android JPEG) with location on.
+2. The same photo after sending it through WhatsApp or Messenger.
+3. A photo edited in Snapseed, Photoshop, GIMP or the phone's own editor.
+4. A screenshot.
+5. Check the map shows the right place and that the Excel export opens in Excel.
+
+## Project layout
+
+```
+src/PhotoLocator.Core       metadata, checks, SQLite, import, Excel export (no UI, reused on Android)
+src/PhotoLocator.Desktop    Avalonia 11 Windows app, Mapsui map
+tests/                      xUnit tests (core) and headless UI smoke tests
+samples/                    12 synthetic sample photos (made by tools/make_samples.py)
+tools/make_samples.py       regenerates the samples (pip install pillow piexif pillow-heif)
+```
+
+## Third-party components
+
+Avalonia (MIT), Mapsui (MIT), BruTile (Apache 2.0), MetadataExtractor (Apache 2.0),
+Microsoft.Data.Sqlite / SQLite (MIT / public domain), ClosedXML (MIT), CommunityToolkit.Mvvm (MIT),
+Material Design Icons path data (Apache 2.0). Map data © OpenStreetMap contributors (ODbL);
+tiles from tile.openstreetmap.org under the OSM tile usage policy (light personal use, cached).
