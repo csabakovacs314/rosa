@@ -91,6 +91,18 @@ public static class EvaluateLibrary
         Row(md, "Untouched (metadata)", untouched);
         md.AppendLine();
         md.AppendLine("A small group gives a rough figure only: with 20 files, one file is 5 percentage points.");
+        md.AppendLine();
+        md.AppendLine("## Why untouched photos were flagged");
+        md.AppendLine();
+        md.AppendLine("The check texts only (sizes and qualities, no file names), with the camera make, so a pattern per phone shows.");
+        md.AppendLine();
+        foreach (var p in untouched)
+        {
+            foreach (var c in p.Checks.Where(c => PixelChecks.Contains(c.CheckId) && c.Result is CheckResult.Warn or CheckResult.Fail))
+            {
+                md.AppendLine($"- {c.CheckId} ({p.CameraMake ?? "unknown make"}, {p.Width}x{p.Height}, recorded {p.RecordedWidth}x{p.RecordedHeight}, quality {p.Jpeg?.Quality}): {c.Detail}");
+            }
+        }
         File.WriteAllText(report, md.ToString());
         Console.WriteLine(md.ToString());
         return 0;

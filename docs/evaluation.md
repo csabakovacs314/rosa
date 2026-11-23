@@ -60,3 +60,29 @@ Time: median 0.72 s per photo for all checks (1600 x 1200, one thread). Import r
 
 Next step: run the same evaluation on real photos (originals from 3 or 4 phones and cameras, plus
 edits made in Snapseed, Photoshop and a phone's own editor) and adjust the thresholds.
+
+## Real photos: Csaba's library (0.5.0, 23 Nov 2026)
+
+`PhotoLocator.exe --evaluate-library` on a copy of the real library (471 files: 317 PNG, 138 JPEG, 16 WebP).
+Labels come from the metadata, which the pixel checks (A04 to A08) do not read: "edited" when an image editor
+saved the file (A01 or A10 failed), "untouched" when the software, dates and history look like a camera's.
+Only counts were collected; no file names, places or dates left the PC.
+
+| Group | Files | A04 | A05 | A06 | A07 | A08 | Any pixel check |
+|---|---|---|---|---|---|---|---|
+| Edited (metadata) | 14 | 7 % (1) | 43 % (6) | 0 % (0) | 29 % (4) | 57 % (8) | 93 % (13) |
+| Untouched (metadata) | 21 | 5 % (1) | 5 % (1) | 0 % (0) | 10 % (2) | 24 % (5) | 33 % (7) |
+
+What the 7 flagged "untouched" photos show (from the check texts):
+- 5 Xiaomi photos whose pixel size is not one the camera makes (for example 3012 x 4150 or 2963 x 3763 where the
+  camera recorded 3072 x 4096). That is the signature of a crop or straighten in the phone's gallery, which keeps
+  the camera's EXIF and software name. These are most likely real edits that the metadata label missed.
+- 1 iPhone photo with a Photoshop resource block, resized to 1450 x 2016: processed, not straight from the phone.
+- 1 Xiaomi photo whose embedded preview has another shape than the photo: also the sign of a crop.
+
+So the "untouched" group is not clean, and its 33 % is an upper bound on false alarms, not the false alarm rate.
+The honest summary: on real photos the pixel checks catch edits that the metadata does not show (crops in phone
+galleries above all), and the remaining false alarm rate on genuinely untouched photos could not be measured
+without someone confirming each photo. 35 usable camera JPEGs is a small sample: one photo is about 3 to 7
+percentage points. Next step: Csaba confirms the 7 photos (they are in Needs attention), then the A07 grid
+threshold and the A08 wording ("cropped or straightened") can be tuned on confirmed data.
