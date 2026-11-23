@@ -5,9 +5,9 @@ using PhotoLocator.Core.Models;
 namespace PhotoLocator.Core.Storage;
 
 /// <summary>SQLite library. One file, works the same on Windows and Android.</summary>
-public sealed class PhotoRepository
+public sealed partial class PhotoRepository
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
     private const string IsoLocal = "yyyy-MM-dd'T'HH:mm:ss";
     private const string IsoUtc = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
@@ -73,6 +73,11 @@ public sealed class PhotoRepository
                 """;
             alter.ExecuteNonQuery();
             tx2.Commit();
+        }
+
+        if (version < 3)
+        {
+            MigrateV3(c);
         }
     }
 
@@ -314,6 +319,7 @@ public sealed class PhotoRepository
             }
         }
 
+        LoadExtras(c, byId);
         return list;
     }
 
@@ -401,6 +407,7 @@ public sealed class PhotoRepository
 
             WriteChecks(c, tx, p);
             WriteRawTags(c, tx, p);
+            WriteExtras(c, tx, p);
         }
 
         tx.Commit();

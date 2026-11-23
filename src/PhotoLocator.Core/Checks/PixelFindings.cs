@@ -27,6 +27,15 @@ public sealed class PixelFindings
     public string? ElaArea { get; set; }
     public double ElaScore { get; set; }
 
+    public bool CopyMoveAnalyzed { get; set; }
+    public CopyMoveResult? CopyMove { get; set; }
+
+    /// <summary>Size of the picture the copy-move search ran on (it works on a reduced copy).</summary>
+    public int AnalysisWidth { get; set; }
+    public int AnalysisHeight { get; set; }
+
+    public double NoiseOutlierShare { get; set; }
+
     public string? Error { get; set; }
 }
 

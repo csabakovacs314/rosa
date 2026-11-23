@@ -1,3 +1,4 @@
+using ImageMagick.Drawing;
 using ImageMagick;
 using PhotoLocator.Core.Checks;
 using PhotoLocator.Core.Metadata;
@@ -59,6 +60,7 @@ public sealed class MagickPixelAnalyzer : IPixelAnalyzer
             ComparePreview(photo, image, f);
             Ghost(luma, w, h, photo.Jpeg?.Quality ?? 100, f);
             Ela(image, luma, w, h, f, _elaImagePath?.Invoke(photo.Sha256));
+            CopyMoveAndNoise(image, f);
         }
         catch (Exception ex) when (ex is MagickException or IOException or UnauthorizedAccessException or OutOfMemoryException)
         {
@@ -66,6 +68,120 @@ public sealed class MagickPixelAnalyzer : IPixelAnalyzer
         }
 
         return f;
+    }
+
+    /// <summary>Size of the reduced grey copy the copy-move and noise analysis use (speed; a clone stamp survives it).</summary>
+    public const int ForensicSize = 640;
+
+    internal static (byte[] Gray, int W, int H) Reduced(MagickImage image, int size = ForensicSize)
+    {
+        using var g = (MagickImage)image.Clone();
+        if (Math.Max(g.Width, g.Height) > size)
+        {
+            g.Resize(new MagickGeometry((uint)size, (uint)size));
+        }
+
+        g.Grayscale(PixelIntensityMethod.Rec709Luma);
+        return (Gray(g), (int)g.Width, (int)g.Height);
+    }
+
+    // ----- A13 and the noise level -----
+
+    private static void CopyMoveAndNoise(MagickImage image, PixelFindings f)
+    {
+        var (gray, w, h) = Reduced(image);
+        f.CopyMove = Forensics.FindCopyMove(gray, w, h);
+        f.CopyMoveAnalyzed = true;
+        f.AnalysisWidth = w;
+        f.AnalysisHeight = h;
+        f.NoiseOutlierShare = Forensics.NoiseOutlierShare(Forensics.NoiseMap(gray, w, h).Map);
+    }
+
+    /// <summary>
+    /// Inspector pictures (Sherloq style): "noise" (noise level per 8 x 8 block), "resample" (periodic interpolation
+    /// traces per 64 x 64 block, laid over the photo) and "clone" (the two copies of a copied area, marked on the photo).
+    /// Returns an error text or null.
+    /// </summary>
+    public static string? RenderMap(string sourcePath, string kind, string target)
+    {
+        try
+        {
+            using var image = ThumbnailRenderer.Open(sourcePath, 2048) ?? throw new InvalidOperationException("This file type cannot be analysed.");
+            image.ColorSpace = ColorSpace.sRGB;
+            var size = kind == "resample" ? 1024 : ForensicSize;
+            var (gray, w, h) = Reduced(image, size);
+            MagickImage output;
+            switch (kind)
+            {
+                case "noise":
+                {
+                    var (map, mw, mh) = Forensics.NoiseMap(gray, w, h);
+                    output = FromGray(Forensics.ToImage(map), mw, mh);
+                    output.FilterType = FilterType.Point;
+                    output.Resize(new MagickGeometry((uint)(mw * 8), (uint)(mh * 8)) { IgnoreAspectRatio = true });
+                    break;
+                }
+
+                case "resample":
+                {
+                    var (map, mw, mh) = Forensics.ResamplingMap(gray, w, h);
+                    using var heat = FromGray(Forensics.ToImage(map), Math.Max(1, mw), Math.Max(1, mh));
+                    heat.FilterType = FilterType.Point;
+                    heat.Resize(new MagickGeometry((uint)w, (uint)h) { IgnoreAspectRatio = true });
+                    output = FromGray(gray, w, h);
+                    output.ColorSpace = ColorSpace.sRGB;
+                    heat.ColorSpace = ColorSpace.sRGB;
+                    heat.Colorize(new MagickColor("#FF2020"), new Percentage(100));
+                    output.Composite(heat, CompositeOperator.Screen);
+                    break;
+                }
+
+                case "clone":
+                {
+                    var r = Forensics.FindCopyMove(gray, w, h);
+                    output = FromGray(gray, w, h);
+                    output.ColorSpace = ColorSpace.sRGB;
+                    if (r.MatchedBlocks > 0)
+                    {
+                        var draw = new Drawables().FillColor(new MagickColor(0, 95, 184, 110)).StrokeColor(new MagickColor("#005FB8")).StrokeWidth(0);
+                        var copy = new Drawables().FillColor(new MagickColor(255, 140, 0, 130)).StrokeWidth(0);
+                        foreach (var (x, y) in r.Blocks)
+                        {
+                            draw.Rectangle(x, y, x + Forensics.Block, y + Forensics.Block);
+                            copy.Rectangle(x + r.ShiftX, y + r.ShiftY, x + r.ShiftX + Forensics.Block, y + r.ShiftY + Forensics.Block);
+                        }
+
+                        draw.Draw(output);
+                        copy.Draw(output);
+                    }
+
+                    break;
+                }
+
+                default:
+                    return "Unknown view.";
+            }
+
+            using (output)
+            {
+                output.Quality = 90;
+                output.Write(target, MagickFormat.Jpeg);
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is MagickException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return ex.Message;
+        }
+    }
+
+    private static MagickImage FromGray(byte[] gray, int w, int h)
+    {
+        var img = new MagickImage(MagickColors.Black, (uint)w, (uint)h);
+        using var px = img.GetPixels();
+        px.SetArea(0, 0, (uint)w, (uint)h, gray.SelectMany(g => new[] { g, g, g }).ToArray());
+        return img;
     }
 
     private static float[] Luma(byte[] rgb, int w, int h)

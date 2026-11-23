@@ -12,8 +12,8 @@ namespace PhotoLocator.Core.Tests;
 internal static class Samples
 {
     /// <summary>Photos in samples/ (the .txt file is not one).</summary>
-    public const int PhotoCount = 20;
-    public const int CheckCount = 12;
+    public const int PhotoCount = 21;
+    public const int CheckCount = 14;
 
     public static string Dir => Path.Combine(AppContext.BaseDirectory, "samples");
     public static string Path_(string name) => Path.Combine(Dir, name);

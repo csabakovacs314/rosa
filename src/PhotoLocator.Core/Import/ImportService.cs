@@ -26,6 +26,9 @@ public sealed class ImportService
     private readonly PhotoRepository _repository;
     private readonly IPixelAnalyzer? _analyzer;
     private readonly IImageHasher? _hasher;
+
+    /// <summary>Content Credentials verifier (c2pa.net on Windows). Optional.</summary>
+    public IProvenanceVerifier? Provenance { get; set; }
     private readonly int _parallelism;
     private readonly PhotoMetadataReader _reader = new();
     private readonly AuthenticityEngine _engine = new();
@@ -40,19 +43,37 @@ public sealed class ImportService
     }
 
     /// <summary>Reads and checks one file. Exposed for the self-test and the evaluation tool.</summary>
-    public PhotoRecord Analyze(string file, string sha256)
+    public PhotoRecord Analyze(string file, string sha256, long existingId = 0)
     {
         var rec = _reader.Read(file);
         rec.Sha256 = sha256;
+        rec.Id = existingId;
         if (_analyzer != null && rec.Jpeg != null && rec.ReadError == null)
         {
             rec.Pixels = _analyzer.Analyze(rec);
         }
 
+        if (Provenance != null && rec.ReadError == null)
+        {
+            try
+            {
+                rec.Provenance = Provenance.Verify(file);
+            }
+            catch (Exception)
+            {
+                rec.Provenance = null; // falls back to "found but not verified"
+            }
+        }
+
+        rec.JpegSignature = CameraProfiles.Signature(rec.Jpeg);
+        rec.JpegQuality = rec.Jpeg?.Quality;
         _engine.Apply(rec);
         Enrich(rec);
         return rec;
     }
+
+    /// <summary>Camera fingerprints from the library as it is now (A14).</summary>
+    public void LearnProfiles() => _engine.Profiles = CameraProfiles.Learn(_repository.GetAll());
 
     /// <summary>Place name (offline), source label and perceptual hash.</summary>
     private void Enrich(PhotoRecord rec)
@@ -97,7 +118,9 @@ public sealed class ImportService
     public Task<int> UpgradeAsync(IReadOnlyList<PhotoRecord> photos, IProgress<ImportProgress>? progress = null, CancellationToken ct = default) =>
         Task.Run(async () =>
         {
-            var todo = photos.Where(p => (p.HasLocation && p.Place == null) || (p.PerceptualHash == null && _hasher != null && p.ReadError == null)).ToList();
+            static bool IsJpeg(PhotoRecord p) => Path.GetExtension(p.FilePath).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jpe";
+            var todo = photos.Where(p => (p.HasLocation && p.Place == null) || (p.PerceptualHash == null && _hasher != null && p.ReadError == null) ||
+                                         (p.JpegSignature == null && p.ReadError == null && IsJpeg(p))).ToList();
             var changed = 0;
             var done = 0;
             await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = ct }, (p, _) =>
@@ -114,6 +137,21 @@ public sealed class ImportService
                             lock (_dbLock)
                             {
                                 _repository.UpdatePlace(p.Id, p.Place, p.CountryCode);
+                            }
+                        }
+                    }
+
+                    if (p.JpegSignature == null && IsJpeg(p) && File.Exists(p.FilePath))
+                    {
+                        var info = Metadata.JpegInspector.Read(p.FilePath);
+                        p.JpegSignature = CameraProfiles.Signature(info);
+                        p.JpegQuality = info?.Quality;
+                        if (p.JpegSignature != null)
+                        {
+                            any = true;
+                            lock (_dbLock)
+                            {
+                                _repository.SaveJpegSignature(p.Id, p.JpegSignature, p.JpegQuality);
                             }
                         }
                     }
@@ -165,6 +203,7 @@ public sealed class ImportService
         var cancelled = false;
 
         progress?.Report(new ImportProgress(0, files.Count, null, 0, 0, 0));
+        LearnProfiles();
         try
         {
             await Parallel.ForEachAsync(files, new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = ct },
@@ -190,6 +229,7 @@ public sealed class ImportService
                             lock (_dbLock)
                             {
                                 _repository.Insert(rec);
+                                _repository.SaveJpegSignature(rec.Id, rec.JpegSignature, rec.JpegQuality);
                                 errors.AddIf(rec.ReadError != null,
                                     $"{rec.FileName}: added, but its metadata could not be read ({rec.ReadError})");
                             }
@@ -236,6 +276,7 @@ public sealed class ImportService
             var errors = new List<string>();
             var cancelled = false;
             progress?.Report(new ImportProgress(0, photos.Count, null, 0, 0, 0));
+            LearnProfiles();
             try
             {
                 await Parallel.ForEachAsync(photos, new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = ct },
@@ -253,12 +294,11 @@ public sealed class ImportService
                             }
                             else
                             {
-                                var rec = Analyze(old.FilePath, old.Sha256);
-                                rec.Id = old.Id;
+                                var rec = Analyze(old.FilePath, old.Sha256, old.Id);
                                 rec.ImportedUtc = old.ImportedUtc;
                                 rec.Reviewed = old.Reviewed;
                                 rec.Notes = old.Notes;
-                                if (!rec.HasLocation && old.LocationSource is LocationSource.Manual or LocationSource.Gpx or LocationSource.NearbyPhoto)
+                                if (!rec.HasLocation && old.LocationSource is LocationSource.Manual or LocationSource.Gpx or LocationSource.NearbyPhoto or LocationSource.Estimated)
                                 {
                                     // keep a position that was set by hand or from a location history
                                     rec.Latitude = old.Latitude;
@@ -272,6 +312,7 @@ public sealed class ImportService
                                 lock (_dbLock)
                                 {
                                     _repository.Update(rec);
+                                    _repository.SaveJpegSignature(rec.Id, rec.JpegSignature, rec.JpegQuality);
                                 }
 
                                 Interlocked.Increment(ref ok);

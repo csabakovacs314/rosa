@@ -11,7 +11,21 @@ public enum LocationSource
 
     /// <summary>Copied from a photo in the library taken at about the same time.</summary>
     NearbyPhoto = 5,
+
+    /// <summary>Estimated from the picture by the optional AI pack (GeoCLIP): a rough area, never a measured position.</summary>
+    Estimated = 6,
 }
+
+/// <summary>What the user says about a photo, after looking at it (0.8.0). Overrides nothing; used to measure the checks.</summary>
+public enum UserLabel
+{
+    None = 0,
+    Original = 1,
+    Edited = 2,
+}
+
+/// <summary>One possible place for a photo, guessed from the picture (GeoCLIP).</summary>
+public sealed record GeoHint(string Place, double Latitude, double Longitude, int Percent);
 
 /// <summary>Overall result of the authenticity checks. Never "authentic" or "fake" (rule L2).</summary>
 public enum Verdict
@@ -40,7 +54,7 @@ public sealed record CheckOutcome(string CheckId, string Name, CheckResult Resul
 public sealed record RawTag(string Group, string Tag, string Value);
 
 /// <summary>Everything the app knows about one photo file.</summary>
-public sealed class PhotoRecord
+public sealed partial class PhotoRecord
 {
     public long Id { get; set; }
 

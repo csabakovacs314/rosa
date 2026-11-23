@@ -89,4 +89,42 @@ public static class Similarity
 
         return counts;
     }
+
+    /// <summary>
+    /// Stacks (as in Immich): files that show the same picture form one group. The first of each group is the
+    /// one to show: a camera original before copies, then the earliest, then the largest file.
+    /// Returns, for every photo in a group of two or more, the id of the group's top photo.
+    /// </summary>
+    public static Dictionary<long, long> Stacks(IReadOnlyList<PhotoRecord> photos, int maxDistance = MaxDistance)
+    {
+        var items = photos.Where(Comparable).ToArray();
+        var parent = Enumerable.Range(0, items.Length).ToArray();
+        int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
+        for (var i = 0; i < items.Length; i++)
+        {
+            for (var j = i + 1; j < items.Length; j++)
+            {
+                if (items[i].Sha256 != items[j].Sha256 && Distance(items[i].PerceptualHash!.Value, items[j].PerceptualHash!.Value) <= maxDistance)
+                {
+                    parent[Find(i)] = Find(j);
+                }
+            }
+        }
+
+        var result = new Dictionary<long, long>();
+        foreach (var group in Enumerable.Range(0, items.Length).GroupBy(Find).Where(g => g.Count() > 1))
+        {
+            var top = group.Select(i => items[i])
+                .OrderBy(p => p.Source == SourceKind.Camera ? 0 : 1)
+                .ThenBy(p => p.TakenLocal ?? DateTime.MaxValue)
+                .ThenByDescending(p => p.FileSize)
+                .First();
+            foreach (var i in group)
+            {
+                result[items[i].Id] = top.Id;
+            }
+        }
+
+        return result;
+    }
 }

@@ -284,6 +284,11 @@ def main():
                                                           quality=92, exif=ex)
     mc.jpeg_roundtrip(base, 70).save(os.path.join(OUT, "double_saved.jpg"), "JPEG", quality=95,
                                      exif=mc.camera_exif(base, 7))
+    # 0.8.0: an area copied inside the same photo (clone stamp), block aligned and with a fresh preview,
+    # so only the copy-move check (A13) can see it
+    cloned = on_disk.copy()
+    cloned.paste(on_disk.crop((200, 560, 200 + 240, 560 + 200)), (840, 96))
+    cloned.save(os.path.join(OUT, "cloned_area.jpg"), "JPEG", quality=92, exif=mc.camera_exif(base, 7, thumb_src=cloned))
 
     # 19. Photoshop resource block (APP13) although the Software tag names a camera
     img = scene(1200, 900, (150, 180, 210), (90, 120, 80), "photoshop_block")

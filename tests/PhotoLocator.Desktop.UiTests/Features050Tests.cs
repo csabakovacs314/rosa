@@ -79,7 +79,7 @@ public class Features050Tests
         Ui.Shot(w, "32-removed-undo.png");
         vm.RunMessageActionCommand.Execute(null);
         Assert.Equal(Ui.PhotoCount, repo.Count());
-        Assert.Equal(12, repo.GetAll().First(p => p.FileName == "phone_dublin.jpg").Checks.Count);
+        Assert.Equal(14, repo.GetAll().First(p => p.FileName == "phone_dublin.jpg").Checks.Count);
         Assert.NotEmpty(repo.GetRawTags(a.Id));
         Assert.False(vm.CanUndo);
     }

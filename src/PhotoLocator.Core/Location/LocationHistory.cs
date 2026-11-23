@@ -288,7 +288,7 @@ public static class LocationMatcher
     /// Photo times without a time zone are read as the PC's local time on that date.
     /// </summary>
     public static List<LocationProposal> Match(IEnumerable<PhotoRecord> photos, IReadOnlyList<TrackPoint> track, TimeSpan tolerance,
-        TimeZoneInfo? assumeZone = null)
+        TimeZoneInfo? assumeZone = null, TimeSpan clockOffset = default)
     {
         var result = new List<LocationProposal>();
         if (track.Count == 0)
@@ -305,7 +305,8 @@ public static class LocationMatcher
                 continue;
             }
 
-            var utc = p.TakenUtc ?? TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), zone);
+            // clockOffset: how far the camera clock was ahead (+) or behind (-) of the real time
+            var utc = (p.TakenUtc ?? TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), zone)) - clockOffset;
             var i = Array.BinarySearch(times, utc);
             if (i < 0)
             {

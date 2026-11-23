@@ -33,10 +33,19 @@ public static class CheckHelp
         ["A10"] = "Adobe software and some others keep an edit history (XMP) inside the file: which program saved it and when. " +
                   "An entry from an image editor means the file was edited. Most files have no history; that proves nothing.",
         ["A11"] = "Content Credentials (C2PA) are a signed record of where a picture came from and how it was changed, written by " +
-                  "some newer cameras, phones and editors. This version reads the record but does not check its signature yet, so " +
-                  "treat it as a claim.",
+                  "some newer cameras, phones and editors. The app checks the signature with the official C2PA library and trust list. " +
+                  "Verified means a known signer signed it and the file has not changed since. A signature from a signer that is not " +
+                  "on the trust list only warns: anyone can make one. A broken signature fails: the file was changed after signing.",
         ["A12"] = "Image generators and some editors mark AI-made pictures (IPTC Digital Source Type, or in Content Credentials). " +
                   "A marker means the file says it was made or changed by AI. Most AI pictures carry no marker, so no marker proves nothing.",
+        ["A13"] = "A clone stamp or copy and paste repeats one part of the picture somewhere else, for example to hide an object. " +
+                  "The app compares every small square of the picture with all others and looks for many squares that repeat " +
+                  "with the same shift. Flat areas such as sky are left out. Repeating things (windows, tiles, a fence, text) " +
+                  "can also match, so it only warns: the Clone view shows both areas.",
+        ["A14"] = "Every camera saves its photos in a few sizes and with its own JPEG compression tables. The app learns these from " +
+                  "the other untouched photos of the same camera model in your library, and warns when a photo does not fit: " +
+                  "usually it was cropped, straightened or saved again by an app. It needs at least three other photos from the same model, " +
+                  "and gets better when you mark photos as original or edited.",
     };
 
     public static string For(string checkId) => Text.TryGetValue(checkId, out var t) ? t : "";

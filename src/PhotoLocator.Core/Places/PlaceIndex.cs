@@ -90,6 +90,64 @@ public sealed class PlaceIndex
         return new PlaceIndex(rows, countries);
     }
 
+    private string[]? _folded;
+
+    /// <summary>Lower case without accents: "Kraków" matches "krakow".</summary>
+    public static string Fold(string s)
+    {
+        var d = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(d.Length);
+        foreach (var ch in d)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(char.ToLowerInvariant(ch));
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Towns whose name starts with the text (then: contains it), biggest first. "cork", "cork, ie" or
+    /// "san jose, cr" narrow by country code or name after a comma.
+    /// </summary>
+    public List<Place> Search(string text, int max = 8)
+    {
+        var parts = text.Split(',', 2, StringSplitOptions.TrimEntries);
+        var q = Fold(parts[0]);
+        var country = parts.Length > 1 ? Fold(parts[1]) : null;
+        if (q.Length < 2)
+        {
+            return new List<Place>();
+        }
+
+        var folded = _folded ??= _names.Select(Fold).ToArray();
+        bool CountryOk(int i) => country is null or "" ||
+                                 Fold(_cc[i]) == country ||
+                                 (_countries.TryGetValue(_cc[i], out var cn) && Fold(cn).StartsWith(country, StringComparison.Ordinal));
+        var starts = new List<int>();
+        var contains = new List<int>();
+        for (var i = 0; i < folded.Length; i++)
+        {
+            if (folded[i].StartsWith(q, StringComparison.Ordinal))
+            {
+                if (CountryOk(i)) starts.Add(i);
+            }
+            else if (q.Length >= 3 && folded[i].Contains(q, StringComparison.Ordinal) && CountryOk(i))
+            {
+                contains.Add(i);
+            }
+        }
+
+        return starts.OrderByDescending(i => _pop[i]).Concat(contains.OrderByDescending(i => _pop[i]))
+            .Take(max)
+            .Select(i => new Place(_names[i], _lat[i], _lon[i], _cc[i], _countries.TryGetValue(_cc[i], out var c) ? c : _cc[i], _pop[i], 0))
+            .ToList();
+    }
+
+    public string CountryName(string? code) => code != null && _countries.TryGetValue(code, out var c) ? c : code ?? "Unknown";
+
     /// <summary>Nearest place within <paramref name="maxKm"/>, or null (at sea, in the wilderness).</summary>
     public Place? Nearest(double lat, double lon, double maxKm = 60)
     {

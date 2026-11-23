@@ -27,7 +27,7 @@ public static class TestApp
 
 internal static class Ui
 {
-    public const int PhotoCount = 20;
+    public const int PhotoCount = 21;
 
     public static string Samples => Path.Combine(AppContext.BaseDirectory, "samples");
 

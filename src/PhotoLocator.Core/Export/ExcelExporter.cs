@@ -36,6 +36,7 @@ public sealed class ExcelExporter
         LocationSource.Gpx => "Matched from location history",
         LocationSource.Manual => "Placed by hand",
         LocationSource.NearbyPhoto => "From a photo taken at about the same time",
+        LocationSource.Estimated => "Estimated from the picture (rough area)",
         _ => "No location",
     };
 

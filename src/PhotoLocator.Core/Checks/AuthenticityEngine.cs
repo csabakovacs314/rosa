@@ -12,7 +12,7 @@ namespace PhotoLocator.Core.Checks;
 public sealed class AuthenticityEngine
 {
     /// <summary>Bump when check logic changes, so stored results can be re-run.</summary>
-    public const string Version = "0.3";
+    public const string Version = "0.4";
 
     public static readonly TimeSpan SameMomentTolerance = TimeSpan.FromMinutes(2);
     public static readonly TimeSpan GpsStaleTolerance = TimeSpan.FromMinutes(30);
@@ -62,7 +62,35 @@ public sealed class AuthenticityEngine
         XmpHistory(p),
         ContentCredentials(p),
         AiMarker(p),
+        CopyMove(p),
+        Profiles?.Check(p) ?? new CheckOutcome("A14", "Fits its camera", CheckResult.NoData, "Not compared."),
     };
+
+    /// <summary>Camera fingerprints learned from the library, for A14. Set by the import before a batch.</summary>
+    public CameraProfiles? Profiles { get; set; }
+
+    // A13
+    internal static CheckOutcome CopyMove(PhotoRecord p)
+    {
+        const string id = "A13", name = "Copied area (clone stamp)";
+        if (p.Pixels is not { CopyMoveAnalyzed: true } px)
+        {
+            return new(id, name, CheckResult.NoData, p.Pixels?.Error ?? "The picture could not be analysed.");
+        }
+
+        if (px.CopyMove is { Found: true } cm)
+        {
+            var scale = px.AnalysisWidth > 0 && p.Width is { } w ? (double)w / px.AnalysisWidth : 1;
+            var fx = (cm.Target.X + cm.Target.W / 2.0) / Math.Max(1, px.AnalysisWidth);
+            var fy = (cm.Target.Y + cm.Target.H / 2.0) / Math.Max(1, px.AnalysisHeight);
+            return new(id, name, CheckResult.Warn,
+                $"An area of about {cm.Source.W * scale:0} × {cm.Source.H * scale:0} pixels appears twice, {Math.Sqrt(cm.ShiftX * cm.ShiftX + cm.ShiftY * cm.ShiftY) * scale:0} pixels apart " +
+                $"(copy in the {AreaNames.Describe(fx, fy)}). That is how a clone stamp or copy and paste looks. " +
+                "Repeating things (windows, tiles, a fence) can match too: look at the Clone view.");
+        }
+
+        return new(id, name, CheckResult.Pass, "No area of the picture appears twice.");
+    }
 
     /// <summary>Runs every check and stores outcome, counts and verdict on the record.</summary>
     public void Apply(PhotoRecord p)
@@ -76,7 +104,7 @@ public sealed class AuthenticityEngine
     }
 
     /// <summary>Warnings that are common on untouched phone photos (clock and GPS-fix timing). Two are needed.</summary>
-    private static readonly HashSet<string> SoftWarnings = new() { "A02", "A03" };
+    private static readonly HashSet<string> SoftWarnings = new() { "A02", "A03", "A11" };
 
     public static Verdict Decide(IReadOnlyCollection<CheckOutcome> checks, bool screenshotOrGraphic = false)
     {
@@ -384,9 +412,30 @@ public sealed class AuthenticityEngine
     internal static CheckOutcome ContentCredentials(PhotoRecord p)
     {
         const string id = "A11", name = "Content Credentials (C2PA)";
+        if (p.Provenance is { } v)
+        {
+            var who = v.Signer != null ? $" signed by {v.Signer}{(v.Issuer != null && v.Issuer != v.Signer ? $" ({v.Issuer})" : "")}" : "";
+            var when = v.SignedUtc is { } t ? $" on {t.ToLocalTime().ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : "";
+            var acts = v.Actions.Count > 0 ? $" Recorded steps: {string.Join(", ", v.Actions)}." : "";
+            if (v.State == "Invalid")
+            {
+                return new(id, name, CheckResult.Fail,
+                    $"Content Credentials{who} do not match this file: {string.Join("; ", v.Failures.Take(3))}. The picture or its record was changed after signing.");
+            }
+
+            if (v.Trusted)
+            {
+                return new(id, name, CheckResult.Pass,
+                    $"Verified: Content Credentials{who}{when}, and the signer is on the official C2PA trust list. The file has not changed since.{acts}");
+            }
+
+            return new(id, name, CheckResult.Warn,
+                $"The Content Credentials{who}{when} match the file, but the signer is not on the C2PA trust list, so anyone could have made them.{acts}");
+        }
+
         if (p.Jpeg == null)
         {
-            return new(id, name, CheckResult.NoData, "Only read from JPEG files in this version.");
+            return new(id, name, CheckResult.NoData, "No Content Credentials found.");
         }
 
         if (p.Jpeg.ContentCredentials is not { } c)
@@ -394,17 +443,10 @@ public sealed class AuthenticityEngine
             return new(id, name, CheckResult.NoData, "No Content Credentials in the file. Most photos do not have them yet.");
         }
 
-        var who = c.ClaimGenerator is { Length: > 0 } g ? $" by {g}" : "";
-        var edits = c.Actions.Where(a => a is not ("c2pa.created" or "c2pa.opened" or "c2pa.published" or "c2pa.edited.metadata")).ToList();
-        if (edits.Count > 0)
-        {
-            return new(id, name, CheckResult.Warn,
-                $"Content Credentials{who} list these changes: {string.Join(", ", edits.Select(a => a[5..]))}. The signature was not verified.");
-        }
-
-        return new(id, name, CheckResult.Pass,
-            $"Content Credentials found{who}{(c.Actions.Count > 0 ? $" ({string.Join(", ", c.Actions.Select(a => a[5..]))})" : "")}. " +
-            "The signature was not verified by this version, so treat this as a claim.");
+        var by = c.ClaimGenerator is { Length: > 0 } g ? $" by {g}" : "";
+        var steps = c.Actions.Where(a => a.StartsWith("c2pa.", StringComparison.Ordinal)).Select(a => a[5..]).ToList();
+        return new(id, name, CheckResult.Warn,
+            $"Content Credentials{by} are in the file{(steps.Count > 0 ? $" and list: {string.Join(", ", steps)}" : "")}, but they were not verified on this computer, so treat them as a claim.");
     }
 
     // A09
