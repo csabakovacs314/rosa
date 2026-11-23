@@ -5,3 +5,4 @@ publish/
 .vs/
 TestResults/
 data/
+__pycache__/
