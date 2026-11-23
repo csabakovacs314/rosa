@@ -21,6 +21,13 @@ public static class PdfReport
     static PdfReport()
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        // Fonts come from inside the exe (QuestPDF no longer uses system fonts by default)
+        var asm = typeof(PdfReport).Assembly;
+        foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("PhotoLocator.Fonts.", StringComparison.Ordinal) && n.EndsWith(".ttf", StringComparison.Ordinal)))
+        {
+            using var stream = asm.GetManifestResourceStream(name)!;
+            QuestPDF.Drawing.FontManager.RegisterFont(stream);
+        }
     }
 
     public static void Write(IReadOnlyList<PhotoItemViewModel> photos, IReadOnlyList<PhotoRecord> library, string path)
@@ -40,7 +47,7 @@ public static class PdfReport
                     {
                         page.Size(PageSizes.A4);
                         page.Margin(18, Unit.Millimetre);
-                        page.DefaultTextStyle(t => t.FontSize(9.5f).FontColor(Colors.Black));
+                        page.DefaultTextStyle(t => t.FontFamily("Lato").FontSize(9.5f).FontColor(Colors.Black));
                         page.Header().Column(h =>
                         {
                             h.Item().Text("Photo check report").FontSize(9).FontColor(Colors.Grey.Darken2);

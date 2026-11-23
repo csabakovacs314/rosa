@@ -26,6 +26,16 @@
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Lato (SIL Open Font License, Services/Fonts/OFL.txt) for PDF reports, inside the exe so the portable single file needs nothing beside it -->
+    <EmbeddedResource Include="Services\Fonts\*.ttf" LogicalName="PhotoLocator.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- QuestPDF would look for its font archive next to the exe; the fonts above are registered from the exe instead -->
+  <Target Name="DropQuestPdfFontArchive" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)' == 'questpdf_fonts_lato.br'" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
     <ProjectReference Include="..\PhotoLocator.Core\PhotoLocator.Core.csproj" />
   </ItemGroup>
 </Project>

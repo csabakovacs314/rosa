@@ -107,7 +107,7 @@ Avalonia (MIT), Mapsui (MIT), BruTile (Apache 2.0), MetadataExtractor (Apache 2.
 Magick.NET / ImageMagick (Apache 2.0 / ImageMagick License),
 Microsoft.Data.Sqlite / SQLite (MIT / public domain), ClosedXML (MIT), CommunityToolkit.Mvvm (MIT),
 Material Design Icons path data (Apache 2.0), QuestPDF (Community licence: free for individuals and
-companies under USD 1 million yearly revenue), NetTopologySuite (BSD).
+companies under USD 1 million yearly revenue), NetTopologySuite (BSD), Lato font (SIL Open Font License, embedded for PDF reports).
 Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py.
 Map data © OpenStreetMap contributors (ODbL); street tiles from tile.openstreetmap.org under the OSM tile usage policy
 (light personal use, cached). Terrain: OpenTopoMap (CC BY-SA). Satellite: Sentinel-2 cloudless 2020 by EOX IT Services
