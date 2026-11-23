@@ -12,6 +12,9 @@ using PhotoLocator.Desktop.Views;
 
 [assembly: AvaloniaTestApplication(typeof(PhotoLocator.Desktop.UiTests.TestApp))]
 
+// Plain tests and headless UI tests must not run at the same time: the headless session owns the UI dispatcher.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace PhotoLocator.Desktop.UiTests;
 
 public static class TestApp
