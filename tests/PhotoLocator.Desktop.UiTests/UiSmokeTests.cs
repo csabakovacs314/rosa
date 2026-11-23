@@ -71,6 +71,10 @@ internal static class Ui
         return condition();
     }
 
+    /// <summary>The map gets its size on a later layout pass; on a busy PC that can take longer than a few pumps.</summary>
+    public static void WaitForMap(MainWindow w) =>
+        Xunit.Assert.True(WaitFor(() => w.Map is { HasViewport: true }, 20000), "the map never got a size");
+
     public static void Shot(MainWindow w, string name)
     {
         Pump(10);
@@ -303,7 +307,7 @@ public class Phase2UiTests
         var (w, vm, _) = await Library();
         vm.SelectedPhoto = vm.Photos.First(p => p.FileName == "southern_rio.jpg");
         vm.ShowMapCommand.Execute(null);
-        Ui.Pump(10);
+        Ui.WaitForMap(w);
         var map = w.Map!;
         map.ShowPhoto(vm.SelectedPhoto.Id, 0); // Rio is alone: a single pin
         Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.IsSingle && c.Ids.Contains(vm.SelectedPhoto!.Id))));
@@ -358,7 +362,7 @@ public class Phase2UiTests
         var dublin = vm.Photos.First(p => p.FileName == "phone_dublin.jpg");
         vm.SelectedPhoto = dublin;
         vm.ShowMapCommand.Execute(null);
-        Ui.Pump(10);
+        Ui.WaitForMap(w);
         var map = w.Map!;
         map.ShowPhoto(dublin.Id, 0);
         Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.Ids.Contains(dublin.Id))));
@@ -423,7 +427,7 @@ public class Usability040Tests
         var rio = vm.Photos.First(p => p.FileName == "southern_rio.jpg");
         vm.SelectedPhoto = dublin;
         vm.ShowMapCommand.Execute(null);
-        Ui.Pump(10);
+        Ui.WaitForMap(w);
         var map = w.Map!;
         map.ShowPhoto(rio.Id, 0);
         Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.IsSingle && c.Ids.Contains(rio.Id))));
@@ -452,7 +456,7 @@ public class Usability040Tests
         var rio = vm.Photos.First(p => p.FileName == "southern_rio.jpg");
         vm.SelectedPhoto = rio;
         vm.ShowMapCommand.Execute(null);
-        Ui.Pump(10);
+        Ui.WaitForMap(w);
         var map = w.Map!;
         map.ShowPhoto(rio.Id, 0);
         Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.Ids.Contains(rio.Id))));

@@ -165,11 +165,22 @@ public sealed class MapController
     }
 
     /// <summary>Moves the map to a place at a resolution in metres per pixel (20: a town).</summary>
+    private (double Lat, double Lon, double Resolution)? _pendingGoTo;
+
     public void GoTo(double lat, double lon, double resolution)
     {
+        if (!HasViewport)
+        {
+            _pendingGoTo = (lat, lon, resolution);
+            return;
+        }
+
         var (x, y) = SphericalMercator.FromLonLat(lon, lat);
         _map.Navigator.CenterOnAndZoomTo(new MPoint(x, y), resolution, 300);
     }
+
+    /// <summary>True once the map knows its size on screen (before that, positions on screen mean nothing).</summary>
+    public bool HasViewport => _map.Navigator.Viewport is { Width: > 0, Height: > 0, Resolution: > 0 };
 
     /// <summary>Number of track points and proposed positions drawn (for tests).</summary>
     public int TrackPointCount { get; private set; }
@@ -216,7 +227,7 @@ public sealed class MapController
         _track.FeaturesWereModified();
         _preview.Features = preview;
         _preview.FeaturesWereModified();
-        if (track.Count > 0 && _lastTrackFit != m.TrackForMap)
+        if (track.Count > 0 && _lastTrackFit != m.TrackForMap && HasViewport)
         {
             _lastTrackFit = m.TrackForMap;
             var env = track[0].Extent!;
@@ -263,6 +274,18 @@ public sealed class MapController
 
     private void OnViewportChanged()
     {
+        // Moves asked for before the map had its size on screen are done now
+        if (HasViewport && _pendingGoTo is { } g)
+        {
+            _pendingGoTo = null;
+            GoTo(g.Lat, g.Lon, g.Resolution);
+        }
+
+        if (HasViewport && _vm.Match.IsOpen && _lastTrackFit != _vm.Match.TrackForMap && _vm.Match.TrackForMap.Count > 1)
+        {
+            RefreshPreview();
+        }
+
         // The grid is anchored at the origin, so only a zoom change needs new clusters.
         if (Math.Abs(Resolution - _clusteredAtResolution) > Resolution * 1e-6)
         {

@@ -207,7 +207,7 @@ public class Features080Tests
     {
         var (w, vm, _, _) = await Library();
         vm.ShowMapCommand.Execute(null);
-        Ui.Pump(10);
+        Ui.WaitForMap(w);
         vm.PlaceSearchText = "Cork";
         Ui.Pump(3);
         Assert.True(vm.HasPlaceResults);

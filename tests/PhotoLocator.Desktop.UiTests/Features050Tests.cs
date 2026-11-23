@@ -303,7 +303,7 @@ public class Features050Tests
         var (w, vm, _) = await Library();
         vm.SelectById(Photo(vm, "phone_dublin.jpg").Id);
         vm.ShowMapCommand.Execute(null);
-        Ui.Pump(10);
+        Ui.WaitForMap(w);
         var map = w.Map!;
         map.ShowPhoto(vm.SelectedPhoto!.Id, 0);
         Ui.Pump(10);
