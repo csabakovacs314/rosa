@@ -79,8 +79,36 @@ internal static class Ui
     }
 
     /// <summary>The map gets its size on a later layout pass; on a busy PC that can take longer than a few pumps.</summary>
-    public static void WaitForMap(MainWindow w) =>
-        Xunit.Assert.True(WaitFor(() => w.Map is { HasViewport: true }, 20000), "the map never got a size");
+    public static void WaitForMap(MainWindow w)
+    {
+        // An explicit layout pass each round: in the headless test host a visibility change sometimes waits for a
+        // layout pass that never comes (seen on a busy 8-core PC, never in the app itself, which has a real render timer).
+        if (WaitFor(() =>
+            {
+                w.UpdateLayout();
+                return w.Map is { HasViewport: true };
+            }, 20000))
+        {
+            return;
+        }
+
+        var view = Avalonia.Controls.NameScopeExtensions.Find<Avalonia.Controls.Control>(w, "MapView");
+        var chain = new System.Text.StringBuilder();
+        for (var c = view as Avalonia.Visual; c != null && c != w; c = Avalonia.VisualTree.VisualExtensions.GetVisualParent(c))
+        {
+            var ctl = c as Avalonia.Controls.Control;
+            chain.Append($" < {c.GetType().Name}{(string.IsNullOrEmpty(ctl?.Name) ? "" : "#" + ctl!.Name)} {c.Bounds.Width:0}x{c.Bounds.Height:0}");
+            if (c is Avalonia.Controls.Grid g)
+            {
+                chain.Append($" rows[{string.Join(",", g.RowDefinitions.Select(r => r.ActualHeight.ToString("0")))}] cols[{string.Join(",", g.ColumnDefinitions.Select(r => r.ActualWidth.ToString("0")))}]");
+                chain.Append(" kids[" + string.Join(",", g.Children.Where(k => k.IsVisible).Select(k => $"{k.GetType().Name}#{k.Name} r{Avalonia.Controls.Grid.GetRow(k)} {k.Bounds.Height:0}")) + "]");
+            }
+        }
+
+        Console.WriteLine("MAPCHAIN" + chain);
+        Xunit.Assert.Fail($"the map never got a size: {w.Map?.ViewportText ?? "no map"}; control {view?.Bounds.Width:0}x{view?.Bounds.Height:0}, " +
+            $"visible {view?.IsEffectivelyVisible},{chain} window {w.Bounds.Width:0}x{w.Bounds.Height:0}, map view {(w.DataContext as PhotoLocator.Desktop.ViewModels.MainViewModel)?.IsMapView}");
+    }
 
     public static void Shot(MainWindow w, string name)
     {

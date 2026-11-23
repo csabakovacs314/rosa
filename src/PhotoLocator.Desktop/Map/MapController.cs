@@ -182,6 +182,16 @@ public sealed class MapController
     /// <summary>True once the map knows its size on screen (before that, positions on screen mean nothing).</summary>
     public bool HasViewport => _map.Navigator.Viewport is { Width: > 0, Height: > 0, Resolution: > 0 };
 
+    /// <summary>For test messages: what the map knows of its size and zoom.</summary>
+    public string ViewportText
+    {
+        get
+        {
+            var v = _map.Navigator.Viewport;
+            return $"viewport {v.Width:0}x{v.Height:0}, resolution {v.Resolution:0.##}, pending zoom {_pendingZoom != null}";
+        }
+    }
+
     /// <summary>The control has a size on screen (zooming before that is lost).</summary>
     private bool HasSize => _map.Navigator.Viewport is { Width: > 0, Height: > 0 };
 
