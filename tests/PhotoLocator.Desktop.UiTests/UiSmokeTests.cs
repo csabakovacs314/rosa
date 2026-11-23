@@ -19,7 +19,14 @@ namespace PhotoLocator.Desktop.UiTests;
 
 public static class TestApp
 {
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        // no network in tests: map tiles come from the cache or not at all
+        PhotoLocator.Desktop.Figures.TileFetcher.Shared.Offline = true;
+        return Configure();
+    }
+
+    private static AppBuilder Configure() => AppBuilder.Configure<App>()
         .UseSkia()
         .WithInterFont()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });

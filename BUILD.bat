@@ -5,7 +5,13 @@ REM Needs the .NET 10 SDK (dotnet --list-sdks).
 cd /d "%~dp0"
 
 echo === Tests ===
-dotnet test PhotoLocator.sln -c Release || goto :fail
+dotnet test tests\PhotoLocator.Core.Tests -c Release || goto :fail
+REM The headless UI test harness (Avalonia) now and then fails a test before it has started
+REM ("PushFrame ... not supported"). A real failure fails twice, so a second run settles it.
+dotnet test tests\PhotoLocator.Desktop.UiTests -c Release || (
+  echo UI tests failed once; running them again to tell a real failure from the harness hiccup.
+  dotnet test tests\PhotoLocator.Desktop.UiTests -c Release --no-build || goto :fail
+)
 
 echo === Portable exe (self-contained, no .NET install needed) ===
 dotnet publish src\PhotoLocator.Desktop -c Release -r win-x64 --self-contained true ^

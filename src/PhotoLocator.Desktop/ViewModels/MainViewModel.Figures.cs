@@ -159,6 +159,13 @@ public sealed partial class MainViewModel
         DetailsMapText = km < 1 ? $"{km * 1000:0} m across" : $"{km:0.#} km across";
         _ = Task.Run(async () =>
         {
+            // arrow keys through a list: draw only the photo the person stops at
+            await Task.Delay(150).ConfigureAwait(false);
+            if (v != _detailsMapVersion)
+            {
+                return;
+            }
+
             for (var attempt = 0; attempt < 2; attempt++)
             {
                 var (bmp, layout) = FigureRenderer.Raster(input, 2f);
