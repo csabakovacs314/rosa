@@ -379,3 +379,21 @@ public class FiguresUiTests
         Assert.False(wiz.IsOpen);
     }
 }
+
+/// <summary>Regression: an inspector map asked for before any thumbnail of the photo has its cache folder made.</summary>
+public class GeneratedMapCacheTests
+{
+    [AvaloniaFact]
+    public async Task A_map_before_any_thumbnail_is_still_made()
+    {
+        var svc = new ThumbnailService(Ui.Temp("-fresh-thumbs"));
+        var sample = Path.Combine(Ui.Samples, "phone_dublin.jpg");
+        var bmp = await svc.GetGeneratedAsync("ab" + new string('0', 62), "noise", dest =>
+        {
+            File.Copy(sample, dest);
+            return null;
+        });
+        Assert.NotNull(bmp);
+        Assert.Null(svc.GeneratedFailure("ab" + new string('0', 62), "noise"));
+    }
+}

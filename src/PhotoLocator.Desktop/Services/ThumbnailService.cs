@@ -98,6 +98,9 @@ public sealed class ThumbnailService
 
     private readonly string _cacheDir;
     private readonly SemaphoreSlim _gate = new(Math.Clamp(Environment.ProcessorCount / 2, 1, 4));
+
+    /// <summary>Inspector maps are asked for by the person: they do not wait behind a grid full of thumbnails.</summary>
+    private readonly SemaphoreSlim _mapGate = new(2);
     private readonly ConcurrentDictionary<string, Task<Bitmap?>> _inflight = new();
     private readonly ConcurrentDictionary<string, string> _failed = new();
     private readonly object _lruLock = new();
@@ -217,10 +220,12 @@ public sealed class ThumbnailService
 
         return _inflight.GetOrAdd(key, _ => Task.Run(async () =>
         {
-            await _gate.WaitAsync().ConfigureAwait(false);
+            await _mapGate.WaitAsync().ConfigureAwait(false);
             try
             {
                 var file = Path.Combine(_cacheDir, sha256.Length >= 2 ? sha256[..2] : "00", key + ".jpg");
+                // the shard folder may not exist yet: a map can be asked for before any thumbnail of the photo
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 if (!File.Exists(file) && produce(file) is { } error)
                 {
                     _failed[key] = error;
@@ -238,7 +243,7 @@ public sealed class ThumbnailService
             }
             finally
             {
-                _gate.Release();
+                _mapGate.Release();
                 _inflight.TryRemove(key, out Task<Bitmap?>? _);
             }
         }));

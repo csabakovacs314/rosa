@@ -12,6 +12,9 @@
   under another name is found by its content, so it is not added twice. Ctrl+O in Figures does the same.
 - Wizard step 1: "Photos you choose" with Choose from the library and Photo files from this PC.
 - Messages say how many photos had no location (place them by hand in the library first) or were on the figure already.
+- Fixed: an inspector map (noise, clone, resampling, ELA) asked for before any thumbnail of that photo could fail with
+  "unable to open" (its cache folder was not made), and a map pushed out of memory was never loaded again. Inspector
+  maps no longer wait behind thumbnails either.
 
 ## 0.9.0 (23 Nov 2026): maps for papers
 

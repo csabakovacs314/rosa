@@ -528,13 +528,14 @@ public sealed partial class PhotoItemViewModel : ObservableObject
         await ThumbnailService.Shared.GetGeneratedAsync(Record.Sha256, kind, produce).ConfigureAwait(false);
         Dispatcher.UIThread.Post(() =>
         {
-            if (kind == "ela")
+            // every kind: a map pushed out of the memory cache later is loaded again (from the disk cache)
+            switch (kind)
             {
-                _elaLoading = false;
-            }
-            else
-            {
-                _exifPreviewLoading = false;
+                case "ela": _elaLoading = false; break;
+                case "exifpreview": _exifPreviewLoading = false; break;
+                case "noise": _noiseLoading = false; break;
+                case "resample": _resampleLoading = false; break;
+                case "clone": _cloneLoading = false; break;
             }
 
             foreach (var n in notify)

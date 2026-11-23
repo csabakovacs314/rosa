@@ -292,7 +292,7 @@ public class Features080Tests
                 "noise" => p.NoiseImage != null,
                 _ => p.ResampleImage != null,
             }, 90000);
-            Assert.True(ok, mode);
+            Assert.True(ok, $"{mode}: {(mode == "clone" ? p.CloneText : mode == "noise" ? p.NoiseText : p.ResampleText)}");
             Ui.Pump(5);
             Ui.Shot(w, $"58-inspector-{mode}.png");
         }
