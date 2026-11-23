@@ -214,7 +214,8 @@ public class Features080Tests
         Assert.StartsWith("Cork", vm.PlaceResults[0].Text, StringComparison.Ordinal);
         Ui.Shot(w, "53-map-search.png");
         vm.GoToFirstPlaceCommand.Execute(null);
-        Ui.WaitFor(() => Math.Abs(vm.MapCentre!.Invoke().Lat - 51.9) < 0.3, 5000); // the map glides there
+        // the map glides there (300 ms): wait until it has arrived, on a busy PC too
+        Assert.True(Ui.WaitFor(() => vm.MapCentre!.Invoke() is var m && Math.Abs(m.Lat - 51.9) < 0.05 && Math.Abs(m.Lon + 8.47) < 0.05, 15000));
         var c = vm.MapCentre!.Invoke();
         Assert.Equal(51.9, c.Lat, 0);
         Assert.Equal(-8.47, c.Lon, 0);
