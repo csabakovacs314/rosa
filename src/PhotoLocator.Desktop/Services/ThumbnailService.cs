@@ -34,6 +34,27 @@ public static class ThumbnailRenderer
 
     public static bool CanRender(string path) => Formats.ContainsKey(Path.GetExtension(path));
 
+    /// <summary>Opens a photo with the decoder for its extension, decoded at about <paramref name="decodeSize"/> pixels when the format allows it.</summary>
+    internal static MagickImage? Open(string sourcePath, int decodeSize)
+    {
+        if (!Formats.TryGetValue(Path.GetExtension(sourcePath), out var format))
+        {
+            return null;
+        }
+
+        var settings = new MagickReadSettings { Format = format };
+        if (format == MagickFormat.Jpeg && decodeSize > 0)
+        {
+            settings.SetDefine(MagickFormat.Jpeg, "size", $"{decodeSize}x{decodeSize}");
+        }
+
+        var image = new MagickImage(sourcePath, settings);
+        image.AutoOrient();
+        return image;
+    }
+
+    internal static MagickFormat? FormatOf(string path) => Formats.TryGetValue(Path.GetExtension(path), out var f) ? f : null;
+
     /// <summary>Writes a JPEG no larger than size x size, rotated as the camera intended. Returns an error text or null.</summary>
     public static string? Render(string sourcePath, string destPath, int size)
     {

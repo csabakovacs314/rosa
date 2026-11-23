@@ -104,17 +104,23 @@ public sealed class ImportService
             {
                 try
                 {
+                    var any = false;
                     if (p.HasLocation && p.Place == null)
                     {
                         SetPlace(p);
-                        lock (_dbLock)
+                        if (p.Place != null)
                         {
-                            _repository.UpdatePlace(p.Id, p.Place, p.CountryCode);
+                            any = true;
+                            lock (_dbLock)
+                            {
+                                _repository.UpdatePlace(p.Id, p.Place, p.CountryCode);
+                            }
                         }
                     }
 
                     if (p.PerceptualHash == null && _hasher != null && File.Exists(p.FilePath))
                     {
+                        any = true;
                         var fresh = _reader.Read(p.FilePath);
                         p.Jpeg = fresh.Jpeg;
                         p.Source = SourceClassifier.Classify(p);
@@ -126,7 +132,10 @@ public sealed class ImportService
                         }
                     }
 
-                    Interlocked.Increment(ref changed);
+                    if (any)
+                    {
+                        Interlocked.Increment(ref changed);
+                    }
                 }
                 catch (Exception)
                 {
@@ -249,7 +258,7 @@ public sealed class ImportService
                                 rec.ImportedUtc = old.ImportedUtc;
                                 rec.Reviewed = old.Reviewed;
                                 rec.Notes = old.Notes;
-                                if (!rec.HasLocation && old.LocationSource is LocationSource.Manual or LocationSource.Gpx)
+                                if (!rec.HasLocation && old.LocationSource is LocationSource.Manual or LocationSource.Gpx or LocationSource.NearbyPhoto)
                                 {
                                     // keep a position that was set by hand or from a location history
                                     rec.Latitude = old.Latitude;

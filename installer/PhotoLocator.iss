@@ -4,7 +4,7 @@
 ; No admin rights needed. Uninstall keeps the photo library (%LOCALAPPDATA%\PhotoLocator).
 
 #ifndef AppVersion
-  #define AppVersion "0.4.0"
+  #define AppVersion "0.5.0"
 #endif
 #ifndef ExeDir
   #define ExeDir "..\publish\portable"
@@ -45,6 +45,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "sendto"; Description: "Add to the File Explorer ""Send to"" menu (right-click photos or folders)"; GroupDescription: "Shortcuts:"
 
 [Files]
 Source: "{#ExeDir}\{#ExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -55,6 +56,7 @@ Source: "..\samples\*"; DestDir: "{app}\samples"; Flags: ignoreversion recursesu
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"; Comment: "Photo locations, edit checks, map and Excel export"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
+Name: "{usersendto}\{#AppName}"; Filename: "{app}\{#ExeName}"; Tasks: sendto; Comment: "Add to Photo Location Identifier"
 
 [Run]
 Filename: "{app}\{#ExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent

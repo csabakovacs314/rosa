@@ -5,12 +5,14 @@ using BruTile.Web;
 using Mapsui;
 using Mapsui.Extensions;
 using Mapsui.Layers;
+using Mapsui.Nts;
 using Mapsui.Projections;
 using Mapsui.Styles;
 using Mapsui.Tiling.Layers;
 using PhotoLocator.Core.Clustering;
 using PhotoLocator.Core.Models;
 using PhotoLocator.Desktop.ViewModels;
+using NetTopologySuite.Geometries;
 using MapsuiMap = Mapsui.Map;
 
 namespace PhotoLocator.Desktop.Map;
@@ -34,6 +36,17 @@ public sealed class MapController
     private readonly MainViewModel _vm;
     private readonly MemoryLayer _photos = new("Photos");
     private readonly MemoryLayer _selected = new("Selected");
+    private readonly MemoryLayer _route = new("Route");
+    private readonly MemoryLayer _cone = new("Direction");
+    private string _layerName = "";
+    private int _keyboardIndex = -1;
+
+    /// <summary>Colours for the day lines of the route, distinct also for colour-blind people (Okabe-Ito).</summary>
+    private static readonly Color[] RouteColours =
+    {
+        Color.FromString("#0072B2"), Color.FromString("#D55E00"), Color.FromString("#009E73"),
+        Color.FromString("#CC79A7"), Color.FromString("#E69F00"), Color.FromString("#56B4E9"),
+    };
     private double _clusteredAtResolution = double.NaN;
     private List<Cluster> _clusters = new();
     private bool _zoomedOnce;
@@ -43,26 +56,35 @@ public sealed class MapController
         _map = map;
         _vm = vm;
         _map.BackColor = Color.FromString("#E8EEF2");
-        _map.Layers.Add(CreateTileLayer());
+        SetBaseLayer(vm.MapLayer);
         _photos.Style = null;
         _selected.Style = null;
+        _route.Style = null;
+        _cone.Style = null;
+        _map.Layers.Add(_route);
+        _map.Layers.Add(_cone);
         _map.Layers.Add(_photos);
         _map.Layers.Add(_selected);
         _map.Tapped += OnTapped;
         _map.Navigator.ViewportChanged += (_, _) =>
         {
             OnViewportChanged();
-            if (_vm.SelectedPhoto?.Record.AccuracyM is > 0)
+            if (_vm.SelectedPhoto?.Record.AccuracyM is > 0 || _vm.SelectedPhoto?.Record.DirectionDeg != null)
             {
-                RefreshSelection(); // the accuracy circle is drawn in pixels: resize it with the zoom
+                RefreshSelection(); // the accuracy circle and the direction cone are sized in pixels: resize them with the zoom
             }
 
             ViewportMoved?.Invoke(this, EventArgs.Empty);
         };
 
-        vm.PhotosChanged += (_, _) => RefreshPhotos(force: true);
+        vm.PhotosChanged += (_, _) =>
+        {
+            RefreshPhotos(force: true);
+            RefreshRoute();
+        };
         vm.PropertyChanged += OnVmPropertyChanged;
         RefreshPhotos(force: true);
+        RefreshRoute();
     }
 
     /// <summary>Any pan or zoom: the view re-places the photo card.</summary>
@@ -73,25 +95,89 @@ public sealed class MapController
     /// <summary>Number of pins currently drawn (clusters count once). Used by tests.</summary>
     public int PinCount { get; private set; }
 
-    private static TileLayer CreateTileLayer()
+    /// <summary>The background map: Street (OpenStreetMap), Terrain (OpenTopoMap) or Satellite (EOX Sentinel-2 cloudless).</summary>
+    public string BaseLayer => _layerName;
+
+    public void SetBaseLayer(string name)
     {
-        // OpenStreetMap tiles with a disk cache, as the OSM tile policy asks (light use, caching, attribution).
-        var source = new HttpTileSource(
-            new GlobalSphericalMercator(),
-            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-            name: "OpenStreetMap",
-            persistentCache: new FileCache(AppPaths.TileCacheFolder, "png", TimeSpan.FromDays(30)),
-            // Attribution is shown by the window as a clickable, keyboard-reachable button.
-            configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", UserAgent));
-        return new TileLayer(source) { Name = "OpenStreetMap" };
+        if (name == _layerName)
+        {
+            return;
+        }
+
+        // Each tile server gets its own disk cache, light use and a clear User-Agent, as their tile policies ask.
+        // Attribution is shown by the window as a clickable, keyboard-reachable button.
+        HttpTileSource source = name switch
+        {
+            "Terrain" => new HttpTileSource(new GlobalSphericalMercator(0, 17),
+                "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", new[] { "a", "b", "c" }, name: "OpenTopoMap",
+                persistentCache: new FileCache(Path.Combine(AppPaths.TileCacheFolder, "topo"), "png", TimeSpan.FromDays(30)),
+                configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", UserAgent)),
+            "Satellite" => new HttpTileSource(new GlobalSphericalMercator(0, 16),
+                "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg", name: "Sentinel-2 cloudless",
+                persistentCache: new FileCache(Path.Combine(AppPaths.TileCacheFolder, "s2"), "jpg", TimeSpan.FromDays(90)),
+                configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", UserAgent)),
+            _ => new HttpTileSource(new GlobalSphericalMercator(),
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png", name: "OpenStreetMap",
+                persistentCache: new FileCache(AppPaths.TileCacheFolder, "png", TimeSpan.FromDays(30)),
+                configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", UserAgent)),
+        };
+        var layer = new TileLayer(source) { Name = "Base" };
+        var old = _map.Layers.FirstOrDefault(l => l.Name == "Base");
+        if (old != null)
+        {
+            _map.Layers.Remove(old);
+        }
+
+        _map.Layers.Insert(0, layer);
+        _layerName = name is "Terrain" or "Satellite" ? name : "Street";
+        _map.RefreshGraphics();
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.SelectedPhoto))
+        switch (e.PropertyName)
         {
-            RefreshSelection();
+            case nameof(MainViewModel.SelectedPhoto):
+                RefreshSelection();
+                break;
+            case nameof(MainViewModel.MapLayer):
+                SetBaseLayer(_vm.MapLayer);
+                break;
+            case nameof(MainViewModel.ShowRoute):
+                RefreshRoute();
+                break;
         }
+    }
+
+    /// <summary>Number of day lines drawn (for tests).</summary>
+    public int RouteLineCount { get; private set; }
+
+    private void RefreshRoute()
+    {
+        var features = new List<IFeature>();
+        if (_vm.ShowRoute)
+        {
+            var i = 0;
+            foreach (var day in _vm.RouteDays())
+            {
+                var coords = day.Select(p =>
+                {
+                    var (x, y) = SphericalMercator.FromLonLat(p.Record.Longitude!.Value, p.Record.Latitude!.Value);
+                    return new Coordinate(x, y);
+                }).ToArray();
+                var colour = RouteColours[i++ % RouteColours.Length];
+                var f = new GeometryFeature(new LineString(coords));
+                f.Styles.Add(new VectorStyle { Line = new Pen(Color.White, 6) });
+                f.Styles.Add(new VectorStyle { Line = new Pen(colour, 3.5) });
+                features.Add(f);
+            }
+        }
+
+        RouteLineCount = features.Count;
+        _route.Features = features;
+        _route.FeaturesWereModified();
+        _map.RefreshGraphics();
     }
 
     private double Resolution =>
@@ -176,6 +262,14 @@ public sealed class MapController
     private void RefreshSelection()
     {
         var list = new List<IFeature>();
+        var cone = new List<IFeature>();
+        if (_vm.SelectedPhoto is { HasLocation: true, Record.DirectionDeg: { } dir } dp)
+        {
+            cone.Add(DirectionCone(dp, dir));
+        }
+
+        _cone.Features = cone;
+        _cone.FeaturesWereModified();
         if (_vm.SelectedPhoto is { HasLocation: true } p)
         {
             if (p.Record.AccuracyM is > 0 and var acc)
@@ -231,6 +325,88 @@ public sealed class MapController
         _selected.Features = list;
         _selected.FeaturesWereModified();
         _map.RefreshGraphics();
+    }
+
+    /// <summary>
+    /// Where the camera looked: a 50 degree wedge, 70 pixels long whatever the zoom, pointing in the recorded
+    /// compass direction (degrees clockwise from north).
+    /// </summary>
+    private GeometryFeature DirectionCone(PhotoItemViewModel p, double directionDeg)
+    {
+        var (x, y) = SphericalMercator.FromLonLat(p.Record.Longitude!.Value, p.Record.Latitude!.Value);
+        var length = 70 * Resolution;
+        var coords = new List<Coordinate> { new(x, y) };
+        for (var a = -25.0; a <= 25.0; a += 5)
+        {
+            var rad = (directionDeg + a) * Math.PI / 180;
+            coords.Add(new Coordinate(x + Math.Sin(rad) * length, y + Math.Cos(rad) * length));
+        }
+
+        coords.Add(new Coordinate(x, y));
+        var f = new GeometryFeature(new Polygon(new LinearRing(coords.ToArray())));
+        f.Styles.Add(new VectorStyle
+        {
+            Fill = new Brush(Color.FromArgb(70, 0, 95, 184)),
+            Outline = new Pen(Color.FromArgb(200, 0, 95, 184), 1.5),
+        });
+        return f;
+    }
+
+    /// <summary>True while the selected photo shows a direction cone (for tests).</summary>
+    public bool HasDirectionCone => _cone.Features.Any();
+
+    /// <summary>Map coordinate under a screen point, as latitude and longitude.</summary>
+    public (double Lat, double Lon) LatLonAt(double screenX, double screenY)
+    {
+        var w = _map.Navigator.Viewport.ScreenToWorld(screenX, screenY);
+        var (lon, lat) = SphericalMercator.ToLonLat(w.X, w.Y);
+        return (lat, lon);
+    }
+
+    // ----- Keyboard (WCAG 2.1.1: everything the mouse does on the map can be done with keys) -----
+
+    /// <summary>Moves the map by a quarter of its width or height.</summary>
+    public void Pan(int dx, int dy)
+    {
+        var v = _map.Navigator.Viewport;
+        var stepX = v.Width * v.Resolution / 4;
+        var stepY = v.Height * v.Resolution / 4;
+        _map.Navigator.CenterOn(new MPoint(v.CenterX + dx * stepX, v.CenterY - dy * stepY), 150);
+    }
+
+    /// <summary>Next or previous pin from west to east; its card opens and stays open.</summary>
+    public void FocusPin(int step)
+    {
+        if (_clusters.Count == 0)
+        {
+            return;
+        }
+
+        var ordered = _clusters.OrderBy(c => c.X).ThenByDescending(c => c.Y).ToList();
+        if (_vm.MapPopup.IsOpen && _keyboardIndex < 0)
+        {
+            _keyboardIndex = ordered.FindIndex(c => c.X == _vm.MapPopup.WorldX && c.Y == _vm.MapPopup.WorldY);
+        }
+
+        _keyboardIndex = _keyboardIndex < 0
+            ? (step > 0 ? 0 : ordered.Count - 1)
+            : ((_keyboardIndex + step) % ordered.Count + ordered.Count) % ordered.Count;
+        var c = ordered[_keyboardIndex];
+        var members = Members(c);
+        if (members.Count == 0)
+        {
+            return;
+        }
+
+        var current = _vm.SelectedPhoto is { } sel && members.Contains(sel) ? sel : members[0];
+        _vm.SelectById(current.Id);
+        _vm.MapPopup.Pin(members, !c.IsSingle, c.X, c.Y, current.Id);
+        var (sx, sy) = ScreenOf(c.X, c.Y);
+        var v = _map.Navigator.Viewport;
+        if (sx < 40 || sy < 40 || sx > v.Width - 40 || sy > v.Height - 40)
+        {
+            _map.Navigator.CenterOn(new MPoint(c.X, c.Y), 150);
+        }
     }
 
     /// <summary>Screen position (pixels in the map control) of a map coordinate.</summary>
@@ -294,6 +470,15 @@ public sealed class MapController
 
     private void OnTapped(object? sender, MapEventArgs e)
     {
+        if (_vm.IsPlacing)
+        {
+            var (lat, lon) = LatLonAt(e.ScreenPosition.X, e.ScreenPosition.Y);
+            _vm.PlaceAt(lat, lon);
+            e.Handled = true;
+            return;
+        }
+
+        _keyboardIndex = -1;
         var c = HitTest(e.ScreenPosition.X, e.ScreenPosition.Y);
         e.Handled = c != null;
         Tap(c);

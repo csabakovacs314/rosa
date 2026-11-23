@@ -47,15 +47,21 @@ public static class Similarity
         return (long)h;
     }
 
+    /// <summary>
+    /// Screenshots and graphics are left out: screenshots of the same app look alike without being copies,
+    /// and the point is finding edited versions of photos.
+    /// </summary>
+    private static bool Comparable(PhotoRecord p) => p.PerceptualHash is not null && p.Source != SourceKind.ScreenshotOrGraphic;
+
     public static List<SimilarPhoto> FindFor(PhotoRecord target, IEnumerable<PhotoRecord> library, int maxDistance = MaxDistance)
     {
-        if (target.PerceptualHash is not { } h)
+        if (target.PerceptualHash is not { } h || !Comparable(target))
         {
             return new List<SimilarPhoto>();
         }
 
         return library
-            .Where(p => p.Id != target.Id && p.PerceptualHash is not null && p.Sha256 != target.Sha256)
+            .Where(p => p.Id != target.Id && Comparable(p) && p.Sha256 != target.Sha256)
             .Select(p => new SimilarPhoto(p, Distance(h, p.PerceptualHash!.Value)))
             .Where(s => s.Distance <= maxDistance)
             .OrderBy(s => s.Distance)
@@ -66,7 +72,7 @@ public static class Similarity
     /// <summary>Number of other files that look the same, for every photo (by id). O(n²), fine for tens of thousands.</summary>
     public static Dictionary<long, int> CountAll(IReadOnlyList<PhotoRecord> photos, int maxDistance = MaxDistance)
     {
-        var withHash = photos.Where(p => p.PerceptualHash is not null).ToArray();
+        var withHash = photos.Where(Comparable).ToArray();
         var counts = new Dictionary<long, int>();
         for (var i = 0; i < withHash.Length; i++)
         {

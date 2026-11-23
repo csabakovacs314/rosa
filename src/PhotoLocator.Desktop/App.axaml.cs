@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using PhotoLocator.Core.Storage;
+using PhotoLocator.Desktop.Services;
 using PhotoLocator.Desktop.ViewModels;
 using PhotoLocator.Desktop.Views;
 
@@ -9,6 +11,9 @@ namespace PhotoLocator.Desktop;
 
 public partial class App : Application
 {
+    /// <summary>Set by Program when this is the first window for the library.</summary>
+    public static SingleInstance? Instance { get; set; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -19,7 +24,8 @@ public partial class App : Application
             var settings = AppSettings.Load();
             var window = new MainWindow();
             window.ApplySettings(settings);
-            var vm = new MainViewModel(repo, window);
+            window.ApplyTheme(settings.Theme);
+            var vm = new MainViewModel(repo, window, settings);
             window.DataContext = vm;
             desktop.MainWindow = window;
             vm.Load();
@@ -28,12 +34,40 @@ public partial class App : Application
             {
                 vm.ShowMapCommand.Execute(null);
             }
+            else if (settings.GridView && vm.LibraryCount > 0)
+            {
+                vm.ShowGridCommand.Execute(null);
+            }
 
             // Files or folders given on the command line (drag onto the exe, "Open with", Send to) are added
             var paths = (desktop.Args ?? Array.Empty<string>()).Where(a => File.Exists(a) || Directory.Exists(a)).ToList();
-            if (paths.Count > 0)
+            window.Opened += (_, _) =>
             {
-                window.Opened += (_, _) => vm.ImportPathsCommand.Execute(paths);
+                if (paths.Count > 0)
+                {
+                    vm.ImportPathsCommand.Execute(paths);
+                }
+                else if (!settings.TourDone && vm.LibraryCount > 0)
+                {
+                    vm.StartTourCommand.Execute(null);
+                }
+
+                vm.CatchUpWatchedFolders();
+                _ = vm.UpgradeLibraryAsync();
+            };
+
+            // A later start (Send to, a second double-click) hands its files to this window
+            if (Instance != null)
+            {
+                Instance.Received += received => Dispatcher.UIThread.Post(() =>
+                {
+                    window.BringToFront();
+                    if (received.Count > 0)
+                    {
+                        vm.QueueImport(received);
+                    }
+                });
+                desktop.Exit += (_, _) => Instance.Dispose();
             }
         }
 

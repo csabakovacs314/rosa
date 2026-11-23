@@ -5,6 +5,7 @@ using PhotoLocator.Core.Checks;
 using PhotoLocator.Core.Export;
 using PhotoLocator.Core.Import;
 using PhotoLocator.Core.Models;
+using PhotoLocator.Core.Similar;
 using PhotoLocator.Core.Storage;
 using PhotoLocator.Core.Util;
 using PhotoLocator.Desktop.Services;
@@ -20,15 +21,21 @@ public enum LibraryFilter
     CameraPhotos,
     ScreenshotsAndGraphics,
     NoCameraData,
+    HasSimilar,
+    MessengerCopies,
+    Downloads,
+    Folder,
 }
 
 public sealed partial class NavItem : ObservableObject
 {
-    public NavItem(LibraryFilter filter, string title, string? header = null)
+    public NavItem(LibraryFilter filter, string title, string? header = null, string? folderPath = null, string? hint = null)
     {
         Filter = filter;
         Title = title;
         Header = header;
+        FolderPath = folderPath;
+        Hint = hint ?? folderPath ?? title;
     }
 
     public LibraryFilter Filter { get; }
@@ -38,12 +45,47 @@ public sealed partial class NavItem : ObservableObject
     public string? Header { get; }
     public bool HasHeader => Header != null;
 
+    /// <summary>For folder entries: the full path.</summary>
+    public string? FolderPath { get; }
+
+    /// <summary>Tooltip: what the entry shows.</summary>
+    public string Hint { get; }
+
     [ObservableProperty]
     private int _count;
 
     public string AccessibleName => $"{Title}, {Count} photos";
 
     partial void OnCountChanged(int value) => OnPropertyChanged(nameof(AccessibleName));
+}
+
+/// <summary>One month in the date filter: a bar as high as its photo count.</summary>
+public sealed partial class MonthBucket : ObservableObject
+{
+    public MonthBucket(int year, int month, int count, double barHeight)
+    {
+        Year = year;
+        Month = month;
+        Count = count;
+        BarHeight = barHeight;
+    }
+
+    public int Year { get; }
+    public int Month { get; }
+    public int Count { get; }
+    public double BarHeight { get; }
+    public DateTime Start => new(Year, Month, 1);
+    public string Label => Start.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    public string YearLabel => Month == 1 || IsFirst ? Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+    public bool IsFirst { get; init; }
+
+    /// <summary>The command a click on the bar runs (set by the library).</summary>
+    public CommunityToolkit.Mvvm.Input.IRelayCommand? Select { get; init; }
+    public string AccessibleName => $"{Label}, {Count} photos{(IsInRange ? ", in the date filter" : "")}";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    private bool _isInRange;
 }
 
 public sealed partial class MainViewModel : ObservableObject
@@ -53,31 +95,45 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IUiServices _ui;
     private readonly List<PhotoItemViewModel> _all = new();
     private CancellationTokenSource? _importCts;
+    private bool _syncingSelection;
 
-    public MainViewModel(PhotoRepository repository, IUiServices ui)
+    public MainViewModel(PhotoRepository repository, IUiServices ui, AppSettings? settings = null)
     {
         _repository = repository;
-        _import = new ImportService(repository, new MagickPixelAnalyzer());
+        _import = new ImportService(repository, new MagickPixelAnalyzer(), hasher: new MagickImageHasher());
         _ui = ui;
+        Settings = settings ?? new AppSettings();
         NavItems = new ObservableCollection<NavItem>
         {
             new(LibraryFilter.All, "All photos"),
             new(LibraryFilter.WithLocation, "With location"),
             new(LibraryFilter.NoLocation, "No location"),
-            new(LibraryFilter.NeedsAttention, "Needs attention"),
-            new(LibraryFilter.CameraPhotos, "Camera photos", "Source"),
+            new(LibraryFilter.NeedsAttention, "Needs attention", hint: "Edit signs or warnings you have not marked as reviewed"),
+            new(LibraryFilter.HasSimilar, "Has similar copies", hint: "Photos with another file in the library that shows the same picture (edited or re-saved copies)"),
+            new(LibraryFilter.CameraPhotos, "Camera or phone", "Source", hint: "Photos with camera data"),
+            new(LibraryFilter.MessengerCopies, "Messenger and social", hint: "Copies saved from WhatsApp, Telegram, Messenger, Facebook, Signal and similar apps"),
+            new(LibraryFilter.Downloads, "Downloaded", hint: "Pictures saved from the web"),
             new(LibraryFilter.ScreenshotsAndGraphics, "Screenshots and graphics"),
-            new(LibraryFilter.NoCameraData, "No camera data"),
+            new(LibraryFilter.NoCameraData, "Other, no camera data", hint: "No camera data and no clue where the file came from"),
         };
         _selectedNav = NavItems[0];
-        LibraryNav = new ObservableCollection<NavItem>(NavItems.Take(4));
-        SourceNav = new ObservableCollection<NavItem>(NavItems.Skip(4));
+        LibraryNav = new ObservableCollection<NavItem>(NavItems.Take(5));
+        SourceNav = new ObservableCollection<NavItem>(NavItems.Skip(5));
         _selectedLibraryNav = NavItems[0];
+        _hideScreenshots = Settings.HideScreenshots;
+        _mapLayer = Settings.MapLayer is "Terrain" or "Satellite" ? Settings.MapLayer : "Street";
+        _showRoute = Settings.ShowRoute;
+        Match = new MatchViewModel(this);
+        InitShell();
     }
 
-    /// <summary>The two menu sections. Exactly one entry across both is selected.</summary>
+    public AppSettings Settings { get; }
+
+    /// <summary>The three menu sections. Exactly one entry across them is selected.</summary>
     public ObservableCollection<NavItem> LibraryNav { get; }
     public ObservableCollection<NavItem> SourceNav { get; }
+    public ObservableCollection<NavItem> FolderNav { get; } = new();
+    public bool HasFolders => FolderNav.Count > 1;
 
     [ObservableProperty]
     private NavItem? _selectedLibraryNav;
@@ -85,11 +141,15 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private NavItem? _selectedSourceNav;
 
+    [ObservableProperty]
+    private NavItem? _selectedFolderNav;
+
     partial void OnSelectedLibraryNavChanged(NavItem? value)
     {
         if (value != null)
         {
             SelectedSourceNav = null;
+            SelectedFolderNav = null;
             SelectedNav = value;
         }
     }
@@ -99,6 +159,17 @@ public sealed partial class MainViewModel : ObservableObject
         if (value != null)
         {
             SelectedLibraryNav = null;
+            SelectedFolderNav = null;
+            SelectedNav = value;
+        }
+    }
+
+    partial void OnSelectedFolderNavChanged(NavItem? value)
+    {
+        if (value != null)
+        {
+            SelectedLibraryNav = null;
+            SelectedSourceNav = null;
             SelectedNav = value;
         }
     }
@@ -108,6 +179,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<PhotoItemViewModel> Photos { get; } = new();
     public IReadOnlyList<PhotoItemViewModel> AllPhotos => _all;
     public string DatabaseText => $"Library: {_repository.DatabasePath}{(AppPaths.IsPortable ? " (portable)" : "")} · stays on this PC";
+    internal PhotoRepository Repository => _repository;
+    internal ImportService Importer => _import;
+    internal IUiServices Ui => _ui;
 
     /// <summary>Raised when the set of photos on the map must be redrawn.</summary>
     public event EventHandler? PhotosChanged;
@@ -120,18 +194,25 @@ public sealed partial class MainViewModel : ObservableObject
     private string _searchText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(HasNoSelection))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(HasNoSelection), nameof(ShowSingleDetails))]
     private PhotoItemViewModel? _selectedPhoto;
+
+    /// <summary>All selected photos (Ctrl or Shift click). The current photo is <see cref="SelectedPhoto"/>.</summary>
+    public ObservableCollection<PhotoItemViewModel> SelectedItems { get; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsListView))]
     private bool _isMapView;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListView))]
+    private bool _isGridView;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     [NotifyCanExecuteChangedFor(nameof(AddPhotosCommand), nameof(AddFolderCommand), nameof(ExportCommand),
         nameof(ExportWithoutLocationCommand), nameof(CancelImportCommand), nameof(ImportPathsCommand),
-        nameof(RecheckCommand), nameof(RecheckOutdatedCommand))]
+        nameof(RecheckCommand), nameof(RecheckOutdatedCommand), nameof(RecheckSelectionCommand))]
     private bool _isImporting;
 
     [ObservableProperty]
@@ -170,12 +251,13 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isInspectorOpen;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(InspectorShowsPhoto), nameof(InspectorShowsEla), nameof(InspectorShowsPreview))]
+    [NotifyPropertyChangedFor(nameof(InspectorShowsPhoto), nameof(InspectorShowsEla), nameof(InspectorShowsPreview), nameof(InspectorShowsSimilar))]
     private string _inspectorMode = "photo";
 
     public bool InspectorShowsPhoto => InspectorMode == "photo";
     public bool InspectorShowsEla => InspectorMode == "ela";
     public bool InspectorShowsPreview => InspectorMode == "preview";
+    public bool InspectorShowsSimilar => InspectorMode == "similar";
     public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen;
 
     public string InspectorPositionText =>
@@ -183,6 +265,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The photo card over the map.</summary>
     public MapPopupViewModel MapPopup { get; } = new();
+
+    /// <summary>"Add locations from a location history".</summary>
+    public MatchViewModel Match { get; }
 
     public int OutdatedCount => _all.Count(p => p.Record.EngineVersion != AuthenticityEngine.Version);
 
@@ -193,10 +278,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _statusText = "";
 
-    public bool IsListView => !IsMapView;
+    public bool IsListView => !IsMapView && !IsGridView;
     public bool IsIdle => !IsImporting;
     public bool HasSelection => SelectedPhoto != null;
     public bool HasNoSelection => SelectedPhoto == null;
+    public bool HasMultiSelection => SelectedItems.Count > 1;
+    public bool ShowSingleDetails => SelectedPhoto != null && SelectedItems.Count <= 1;
     public bool HasMessage => !string.IsNullOrEmpty(Message);
     public bool ShowEmptyState => LibraryCount == 0;
     public bool ShowLibrary => LibraryCount > 0;
@@ -205,21 +292,51 @@ public sealed partial class MainViewModel : ObservableObject
 
     public int OnMapCount => Photos.Count(p => p.HasLocation);
     public string ListTabText => $"List  {Photos.Count}";
+    public string GridTabText => "Grid";
     public string MapTabText => $"Map  {OnMapCount}";
     public int MapMissingCount => Photos.Count - OnMapCount;
-    public bool HasMapMissing => MapMissingCount > 0;
+    public bool HasMapMissing => MapMissingCount > 0 && !IsPlacing;
 
     public string MapMissingText => MapMissingCount == 1
         ? "1 photo in this list has no location and is not on the map."
         : $"{MapMissingCount} photos in this list have no location and are not on the map.";
 
+    // ----- Hide screenshots -----
+
+    [ObservableProperty]
+    private bool _hideScreenshots;
+
+    partial void OnHideScreenshotsChanged(bool value)
+    {
+        Settings.HideScreenshots = value;
+        ApplyFilter();
+    }
+
+    public int HiddenCount { get; private set; }
+    public bool HasHidden => HiddenCount > 0;
+    public string HiddenText => HiddenCount == 1 ? "1 screenshot or graphic hidden" : $"{HiddenCount} screenshots and graphics hidden";
+
     public void Load()
     {
         var keepId = SelectedPhoto?.Id;
         _all.Clear();
-        _all.AddRange(_repository.GetAll().Select(r => new PhotoItemViewModel(r)));
+        foreach (var r in _repository.GetAll())
+        {
+            if (r.Source == SourceKind.Unknown)
+            {
+                r.Source = SourceClassifier.Classify(r); // added by an older version: label from what is stored
+            }
+
+            _all.Add(new PhotoItemViewModel(r));
+        }
+
+        RecountSimilar();
         LibraryCount = _all.Count;
+        BuildFolders();
+        BuildMonths();
+        _syncingSelection = true;
         SelectedPhoto = null;
+        _syncingSelection = false;
         ApplyFilter();
         if (keepId is { } id && Photos.FirstOrDefault(p => p.Id == id) is { } again)
         {
@@ -230,8 +347,42 @@ public sealed partial class MainViewModel : ObservableObject
         if (OutdatedCount > 0 && !HasMessage)
         {
             ShowMessage($"{OutdatedCount} photos were checked by an older version of the checks.",
-                "Check them again to add the new checks: embedded preview, compression, double save, pasted-in areas, image size and Content Credentials.",
+                "Check them again to add the newest checks. Your notes, reviewed marks and hand-placed locations are kept.",
                 warning: false, "Check again", RecheckOutdatedCommand);
+        }
+    }
+
+    private void RecountSimilar()
+    {
+        var counts = Similarity.CountAll(_all.Select(p => p.Record).ToList());
+        foreach (var p in _all)
+        {
+            p.SimilarCount = counts.GetValueOrDefault(p.Id);
+        }
+    }
+
+    private void BuildFolders()
+    {
+        var keep = SelectedFolderNav?.FolderPath;
+        var groups = _all.GroupBy(p => p.Folder, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        FolderNav.Clear();
+        foreach (var g in groups)
+        {
+            var name = Path.GetFileName(g.Key.TrimEnd('\\', '/'));
+            FolderNav.Add(new NavItem(LibraryFilter.Folder, string.IsNullOrEmpty(name) ? g.Key : name,
+                FolderNav.Count == 0 ? "Folders" : null, g.Key) { Count = g.Count() });
+        }
+
+        OnPropertyChanged(nameof(HasFolders));
+        if (keep != null && FolderNav.FirstOrDefault(f => string.Equals(f.FolderPath, keep, StringComparison.OrdinalIgnoreCase)) is { } again)
+        {
+            SelectedFolderNav = again;
+        }
+        else if (SelectedNav.Filter == LibraryFilter.Folder)
+        {
+            SelectedNav = NavItems[0];
         }
     }
 
@@ -246,9 +397,14 @@ public sealed partial class MainViewModel : ObservableObject
         {
             SelectedSourceNav = value;
         }
+        else if (FolderNav.Contains(value))
+        {
+            SelectedFolderNav = value;
+        }
 
         ApplyFilter();
         IsMapView = false;
+        IsNavOpen = false;
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -258,6 +414,11 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(InspectorPositionText));
         NextPhotoCommand.NotifyCanExecuteChanged();
         PreviousPhotoCommand.NotifyCanExecuteChanged();
+        if (!_syncingSelection)
+        {
+            SetSelection(value == null ? Array.Empty<PhotoItemViewModel>() : new[] { value }, value);
+        }
+
         if (value != null && value.RawTags.Count == 0)
         {
             foreach (var t in _repository.GetRawTags(value.Id))
@@ -265,25 +426,54 @@ public sealed partial class MainViewModel : ObservableObject
                 value.RawTags.Add(t);
             }
         }
+
+        UpdateSimilar();
     }
 
-    private void ApplyFilter()
+    private bool PassesFilter(PhotoItemViewModel p, LibraryFilter filter) => filter switch
+    {
+        LibraryFilter.WithLocation => p.HasLocation,
+        LibraryFilter.NoLocation => !p.HasLocation,
+        LibraryFilter.NeedsAttention => p.Record.NeedsAttention,
+        LibraryFilter.HasSimilar => p.HasSimilar,
+        LibraryFilter.CameraPhotos => p.Record.Source == SourceKind.Camera,
+        LibraryFilter.MessengerCopies => p.Record.Source == SourceKind.MessengerCopy,
+        LibraryFilter.Downloads => p.Record.Source == SourceKind.Download,
+        LibraryFilter.ScreenshotsAndGraphics => p.Record.Source == SourceKind.ScreenshotOrGraphic,
+        LibraryFilter.NoCameraData => p.Record.Source == SourceKind.Unknown,
+        LibraryFilter.Folder => string.Equals(p.Folder, SelectedNav.FolderPath, StringComparison.OrdinalIgnoreCase),
+        _ => true,
+    };
+
+    private bool Hidden(PhotoItemViewModel p, LibraryFilter filter) =>
+        HideScreenshots && filter != LibraryFilter.ScreenshotsAndGraphics && p.Record.Source == SourceKind.ScreenshotOrGraphic;
+
+    private bool PassesDate(PhotoItemViewModel p) =>
+        DateFrom is not { } from || (p.Taken is { } t && t >= from && t < DateTo!.Value);
+
+    internal void ApplyFilter()
     {
         MapPopup.Close();
         var keep = SelectedPhoto;
+        var keepSelection = SelectedItems.ToList();
         var filter = SelectedNav?.Filter ?? LibraryFilter.All;
-        var items = _all.Where(p => filter switch
+        var hidden = 0;
+        var items = new List<PhotoItemViewModel>();
+        foreach (var p in _all)
+        {
+            if (!PassesFilter(p, filter) || !p.Matches(SearchText) || !PassesDate(p))
             {
-                LibraryFilter.WithLocation => p.HasLocation,
-                LibraryFilter.NoLocation => !p.HasLocation,
-                LibraryFilter.NeedsAttention => p.Record.NeedsAttention,
-                LibraryFilter.CameraPhotos => p.Record.HasCameraData,
-                LibraryFilter.ScreenshotsAndGraphics => p.Record.Verdict == Verdict.ScreenshotOrGraphic,
-                LibraryFilter.NoCameraData => p.Record.Verdict == Verdict.MetadataRemoved,
-                _ => true,
-            })
-            .Where(p => p.Matches(SearchText))
-            .ToList();
+                continue;
+            }
+
+            if (Hidden(p, filter))
+            {
+                hidden++;
+                continue;
+            }
+
+            items.Add(p);
+        }
 
         Photos.Clear();
         foreach (var p in items)
@@ -291,28 +481,38 @@ public sealed partial class MainViewModel : ObservableObject
             Photos.Add(p);
         }
 
-        SelectedPhoto = keep != null && items.Contains(keep) ? keep : items.FirstOrDefault();
+        HiddenCount = hidden;
+        OnPropertyChanged(nameof(HiddenCount));
+        OnPropertyChanged(nameof(HasHidden));
+        OnPropertyChanged(nameof(HiddenText));
+        var stillSelected = keepSelection.Where(items.Contains).ToList();
+        var current = keep != null && items.Contains(keep) ? keep : stillSelected.FirstOrDefault() ?? items.FirstOrDefault();
+        SetSelection(stillSelected.Count > 1 ? stillSelected : current == null ? Array.Empty<PhotoItemViewModel>() : new[] { current }, current);
         UpdateCounts();
-        OnPropertyChanged(nameof(ListCountText));
-        OnPropertyChanged(nameof(OnMapCount));
-        OnPropertyChanged(nameof(ListTabText));
-        OnPropertyChanged(nameof(MapTabText));
-        OnPropertyChanged(nameof(MapMissingCount));
-        OnPropertyChanged(nameof(HasMapMissing));
-        OnPropertyChanged(nameof(MapMissingText));
+        foreach (var n in new[] { nameof(ListCountText), nameof(OnMapCount), nameof(ListTabText), nameof(MapTabText),
+                     nameof(MapMissingCount), nameof(HasMapMissing), nameof(MapMissingText) })
+        {
+            OnPropertyChanged(n);
+        }
+
         PhotosChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateCounts()
     {
-        NavItems[0].Count = _all.Count;
-        NavItems[1].Count = _all.Count(p => p.HasLocation);
-        NavItems[2].Count = _all.Count(p => !p.HasLocation);
-        NavItems[3].Count = _all.Count(p => p.Record.NeedsAttention);
-        NavItems[4].Count = _all.Count(p => p.Record.HasCameraData);
-        NavItems[5].Count = _all.Count(p => p.Record.Verdict == Verdict.ScreenshotOrGraphic);
-        NavItems[6].Count = _all.Count(p => p.Record.Verdict == Verdict.MetadataRemoved);
-        StatusText = $"{_all.Count} photos · {NavItems[1].Count} with location · {NavItems[3].Count} need attention";
+        foreach (var nav in NavItems)
+        {
+            nav.Count = _all.Count(p => PassesFilter(p, nav.Filter) && !Hidden(p, nav.Filter));
+        }
+
+        foreach (var f in FolderNav)
+        {
+            f.Count = _all.Count(p => string.Equals(p.Folder, f.FolderPath, StringComparison.OrdinalIgnoreCase) && !Hidden(p, LibraryFilter.Folder));
+        }
+
+        var located = _all.Count(p => p.HasLocation);
+        var attention = _all.Count(p => p.Record.NeedsAttention);
+        StatusText = $"{_all.Count} photos · {located} with location · {attention} need attention";
     }
 
     public void SelectById(long id)
@@ -326,13 +526,128 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Photos.Contains(item))
         {
             SearchText = "";
+            DateFrom = null;
+            DateTo = null;
+            if (Hidden(item, LibraryFilter.All))
+            {
+                HideScreenshots = false;
+            }
+
             SelectedNav = NavItems[0];
         }
 
         SelectedPhoto = item;
     }
 
-    // ----- Commands -----
+    // ----- Selection (rule E3: act on many photos at once) -----
+
+    /// <summary>Replaces the selection. The current photo is the last one clicked, or the first selected.</summary>
+    public void SetSelection(IEnumerable<PhotoItemViewModel> items, PhotoItemViewModel? current = null)
+    {
+        var list = items.Distinct().ToList();
+        foreach (var p in SelectedItems.Except(list).ToList())
+        {
+            p.IsSelected = false;
+        }
+
+        SelectedItems.Clear();
+        foreach (var p in list)
+        {
+            p.IsSelected = true;
+            SelectedItems.Add(p);
+        }
+
+        current ??= list.FirstOrDefault();
+        if (current != SelectedPhoto)
+        {
+            _syncingSelection = true;
+            SelectedPhoto = current;
+            _syncingSelection = false;
+        }
+
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+        foreach (var n in new[] { nameof(HasMultiSelection), nameof(ShowSingleDetails), nameof(SelectionTitle), nameof(SelectionSummary),
+                     nameof(SelectionHasNoLocation), nameof(SelectionCanClearLocation) })
+        {
+            OnPropertyChanged(n);
+        }
+    }
+
+    /// <summary>Raised when the selection changes, so a list control can show it.</summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>Ctrl+click: add or remove one photo.</summary>
+    public void ToggleSelected(PhotoItemViewModel item)
+    {
+        var list = SelectedItems.ToList();
+        if (!list.Remove(item))
+        {
+            list.Add(item);
+            SetSelection(list, item);
+        }
+        else
+        {
+            SetSelection(list, list.Count > 0 ? (SelectedPhoto == item ? list[^1] : SelectedPhoto) : null);
+        }
+    }
+
+    /// <summary>Shift+click: everything between the current photo and this one.</summary>
+    public void SelectRangeTo(PhotoItemViewModel item)
+    {
+        var a = SelectedPhoto != null ? Photos.IndexOf(SelectedPhoto) : -1;
+        var b = Photos.IndexOf(item);
+        if (a < 0 || b < 0)
+        {
+            SetSelection(new[] { item }, item);
+            return;
+        }
+
+        var (lo, hi) = a < b ? (a, b) : (b, a);
+        SetSelection(Photos.Skip(lo).Take(hi - lo + 1), SelectedPhoto);
+    }
+
+    [RelayCommand]
+    private void SelectAll() => SetSelection(Photos, SelectedPhoto);
+
+    /// <summary>The photos a command works on: the selection, or the current photo.</summary>
+    public IReadOnlyList<PhotoItemViewModel> Targets =>
+        SelectedItems.Count > 0 ? SelectedItems.ToList() : SelectedPhoto != null ? new[] { SelectedPhoto } : Array.Empty<PhotoItemViewModel>();
+
+    public string SelectionTitle => $"{SelectedItems.Count} photos selected";
+
+    public string SelectionSummary
+    {
+        get
+        {
+            var s = SelectedItems;
+            if (s.Count < 2)
+            {
+                return "";
+            }
+
+            var parts = new List<string>
+            {
+                $"{s.Count(p => p.HasLocation)} with location",
+                $"{s.Count(p => p.Record.Verdict == Verdict.EditSigns)} with edit signs",
+                $"{s.Count(p => p.Reviewed)} reviewed",
+            };
+            var dated = s.Where(p => p.Taken != null).Select(p => p.Taken!.Value).ToList();
+            if (dated.Count > 0)
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                var from = dated.Min().ToString("dd MMM yyyy", inv);
+                var to = dated.Max().ToString("dd MMM yyyy", inv);
+                parts.Add(from == to ? $"taken {from}" : $"taken {from} to {to}");
+            }
+
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public bool SelectionHasNoLocation => Targets.Any(p => !p.HasLocation);
+    public bool SelectionCanClearLocation => Targets.Any(p => p.CanClearLocation);
+
+    // ----- Commands: adding photos -----
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private async Task AddPhotosAsync()
@@ -354,18 +669,22 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Used by drag and drop.</summary>
+    /// <summary>Used by drag and drop, Send to and the command line.</summary>
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task ImportPathsAsync(IReadOnlyList<string> paths) => ImportAsync(paths);
 
-    private async Task ImportAsync(IReadOnlyCollection<string> paths)
+    internal async Task ImportAsync(IReadOnlyCollection<string> paths, bool quiet = false)
     {
         _importCts = new CancellationTokenSource();
         IsImporting = true;
-        Message = null;
+        if (!quiet)
+        {
+            Message = null;
+        }
+
         ImportDone = 0;
         ImportTotal = 1;
-        ImportText = "Looking for photos...";
+        ImportText = quiet ? "Adding new photos from a watched folder..." : "Looking for photos...";
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var progress = new Progress<ImportProgress>(p =>
         {
@@ -380,7 +699,20 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var s = await _import.ImportAsync(paths, progress, _importCts.Token);
             Load();
-            ShowImportSummary(s);
+            if (quiet)
+            {
+                if (s.Added > 0)
+                {
+                    ShowMessage(s.Added == 1 ? "Added 1 new photo from a watched folder." : $"Added {s.Added} new photos from watched folders.",
+                        string.Join(Environment.NewLine, paths.Take(3).Select(Path.GetFileName)) + (paths.Count > 3 ? $"{Environment.NewLine}and {paths.Count - 3} more" : ""),
+                        warning: false);
+                }
+            }
+            else
+            {
+                ShowImportSummary(s);
+            }
+
             if (IsMapView)
             {
                 _ui.ZoomMapToAll();
@@ -395,6 +727,7 @@ public sealed partial class MainViewModel : ObservableObject
             IsImporting = false;
             _importCts.Dispose();
             _importCts = null;
+            _ = RunQueuedImportAsync();
         }
     }
 
@@ -435,12 +768,20 @@ public sealed partial class MainViewModel : ObservableObject
         var detail = s.Errors.Count > 0
             ? string.Join(Environment.NewLine, s.Errors.Take(5)) + (s.Errors.Count > 5 ? $"{Environment.NewLine}and {s.Errors.Count - 5} more" : "")
             : $"Finished in {Humanize.Duration(s.Elapsed)}. Nothing was uploaded.";
+        var unlocated = _all.Count(p => !p.HasLocation && p.Record.Source == SourceKind.Camera);
+        if (s.Failed == 0 && !s.Cancelled && unlocated > 0 && s.Added > 0)
+        {
+            ShowMessage(title, detail + $" {unlocated} camera photos have no location: a location history can fill them in.",
+                warning: false, "Find locations", OpenMatchCommand);
+            return;
+        }
+
         ShowMessage(title, detail, warning: s.Failed > 0 || s.Cancelled);
     }
 
     public void ShowInfo(string title, string? detail) => ShowMessage(title, detail, warning: false);
 
-    private void ShowMessage(string title, string? detail, bool warning, string? actionText = null, IRelayCommand? action = null)
+    internal void ShowMessage(string title, string? detail, bool warning, string? actionText = null, IRelayCommand? action = null)
     {
         Message = title;
         MessageDetail = detail;
@@ -463,6 +804,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task RecheckAsync() => RecheckCoreAsync(Photos.Select(p => p.Record).ToList(), "the photos in the list");
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task RecheckSelectionAsync() => RecheckCoreAsync(Targets.Select(p => p.Record).ToList(), "the selected photos");
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task RecheckOutdatedAsync() =>
@@ -554,7 +898,6 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanGoPrevious))]
     private void PreviousPhoto() => SelectedPhoto = Photos[Photos.IndexOf(SelectedPhoto!) - 1];
 
-    /// <summary>Esc: leave the inspector, or else stop an import.</summary>
     [RelayCommand]
     private void ShowMissingLocations()
     {
@@ -575,7 +918,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void SelectFilter(string? name)
     {
-        if (name != null && Enum.TryParse<LibraryFilter>(name, out var f) && NavItems.FirstOrDefault(n => n.Filter == f) is { } nav)
+        if (name != null && Enum.TryParse<LibraryFilter>(name, out var f) && f != LibraryFilter.Folder &&
+            NavItems.FirstOrDefault(n => n.Filter == f) is { } nav)
         {
             SelectedNav = nav;
         }
@@ -607,19 +951,53 @@ public sealed partial class MainViewModel : ObservableObject
         if (!value)
         {
             MapPopup.Close();
+            IsPlacing = false;
+        }
+        else
+        {
+            IsGridView = false;
         }
     }
 
+    partial void OnIsGridViewChanged(bool value)
+    {
+        if (value)
+        {
+            IsMapView = false;
+        }
+    }
+
+    /// <summary>Esc closes the innermost thing that is open.</summary>
     [RelayCommand]
     private void Escape()
     {
-        if (MapPopup.IsOpen)
+        if (IsTourOpen)
+        {
+            CloseTour();
+        }
+        else if (IsSettingsOpen)
+        {
+            IsSettingsOpen = false;
+        }
+        else if (Match.IsOpen)
+        {
+            Match.IsOpen = false;
+        }
+        else if (IsPlacing)
+        {
+            CancelPlacing();
+        }
+        else if (MapPopup.IsOpen)
         {
             MapPopup.Close();
         }
         else if (IsInspectorOpen)
         {
             IsInspectorOpen = false;
+        }
+        else if (IsNavOpen)
+        {
+            IsNavOpen = false;
         }
         else if (IsImporting)
         {
@@ -634,14 +1012,16 @@ public sealed partial class MainViewModel : ObservableObject
     private void CancelImport() => _importCts?.Cancel();
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
-    private Task ExportAsync() => ExportCoreAsync(includeLocation: true);
+    private Task ExportAsync() => ExportCoreAsync(Photos.Select(p => p.Record).ToList(), includeLocation: true);
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
-    private Task ExportWithoutLocationAsync() => ExportCoreAsync(includeLocation: false);
+    private Task ExportWithoutLocationAsync() => ExportCoreAsync(Photos.Select(p => p.Record).ToList(), includeLocation: false);
 
-    private async Task ExportCoreAsync(bool includeLocation)
+    [RelayCommand]
+    private Task ExportSelectionAsync() => ExportCoreAsync(Targets.Select(p => p.Record).ToList(), includeLocation: true);
+
+    private async Task ExportCoreAsync(IReadOnlyList<PhotoRecord> photos, bool includeLocation)
     {
-        var photos = Photos.Select(p => p.Record).ToList();
         if (photos.Count == 0)
         {
             ShowMessage("There is nothing to export.", "Add photos, or clear the search and filters.", warning: true);
@@ -658,8 +1038,9 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             await Task.Run(() => new ExcelExporter().Export(photos, path, new ExcelExportOptions(includeLocation)));
+            _lastOutput = path;
             ShowMessage($"Exported {photos.Count} photos to Excel{(includeLocation ? "" : " without location columns")}.",
-                path, warning: false);
+                path, warning: false, "Open file", OpenLastOutputCommand);
         }
         catch (IOException ex)
         {
@@ -668,6 +1049,21 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             ShowMessage("Could not save the Excel file.", ex.Message, warning: true);
+        }
+    }
+
+    private string? _lastOutput;
+
+    [RelayCommand]
+    private void OpenLastOutput()
+    {
+        if (_lastOutput != null && File.Exists(_lastOutput))
+        {
+            _ui.OpenFile(_lastOutput);
+        }
+        else if (_lastOutput != null && Directory.Exists(_lastOutput))
+        {
+            _ui.OpenFile(_lastOutput);
         }
     }
 
@@ -747,7 +1143,14 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowList() => IsMapView = false;
+    private void ShowList()
+    {
+        IsMapView = false;
+        IsGridView = false;
+    }
+
+    [RelayCommand]
+    private void ShowGrid() => IsGridView = true;
 
     [RelayCommand]
     private void ShowMap()
@@ -770,51 +1173,118 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void FocusSearch() => _ui.FocusSearch();
 
+    /// <summary>Reviewed on or off. With several photos selected, all get the state the current photo does not have.</summary>
     [RelayCommand]
     private void ToggleReviewed()
     {
-        if (SelectedPhoto is not { } p)
+        var targets = Targets;
+        if (targets.Count == 0)
         {
             return;
         }
 
-        p.Reviewed = !p.Reviewed;
-        p.Record.Reviewed = p.Reviewed;
-        _repository.SetReviewed(p.Id, p.Reviewed);
+        var value = !(SelectedPhoto ?? targets[0]).Reviewed;
+        SetReviewed(targets, value);
+    }
+
+    [RelayCommand]
+    private void MarkReviewed() => SetReviewed(Targets, true);
+
+    [RelayCommand]
+    private void MarkNotReviewed() => SetReviewed(Targets, false);
+
+    private void SetReviewed(IReadOnlyList<PhotoItemViewModel> targets, bool value)
+    {
+        foreach (var p in targets)
+        {
+            p.Reviewed = value;
+            p.Record.Reviewed = value;
+            _repository.SetReviewed(p.Id, value);
+        }
+
         UpdateCounts();
+        OnPropertyChanged(nameof(SelectionSummary));
         if (SelectedNav.Filter == LibraryFilter.NeedsAttention)
         {
             ApplyFilter();
         }
+
+        if (targets.Count > 1)
+        {
+            ShowMessage($"Marked {targets.Count} photos as {(value ? "reviewed" : "not reviewed")}.", null, warning: false);
+        }
+    }
+
+    // ----- Remove, with undo instead of a confirmation (Microsoft guidance: prefer undo for reversible actions) -----
+
+    private readonly Stack<(string Text, Action Undo)> _undo = new();
+
+    public bool CanUndo => _undo.Count > 0;
+
+    internal void PushUndo(string text, Action undo)
+    {
+        _undo.Push((text, undo));
+        OnPropertyChanged(nameof(CanUndo));
+        UndoCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        if (_undo.Count == 0)
+        {
+            return;
+        }
+
+        var (text, undo) = _undo.Pop();
+        undo();
+        OnPropertyChanged(nameof(CanUndo));
+        UndoCommand.NotifyCanExecuteChanged();
+        ShowMessage($"Undone: {text}", null, warning: false);
     }
 
     [RelayCommand]
-    private async Task RemoveFromLibraryAsync()
+    private void RemoveFromLibrary()
     {
-        if (SelectedPhoto is not { } p || IsImporting)
+        var targets = Targets;
+        if (targets.Count == 0 || IsImporting)
         {
             return;
         }
 
-        var ok = await _ui.ConfirmAsync(
-            "Remove this photo from the library?",
-            $"{p.FileName} will be removed from the library. The file on your disk stays where it is.",
-            "Remove from library");
-        if (!ok)
+        var index = Photos.IndexOf(SelectedPhoto ?? targets[0]);
+        var records = targets.Select(p =>
         {
-            return;
+            p.Record.RawTags = _repository.GetRawTags(p.Id);
+            return p.Record;
+        }).ToList();
+        _repository.Remove(records.Select(r => r.Id));
+        foreach (var p in targets)
+        {
+            _all.Remove(p);
         }
 
-        var index = Photos.IndexOf(p);
-        _repository.Remove(new[] { p.Id });
-        _all.Remove(p);
+        var name = targets.Count == 1 ? targets[0].FileName : $"{targets.Count} photos";
         LibraryCount = _all.Count;
+        _syncingSelection = true;
+        SetSelection(Array.Empty<PhotoItemViewModel>());
+        _syncingSelection = false;
+        RecountSimilar();
+        BuildFolders();
+        BuildMonths();
         ApplyFilter();
         if (Photos.Count > 0)
         {
             SelectedPhoto = Photos[Math.Clamp(index, 0, Photos.Count - 1)];
         }
 
-        ShowMessage($"Removed {p.FileName} from the library.", "The file on disk was not changed.", warning: false);
+        PushUndo($"remove {name}", () =>
+        {
+            _repository.Restore(records);
+            Load();
+            SelectById(records[0].Id);
+        });
+        ShowMessage($"Removed {name} from the library.", "The files on disk were not changed. Undo with Ctrl+Z.",
+            warning: false, "Undo", UndoCommand);
     }
 }

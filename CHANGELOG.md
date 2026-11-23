@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.5.0 (23 Nov 2026): the whole improvement backlog
+
+Finding where photos were taken
+- Place photos on the map by hand: Place on map, then one click (several photos at once too). Saved as
+  "placed by hand"; Move, Clear and Ctrl+Z undo.
+- Find locations (Ctrl+L): positions from a location history at the time each photo was taken. Reads GPX,
+  Google Takeout Records.json and Semantic Location History, and the Timeline.json that Google Maps exports on
+  Android and iPhone. Or uses photos in the library taken at about the same time. Each proposal shows the place,
+  how far apart in time and a confidence in percent; below 55 % it is not ticked.
+- Offline place names for every located photo ("Cork, Ireland", "12 km from Cork, Ireland"), from GeoNames,
+  bundled with the app. In the list, details, map card, search, Excel and PDF.
+
+Looking at many photos
+- Grid view with pictures (Ctrl+2; Map is now Ctrl+3).
+- Select several photos (Ctrl or Shift click, Ctrl+A) and mark reviewed, check again, place, find locations,
+  export, make a PDF or copies, or remove them together.
+- Remove has Undo (message bar button or Ctrl+Z) instead of a confirmation question.
+- Date filter: a bar per month; click a month, then another for a range.
+- Folders section in the filters; Hide screenshots and graphics everywhere with one tick.
+- Source labels: camera or phone, messenger and social copies (WhatsApp, Telegram, Messenger, Facebook,
+  Signal and similar file names, or a camera-less JPEG at quality 85 or lower), downloads, screenshots.
+
+Evidence
+- Similar files: a perceptual hash finds edited, resized or re-saved copies of the same picture
+  (screenshots are left out). "Has similar copies" filter and a side-by-side view in the inspector.
+- PDF report (Ctrl+P): the photo, its error level image, SHA-256, capture data, location and every check.
+- Copies without location for sharing: JPEG picture data unchanged, GPS emptied, camera data kept;
+  HEIC converted to JPEG the same way. Originals are never changed.
+- Every check has a "?" with a plain explanation of what it looks at and its limits.
+
+Map
+- Street, terrain (OpenTopoMap) and satellite (Sentinel-2 cloudless) maps.
+- Route by day: lines from photo to photo in the order they were taken, a colour per day.
+- The direction the camera faced, as a wedge, when the photo records it.
+- Keyboard: arrows move, + and - zoom, Home fits all, Page Down / Page Up go from pin to pin, Enter inspects.
+
+Window
+- Settings (Ctrl+,): light, dark or the Windows setting; watched folders; hide screenshots.
+- Watched folders: new photos are added while the app runs, and missed ones when it starts.
+- One window per library: Send to (installer option), a second start or files dropped on the exe go to
+  the open window.
+- Narrow windows: the filters fold behind a button and the command bar shows icons.
+- First-run tour (F1 shows it again).
+- Libraries from 0.4.0 are upgraded in the background (place names, source labels, similar files);
+  the checks themselves only run again when you choose Check again.
+- `--evaluate-library` measures the pixel checks on your own photos, labelled by their metadata (counts only).
+- 130 core tests and 43 UI tests.
+
 ## 0.4.0 (23 Nov 2026): usability fixes from real use
 
 Fixed

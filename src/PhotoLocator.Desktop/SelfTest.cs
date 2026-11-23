@@ -36,7 +36,7 @@ public static class SelfTest
         {
             Directory.CreateDirectory(work);
             var repo = new PhotoRepository(Path.Combine(work, "library.db"));
-            var s = new ImportService(repo, new MagickPixelAnalyzer()).ImportAsync(new[] { samples }).GetAwaiter().GetResult();
+            var s = new ImportService(repo, new MagickPixelAnalyzer(), hasher: new MagickImageHasher()).ImportAsync(new[] { samples }).GetAwaiter().GetResult();
             Check(s.Found > 0, $"import found {s.Found} photos");
             Check(s.Added == s.Found && s.Failed == 0, $"import added {s.Added}, failed {s.Failed}");
 
@@ -55,6 +55,21 @@ public static class SelfTest
             if (photos.FirstOrDefault(p => p.FileName == "double_saved.jpg") is { } twice)
             {
                 Check(twice.Checks.Any(c => c.CheckId == "A06" && c.Result == Core.Models.CheckResult.Warn), "double save found in double_saved.jpg");
+            }
+
+            // 0.5.0: offline place names, source labels, perceptual hashes, privacy copies, PDF
+            Check(photos.FirstOrDefault(p => p.FileName == "phone_dublin.jpg")?.Place == "Dublin, Ireland", "offline place name: Dublin, Ireland");
+            Check(photos.FirstOrDefault(p => p.FileName == "whatsapp_stripped.jpg")?.Source == Core.Models.SourceKind.MessengerCopy, "messenger copy recognised");
+            var hashed = photos.Count(p => p.PerceptualHash != null);
+            Check(hashed >= photos.Count - 2, $"perceptual hash made for {hashed} of {photos.Count} photos");
+            if (photos.FirstOrDefault(p => p.FileName == "phone_dublin.jpg") is { } dublin)
+            {
+                var copy = PrivacyCopy.Make(dublin, Path.Combine(work, "copies"));
+                var reread = copy.Copy != null ? new Core.Metadata.PhotoMetadataReader().Read(copy.Copy) : null;
+                Check(reread is { HasLocation: false, CameraModel: not null }, "copy without location keeps the camera data and drops the GPS position");
+                var pdf = Path.Combine(work, "report.pdf");
+                PdfReport.Write(new[] { new ViewModels.PhotoItemViewModel(dublin) }, photos, pdf);
+                Check(File.Exists(pdf) && new FileInfo(pdf).Length > 10_000, "PDF report written (QuestPDF native library loaded)");
             }
 
             var rendered = 0;

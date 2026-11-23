@@ -8,6 +8,9 @@ public enum LocationSource
     Xmp = 2,
     Gpx = 3,
     Manual = 4,
+
+    /// <summary>Copied from a photo in the library taken at about the same time.</summary>
+    NearbyPhoto = 5,
 }
 
 /// <summary>Overall result of the authenticity checks. Never "authentic" or "fake" (rule L2).</summary>

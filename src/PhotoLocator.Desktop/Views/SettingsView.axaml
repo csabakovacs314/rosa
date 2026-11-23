@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PhotoLocator.Desktop.ViewModels"
+             x:Class="PhotoLocator.Desktop.Views.SettingsView"
+             x:DataType="vm:MainViewModel">
+  <Panel>
+    <Border Background="{DynamicResource ScrimBrush}" />
+    <Border Classes="sheet" Width="640" MaxHeight="680" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock Classes="h2" FontSize="20" Text="Settings" />
+        <ScrollViewer Grid.Row="1" Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="18" Margin="0,0,12,0">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Appearance" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="Colours" VerticalAlignment="Center" />
+                <ComboBox x:Name="ThemeBox" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}" MinWidth="220"
+                          AutomationProperties.Name="Colours: light, dark or the Windows setting">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ThemeOption"><TextBlock Text="{Binding Text}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <CheckBox IsChecked="{Binding HideScreenshots}" Content="Hide screenshots and graphics in every list except their own" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Watched folders" />
+              <TextBlock TextWrapping="Wrap" Classes="body2"
+                         Text="New photos in these folders are added while the app is open, and the ones that arrived while it was closed are added when it starts. Useful for a phone sync or OneDrive camera folder." />
+              <ItemsControl ItemsSource="{Binding WatchedFolders}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                      <PathIcon Data="{StaticResource IconFolder}" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                      <Button Grid.Column="2" Classes="cmd" Content="Stop watching" MinHeight="32"
+                              Command="{ReflectionBinding $parent[ItemsControl].DataContext.RemoveWatchedFolderCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="secondary" Text="No folders are watched." IsVisible="{Binding !HasWatchedFolders}" />
+              <Button Classes="cmd" HorizontalAlignment="Left" Command="{Binding AddWatchedFolderCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource IconAdd}" />
+                  <TextBlock Text="Watch a folder..." VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Adding photos from File Explorer" />
+              <TextBlock TextWrapping="Wrap" Classes="body2"
+                         Text="Right-click photos or folders, Send to, Photo Location Identifier. The installer adds this entry (you can untick it during setup). The open window adds the files; a second window is never started." />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Help" />
+              <Button Classes="cmd" HorizontalAlignment="Left" Content="Take the tour again" Command="{Binding StartTourCommand}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="About" />
+              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding AboutText}" />
+              <SelectableTextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding DatabaseText}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+        <Button Grid.Row="2" x:Name="CloseSettingsButton" Classes="cmd accent" Content="Close" Command="{Binding CloseSettingsCommand}"
+                HorizontalAlignment="Right" MinWidth="100" Margin="0,16,0,0" />
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

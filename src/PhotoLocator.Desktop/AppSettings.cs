@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace PhotoLocator.Desktop;
 
-/// <summary>Things the app remembers between runs (rule E4): window, view, library filter, export folder.</summary>
+/// <summary>Things the app remembers between runs (rule E4): window, view, filters, folders, theme, map layer.</summary>
 public sealed class AppSettings
 {
     public double? WindowX { get; set; }
@@ -13,6 +13,22 @@ public sealed class AppSettings
     public bool MapView { get; set; }
     public string? Filter { get; set; }
     public string? LastExportFolder { get; set; }
+
+    // 0.5.0
+    public bool GridView { get; set; }
+
+    /// <summary>"System", "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "System";
+
+    public bool HideScreenshots { get; set; }
+
+    /// <summary>"Street", "Terrain" or "Satellite".</summary>
+    public string MapLayer { get; set; } = "Street";
+
+    public bool ShowRoute { get; set; }
+    public List<string> WatchedFolders { get; set; } = new();
+    public bool TourDone { get; set; }
+    public string? LastCopyFolder { get; set; }
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 

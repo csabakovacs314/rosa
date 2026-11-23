@@ -17,6 +17,22 @@ internal static class Program
             return Evaluate.Run(args);
         }
 
+        if (args.Length > 0 && args[0].Equals("--evaluate-library", StringComparison.OrdinalIgnoreCase))
+        {
+            return EvaluateLibrary.Run(args);
+        }
+
+        // One window per library: a second start passes its files to the first one and ends
+        var paths = args.Where(a => File.Exists(a) || Directory.Exists(a)).ToList();
+        if (Environment.GetEnvironmentVariable("PHOTOLOCATOR_MULTI") != "1")
+        {
+            App.Instance = Services.SingleInstance.TryStart(Services.SingleInstance.KeyFor(AppPaths.DatabasePath), paths);
+            if (App.Instance == null)
+            {
+                return 0;
+            }
+        }
+
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

@@ -11,13 +11,28 @@ using PhotoLocator.Desktop.Services;
 
 namespace PhotoLocator.Desktop.ViewModels;
 
-/// <summary>Colours for a status badge. Every badge also shows an icon and text (WCAG 1.4.1).</summary>
+/// <summary>
+/// Colours for a status badge. Every badge also shows an icon and text (WCAG 1.4.1).
+/// Light and dark sets; text on its background is at least 7:1 in both.
+/// </summary>
 public sealed record Tone(IBrush Background, IBrush Foreground, string IconKey)
 {
-    public static readonly Tone Ok = new(Brush.Parse("#DFF6DD"), Brush.Parse("#0E5C0E"), "IconCheck");
-    public static readonly Tone Warn = new(Brush.Parse("#FFF4CE"), Brush.Parse("#7A4B00"), "IconAlert");
-    public static readonly Tone Fail = new(Brush.Parse("#FDE7E9"), Brush.Parse("#A4262C"), "IconAlert");
-    public static readonly Tone Info = new(Brush.Parse("#EDEBE9"), Brush.Parse("#3B3A39"), "IconInfo");
+    private static readonly Tone OkLight = new(Brush.Parse("#DFF6DD"), Brush.Parse("#0E5C0E"), "IconCheck");
+    private static readonly Tone WarnLight = new(Brush.Parse("#FFF4CE"), Brush.Parse("#6B4200"), "IconAlert");
+    private static readonly Tone FailLight = new(Brush.Parse("#FDE7E9"), Brush.Parse("#A4262C"), "IconAlert");
+    private static readonly Tone InfoLight = new(Brush.Parse("#EDEBE9"), Brush.Parse("#3B3A39"), "IconInfo");
+    private static readonly Tone OkDark = new(Brush.Parse("#1D3A1D"), Brush.Parse("#A6E3A6"), "IconCheck");
+    private static readonly Tone WarnDark = new(Brush.Parse("#443514"), Brush.Parse("#FFD983"), "IconAlert");
+    private static readonly Tone FailDark = new(Brush.Parse("#4A2427"), Brush.Parse("#FFB3B8"), "IconAlert");
+    private static readonly Tone InfoDark = new(Brush.Parse("#383838"), Brush.Parse("#E0E0E0"), "IconInfo");
+
+    /// <summary>Set by the app when the theme changes; views then ask for their tones again.</summary>
+    public static bool Dark { get; set; }
+
+    public static Tone Ok => Dark ? OkDark : OkLight;
+    public static Tone Warn => Dark ? WarnDark : WarnLight;
+    public static Tone Fail => Dark ? FailDark : FailLight;
+    public static Tone Info => Dark ? InfoDark : InfoLight;
 
     public static Tone ForVerdict(Verdict v) => v switch
     {
@@ -39,16 +54,19 @@ public sealed record Tone(IBrush Background, IBrush Foreground, string IconKey)
         Avalonia.Application.Current.TryGetResource(IconKey, null, out var g) ? g as Geometry : null;
 }
 
-public sealed class CheckItemViewModel
+public sealed class CheckItemViewModel : ObservableObject
 {
     public CheckItemViewModel(CheckOutcome c)
     {
         Outcome = c;
-        Tone = Tone.ForResult(c.Result);
     }
 
     public CheckOutcome Outcome { get; }
-    public Tone Tone { get; }
+    public Tone Tone => Tone.ForResult(Outcome.Result);
+    public string HelpText => PhotoLocator.Core.Checks.CheckHelp.For(Outcome.CheckId);
+    public string HelpName => $"What does the check {Name} mean?";
+
+    public void RefreshTheme() => OnPropertyChanged(nameof(Tone));
     public string Id => Outcome.CheckId;
     public string Name => Outcome.Name;
     public string Detail => Outcome.Detail;
@@ -122,7 +140,54 @@ public sealed partial class PhotoItemViewModel : ObservableObject
     public string CoordinatesFull =>
         Record is { Latitude: { } lat, Longitude: { } lon } ? Geo.FormatCoordinatesFull(lat, lon) : "";
 
-    public IBrush CoordinatesBrush => HasLocation ? Brush.Parse("#1B1B1B") : Brush.Parse("#5C5C5C");
+    public IBrush CoordinatesBrush => HasLocation
+        ? Brush.Parse(Tone.Dark ? "#FFFFFF" : "#1B1B1B")
+        : Brush.Parse(Tone.Dark ? "#C8C8C8" : "#5C5C5C");
+
+    /// <summary>Nearest town, or the coordinates when the photo is far from any town.</summary>
+    public string PlaceText => Record.Place ?? (HasLocation ? CoordinatesText : "No location");
+
+    public bool HasPlaceName => Record.Place != null;
+
+    public string SourceText => SourceClassifier.Text(Record.Source);
+
+    public bool CanClearLocation => Record.LocationSource is LocationSource.Manual or LocationSource.Gpx or LocationSource.NearbyPhoto;
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    /// <summary>Other files in the library that show the same picture (set by the library).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSimilar), nameof(SimilarText))]
+    private int _similarCount;
+
+    public bool HasSimilar => SimilarCount > 0;
+
+    public string SimilarText => SimilarCount == 1 ? "1 other file shows the same picture" : $"{SimilarCount} other files show the same picture";
+
+    public string TileName => $"{FileName}, {VerdictText}, {PlaceText}{(IsSelected ? ", selected" : "")}";
+
+    partial void OnIsSelectedChanged(bool value) => OnPropertyChanged(nameof(TileName));
+
+    /// <summary>The location or place name changed (placed by hand or matched).</summary>
+    public void LocationChanged()
+    {
+        foreach (var n in new[] { nameof(HasLocation), nameof(HasNoLocation), nameof(CoordinatesText), nameof(CoordinatesFull),
+                     nameof(CoordinatesBrush), nameof(LocationDetailText), nameof(PlaceText), nameof(HasPlaceName), nameof(CanClearLocation), nameof(TileName) })
+        {
+            OnPropertyChanged(n);
+        }
+    }
+
+    public void RefreshTheme()
+    {
+        OnPropertyChanged(nameof(VerdictTone));
+        OnPropertyChanged(nameof(CoordinatesBrush));
+        foreach (var c in Checks)
+        {
+            c.RefreshTheme();
+        }
+    }
 
     public string LocationDetailText
     {
@@ -331,7 +396,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
         var s = search.Trim();
         return Contains(Record.FileName, s) || Contains(Record.FilePath, s) || Contains(Record.CameraMake, s) ||
                Contains(Record.CameraModel, s) || Contains(Record.Software, s) || Contains(Record.Place, s) ||
-               Contains(VerdictText, s);
+               Contains(VerdictText, s) || Contains(SourceText, s);
 
         static bool Contains(string? hay, string needle) =>
             hay != null && hay.Contains(needle, StringComparison.OrdinalIgnoreCase);

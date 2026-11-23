@@ -8,7 +8,7 @@
   <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,420">
 
     <!-- Header: back, name, position, previous / next -->
-    <Border Grid.ColumnSpan="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+    <Border Grid.ColumnSpan="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
             BorderThickness="0,0,0,1" Padding="12,8">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
         <Button Classes="cmd" Command="{Binding CloseInspectorCommand}" ToolTip.Tip="Back to the list (Esc)">
@@ -35,14 +35,18 @@
 
     <!-- Left: the image in three views -->
     <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="16,12,8,16">
-      <Border BorderBrush="#D1D1D1" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Left" Margin="0,0,0,10">
+      <Border BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Left" Margin="0,0,0,10">
         <StackPanel Orientation="Horizontal">
           <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="3,0,0,3" Content="Photo"
                         IsChecked="{Binding InspectorShowsPhoto, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="photo" />
           <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Error level"
                         IsChecked="{Binding InspectorShowsEla, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="ela" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0,3,3,0" Content="Embedded preview vs photo"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Embedded preview vs photo"
                         IsChecked="{Binding InspectorShowsPreview, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="preview" />
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0,3,3,0" Content="{Binding SimilarTabText}"
+                        IsEnabled="{Binding SelectedPhoto.HasSimilar}"
+                        ToolTip.Tip="Other files in the library that show the same picture: edited, resized or re-saved copies"
+                        IsChecked="{Binding InspectorShowsSimilar, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="similar" />
         </StackPanel>
       </Border>
 
@@ -74,6 +78,15 @@
             <Image Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform"
                    AutomationProperties.Name="Photo" />
           </Grid>
+          <!-- Similar files side by side -->
+          <Grid IsVisible="{Binding InspectorShowsSimilar}" ColumnDefinitions="*,*" RowDefinitions="Auto,*" Margin="12">
+            <TextBlock Text="{Binding SelectedPhoto.FileName, StringFormat='This file: {0}'}" Foreground="#E0E0E0" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding CompareWith.Photo.FileName, StringFormat='Similar file: {0}'}" Foreground="#E0E0E0" Margin="12,0,0,8"
+                       TextTrimming="CharacterEllipsis" />
+            <Image Grid.Row="1" Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform" AutomationProperties.Name="This photo" />
+            <Image Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" Source="{Binding CompareWith.Photo.Preview}" Stretch="Uniform"
+                   AutomationProperties.Name="Similar photo" />
+          </Grid>
         </Panel>
       </Border>
 
@@ -83,11 +96,34 @@
                      Text="The photo as stored in the file. Use the other two views to look for signs of editing." />
           <StackPanel IsVisible="{Binding InspectorShowsEla}" Spacing="4">
             <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.ElaCheckText}" />
-            <TextBlock TextWrapping="Wrap" Foreground="#3B3B3B"
+            <TextBlock TextWrapping="Wrap" Classes="body2"
                        Text="Bright pixels change most when the photo is saved once more (contrast is stretched automatically). Areas with similar detail should look similar; an area much brighter or darker than similar areas may have been pasted in or retouched. Sharp edges and text are always bright. A hint, never proof." />
           </StackPanel>
           <TextBlock IsVisible="{Binding InspectorShowsPreview}" TextWrapping="Wrap" FontWeight="SemiBold"
                      Text="{Binding SelectedPhoto.PreviewCheckText}" />
+          <StackPanel IsVisible="{Binding InspectorShowsSimilar}" Spacing="8">
+            <TextBlock TextWrapping="Wrap" Classes="body2"
+                       Text="Pick a file to compare. The older file with camera data is usually the original; compare dates, software and check results." />
+            <ItemsControl ItemsSource="{Binding SimilarPhotos}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SimilarItem">
+                  <RadioButton GroupName="similar" IsChecked="{Binding IsCompared}" AutomationProperties.Name="{Binding AccessibleName}">
+                    <StackPanel Spacing="0">
+                      <TextBlock Text="{Binding Photo.FileName}" FontWeight="SemiBold" />
+                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding PercentText}" />
+                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding Photo.VerdictText}" />
+                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding Photo.TakenText}" />
+                    </StackPanel>
+                  </RadioButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="cmd" HorizontalAlignment="Left" Content="Open the similar file here" Command="{Binding OpenSimilarCommand}"
+                    CommandParameter="{Binding CompareWith}" IsVisible="{Binding HasCompare}" />
+          </StackPanel>
         </Panel>
       </Border>
     </Grid>
@@ -101,7 +137,7 @@
               <PathIcon Data="{StaticResource IconShield}" Width="20" Height="20" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
               <TextBlock Text="{Binding SelectedPhoto.VerdictText}" FontSize="18" FontWeight="SemiBold" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
             </StackPanel>
-            <TextBlock Text="{Binding SelectedPhoto.VerdictSummary}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding SelectedPhoto.VerdictSummary}" TextWrapping="Wrap" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
           </StackPanel>
         </Border>
 
@@ -114,7 +150,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CheckItemViewModel">
-                  <Grid ColumnDefinitions="84,*" AutomationProperties.Name="{Binding AccessibleText}">
+                  <Grid ColumnDefinitions="84,*,Auto" AutomationProperties.Name="{Binding AccessibleText}">
                     <Border Classes="badge" Background="{Binding Tone.Background}" VerticalAlignment="Top" MinWidth="76">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                         <PathIcon Data="{Binding Tone.Icon}" Foreground="{Binding Tone.Foreground}" />
@@ -124,10 +160,22 @@
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock TextWrapping="Wrap">
                         <Run Text="{Binding Name}" FontWeight="SemiBold" />
-                        <Run Text="{Binding Id, StringFormat='  {0}'}" Foreground="#5C5C5C" FontSize="12" />
+                        <Run Text="{Binding Id, StringFormat='  {0}'}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
                       </TextBlock>
-                      <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="#3B3B3B" />
+                      <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Classes="body2" />
                     </StackPanel>
+                    <Button Grid.Column="2" Classes="help" VerticalAlignment="Top" Margin="4,0,0,0"
+                            AutomationProperties.Name="{Binding HelpName}" ToolTip.Tip="What does this check mean?">
+                      <PathIcon Data="{StaticResource IconHelp}" />
+                      <Button.Flyout>
+                        <Flyout Placement="LeftEdgeAlignedTop">
+                          <StackPanel MaxWidth="340" Spacing="6">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding HelpText}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Flyout>
+                      </Button.Flyout>
+                    </Button>
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -140,7 +188,7 @@
         <Border Classes="card">
           <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
             <Grid.Styles>
-              <Style Selector="TextBlock.k"><Setter Property="Foreground" Value="#5C5C5C" /><Setter Property="Margin" Value="0,2" /></Style>
+              <Style Selector="TextBlock.k"><Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" /><Setter Property="Margin" Value="0,2" /></Style>
               <Style Selector="SelectableTextBlock.v"><Setter Property="Margin" Value="0,2" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
             </Grid.Styles>
             <TextBlock Classes="k" Text="Taken" />
@@ -148,7 +196,7 @@
             <TextBlock Classes="k" Grid.Row="1" Text="Camera" />
             <SelectableTextBlock Classes="v" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedPhoto.CameraText}" />
             <TextBlock Classes="k" Grid.Row="2" Text="Location" />
-            <SelectableTextBlock Classes="v" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPhoto.CoordinatesText}" />
+            <SelectableTextBlock Classes="v" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPhoto.PlaceText}" />
             <TextBlock Classes="k" Grid.Row="3" Text="Size" />
             <SelectableTextBlock Classes="v" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPhoto.SizeText}" />
             <TextBlock Classes="k" Grid.Row="4" Text="SHA-256" />
@@ -167,6 +215,7 @@
           <Button Classes="cmd" Margin="0,0,8,8" Content="Open photo" Command="{Binding OpenPhotoCommand}" ToolTip.Tip="Open in your default viewer (Ctrl+Enter)" />
           <Button Classes="cmd" Margin="0,0,8,8" Content="Show in folder" Command="{Binding ShowInFolderCommand}" />
           <Button Classes="cmd" Margin="0,0,8,8" Content="Copy SHA-256" Command="{Binding CopyHashCommand}" />
+          <Button Classes="cmd" Margin="0,0,8,8" Content="PDF report" Command="{Binding PdfReportCommand}" ToolTip.Tip="Save this evidence as a PDF (Ctrl+P)" />
         </WrapPanel>
 
         <Expander Header="All metadata" HorizontalAlignment="Stretch">
@@ -174,7 +223,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="core:RawTag">
                 <Grid ColumnDefinitions="140,*" Margin="0,2">
-                  <TextBlock Text="{Binding Tag}" Foreground="#5C5C5C" TextWrapping="Wrap" FontSize="12" ToolTip.Tip="{Binding Group}" />
+                  <TextBlock Text="{Binding Tag}" Classes="secondary" TextWrapping="Wrap" FontSize="12" ToolTip.Tip="{Binding Group}" />
                   <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
                 </Grid>
               </DataTemplate>

@@ -35,6 +35,7 @@ public sealed class ExcelExporter
         LocationSource.Xmp => "GPS in photo (XMP)",
         LocationSource.Gpx => "Matched from location history",
         LocationSource.Manual => "Placed by hand",
+        LocationSource.NearbyPhoto => "From a photo taken at about the same time",
         _ => "No location",
     };
 

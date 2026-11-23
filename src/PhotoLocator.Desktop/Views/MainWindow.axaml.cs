@@ -6,6 +6,8 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using PhotoLocator.Core.Util;
 using PhotoLocator.Desktop.Map;
 using PhotoLocator.Desktop.Services;
@@ -16,6 +18,9 @@ namespace PhotoLocator.Desktop.Views;
 public partial class MainWindow : Window, IUiServices
 {
     private MapController? _map;
+    private readonly FolderWatcher _watcher = new();
+    private bool _syncingGrid;
+    private KeyModifiers _modifiers;
 
     /// <summary>The map logic, exposed for tests.</summary>
     public MapController? Map => _map;
@@ -27,6 +32,11 @@ public partial class MainWindow : Window, IUiServices
     {
         InitializeComponent();
         Closing += (_, _) => SaveSettings();
+        Closed += (_, _) => _watcher.Dispose();
+        SizeChanged += (_, e) => ApplyLayout(e.NewSize.Width);
+        // Remember Ctrl and Shift for clicks on grid tiles (Button.Click does not carry them)
+        AddHandler(PointerPressedEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
@@ -41,17 +51,187 @@ public partial class MainWindow : Window, IUiServices
             MapView.Map = new Mapsui.Map();
             _map = new MapController(MapView.Map, vm);
             PhotoGrid.DoubleTapped += (_, _) => vm.OpenInspectorCommand.Execute(null);
-            // A click on the menu entry that is already selected must still open its list
-            LibraryList.Tapped += (_, _) => vm.ShowListCommand.Execute(null);
-            SourceList.Tapped += (_, _) => vm.ShowListCommand.Execute(null);
+            PhotoTiles.DoubleTapped += (_, _) => vm.OpenInspectorCommand.Execute(null);
+            // A click on the menu entry that is already selected must still open its list (in the view the user chose)
+            LibraryList.Tapped += (_, _) => KeepListView(vm);
+            SourceList.Tapped += (_, _) => KeepListView(vm);
+            FolderList.Tapped += (_, _) => KeepListView(vm);
             WireMapPopup(vm);
+            WireSelection(vm);
+            WireMapKeys(vm);
+            _watcher.FilesArrived += files => Dispatcher.UIThread.Post(() => vm.QueueImport(files));
             vm.PropertyChanged += (_, args) =>
             {
-                if (args.PropertyName == nameof(MainViewModel.SelectedPhoto) && vm.SelectedPhoto != null)
+                switch (args.PropertyName)
                 {
-                    PhotoGrid.ScrollIntoView(vm.SelectedPhoto, null);
+                    case nameof(MainViewModel.ShowNav):
+                        ApplyLayout(Bounds.Width);
+                        break;
+                    case nameof(MainViewModel.IsPlacing):
+                        MapView.Cursor = vm.IsPlacing ? new Cursor(StandardCursorType.Cross) : Cursor.Default;
+                        break;
+                    case nameof(MainViewModel.IsTourOpen) when vm.IsTourOpen:
+                        Dispatcher.UIThread.Post(() => TourNextButton.Focus(), DispatcherPriority.Input);
+                        break;
+                    case nameof(MainViewModel.IsSettingsOpen) when vm.IsSettingsOpen:
+                        Dispatcher.UIThread.Post(() => SettingsSheet.FindControl<ComboBox>("ThemeBox")?.Focus(), DispatcherPriority.Input);
+                        break;
                 }
             };
+            ApplyLayout(Width);
+        }
+    }
+
+    private static void KeepListView(MainViewModel vm)
+    {
+        if (vm.IsMapView)
+        {
+            vm.ShowListCommand.Execute(null);
+        }
+    }
+
+    // ----- Narrow windows: the filters fold away, the details get narrower -----
+
+    public void ApplyLayout(double width)
+    {
+        if (DataContext is not MainViewModel vm || width <= 0)
+        {
+            return;
+        }
+
+        vm.IsCompact = width < 1060;
+        LibraryGrid.ColumnDefinitions[0].Width = vm.ShowNav ? new GridLength(210) : new GridLength(0);
+        LibraryGrid.ColumnDefinitions[2].Width = new GridLength(width < 1180 ? 300 : 360);
+        ContentArea.Margin = new Thickness(vm.ShowNav ? 0 : 12, 12, 0, 12);
+        SearchBox.Width = vm.IsCompact ? 190 : 240;
+    }
+
+    // ----- Selection in the list and the grid -----
+
+    private void WireSelection(MainViewModel vm)
+    {
+        PhotoGrid.SelectionChanged += (_, e) =>
+        {
+            if (_syncingGrid)
+            {
+                return;
+            }
+
+            var selected = PhotoGrid.SelectedItems.OfType<PhotoItemViewModel>().ToList();
+            var current = e.AddedItems.OfType<PhotoItemViewModel>().LastOrDefault() ?? PhotoGrid.SelectedItem as PhotoItemViewModel;
+            if (current != null && !selected.Contains(current))
+            {
+                current = selected.LastOrDefault();
+            }
+
+            _syncingGrid = true;
+            vm.SetSelection(selected, current);
+            _syncingGrid = false;
+        };
+        vm.SelectionChanged += (_, _) =>
+        {
+            if (_syncingGrid)
+            {
+                return;
+            }
+
+            _syncingGrid = true;
+            try
+            {
+                PhotoGrid.SelectedItems.Clear();
+                foreach (var p in vm.SelectedItems)
+                {
+                    PhotoGrid.SelectedItems.Add(p);
+                }
+
+                if (vm.SelectedPhoto != null)
+                {
+                    if (vm.IsListView)
+                    {
+                        PhotoGrid.ScrollIntoView(vm.SelectedPhoto, null);
+                    }
+                    else if (vm.IsGridView && vm.Photos.IndexOf(vm.SelectedPhoto) is >= 0 and var i)
+                    {
+                        PhotoTiles.GetOrCreateElement(i).BringIntoView();
+                    }
+                }
+            }
+            finally
+            {
+                _syncingGrid = false;
+            }
+        };
+    }
+
+    /// <summary>A grid tile was clicked (or Enter/Space): Ctrl adds or removes it, Shift selects a range.</summary>
+    private void OnTileClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control { DataContext: PhotoItemViewModel item } || DataContext is not MainViewModel vm)
+        {
+            return;
+        }
+
+        if (_modifiers.HasFlag(KeyModifiers.Control))
+        {
+            vm.ToggleSelected(item);
+        }
+        else if (_modifiers.HasFlag(KeyModifiers.Shift))
+        {
+            vm.SelectRangeTo(item);
+        }
+        else
+        {
+            vm.SetSelection(new[] { item }, item);
+        }
+    }
+
+    // ----- Map keyboard (WCAG 2.1.1) -----
+
+    private void WireMapKeys(MainViewModel vm)
+    {
+        MapView.GotFocus += (_, _) => MapFocusRing.IsVisible = true;
+        MapView.LostFocus += (_, _) => MapFocusRing.IsVisible = false;
+        MapView.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (_map == null || e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+            {
+                return;
+            }
+
+            e.Handled = HandleMapKey(vm, e.Key, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+        }, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>Keys on the focused map. Public for tests.</summary>
+    public bool HandleMapKey(MainViewModel vm, Key key, bool shift = false)
+    {
+        switch (key)
+        {
+            case Key.Left: _map!.Pan(-1, 0); return true;
+            case Key.Right: _map!.Pan(1, 0); return true;
+            case Key.Up: _map!.Pan(0, -1); return true;
+            case Key.Down: _map!.Pan(0, 1); return true;
+            case Key.Add or Key.OemPlus: _map!.ZoomIn(); return true;
+            case Key.Subtract or Key.OemMinus: _map!.ZoomOut(); return true;
+            case Key.Home: _map!.ZoomToAll(); return true;
+            case Key.PageDown: _map!.FocusPin(1); return true;
+            case Key.PageUp: _map!.FocusPin(-1); return true;
+            case Key.Enter when vm.MapPopup.IsOpen:
+                vm.InspectFromPopupCommand.Execute(null);
+                return true;
+            case Key.Space when vm.MapPopup.IsOpen && vm.MapPopup.IsGroup:
+                if (shift)
+                {
+                    vm.MapPopup.PreviousCommand.Execute(null);
+                }
+                else
+                {
+                    vm.MapPopup.NextCommand.Execute(null);
+                }
+
+                return true;
+            default:
+                return false;
         }
     }
 
@@ -126,6 +306,7 @@ public partial class MainWindow : Window, IUiServices
         if (DataContext is MainViewModel vm)
         {
             Settings.MapView = vm.IsMapView;
+            Settings.GridView = vm.IsGridView;
             Settings.Filter = vm.SelectedNav?.Filter.ToString();
         }
 
@@ -213,7 +394,8 @@ public partial class MainWindow : Window, IUiServices
 
     private void OnZoomAll(object? sender, RoutedEventArgs e) => _map?.ZoomToAll();
 
-    private void OnAttribution(object? sender, RoutedEventArgs e) => OpenUrl("https://www.openstreetmap.org/copyright");
+    private void OnAttribution(object? sender, RoutedEventArgs e) =>
+        OpenUrl((DataContext as MainViewModel)?.AttributionUrl ?? "https://www.openstreetmap.org/copyright");
 
     // ----- IUiServices -----
 
@@ -234,14 +416,102 @@ public partial class MainWindow : Window, IUiServices
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
-    public async Task<string?> PickFolderAsync()
+    public async Task<string?> PickFolderAsync(string title = "Add a folder (subfolders are included)")
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Add a folder (subfolders are included)",
+            Title = title,
             AllowMultiple = false,
         });
         return folders.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickSaveFileAsync(string title, string suggestedName, string extension, string typeName)
+    {
+        IStorageFolder? start = null;
+        if (Settings.LastExportFolder is { } last && Directory.Exists(last))
+        {
+            start = await StorageProvider.TryGetFolderFromPathAsync(last);
+        }
+
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedStartLocation = start,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = extension,
+            ShowOverwritePrompt = true,
+            FileTypeChoices = new[] { new FilePickerFileType(typeName) { Patterns = new[] { "*." + extension } } },
+        });
+        var path = file?.TryGetLocalPath();
+        if (path != null)
+        {
+            Settings.LastExportFolder = Path.GetDirectoryName(path);
+        }
+
+        return path;
+    }
+
+    public async Task<string?> PickLocationHistoryAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Choose a location history (GPX, Records.json, Timeline.json)",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("Location history") { Patterns = new[] { "*.gpx", "*.json" } },
+                FilePickerFileTypes.All,
+            },
+        });
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public void ApplyTheme(string theme)
+    {
+        if (Application.Current is not { } app)
+        {
+            return;
+        }
+
+        app.RequestedThemeVariant = theme switch
+        {
+            "Light" => ThemeVariant.Light,
+            "Dark" => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
+        };
+        ThemeChanged();
+    }
+
+    /// <summary>The theme (or the Windows setting behind "System") changed: badges are coloured in code, so tell them.</summary>
+    public void ThemeChanged()
+    {
+        ViewModels.Tone.Dark = ActualThemeVariant == ThemeVariant.Dark;
+        (DataContext as MainViewModel)?.RefreshTheme();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ActualThemeVariantProperty)
+        {
+            ThemeChanged();
+        }
+    }
+
+    public void WatchFolders(IReadOnlyList<string> folders) => _watcher.Watch(folders);
+
+    /// <summary>Brings the window to the front (a second start handed over its files).</summary>
+    public void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = Settings.Maximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        Activate();
+        Topmost = true;
+        Topmost = false;
     }
 
     public async Task<string?> PickExcelSavePathAsync(string suggestedName)
