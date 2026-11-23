@@ -82,24 +82,6 @@
               <PathIcon Data="{StaticResource IconSearch}" Margin="10,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" />
             </TextBox.InnerLeftContent>
           </TextBox>
-          <Border BorderBrush="#D1D1D1" BorderThickness="1" CornerRadius="4">
-            <StackPanel Orientation="Horizontal">
-              <ToggleButton Classes="cmd" IsChecked="{Binding IsListView, Mode=OneWay}" Command="{Binding ShowListCommand}"
-                            ToolTip.Tip="List view (Ctrl+1)" AutomationProperties.Name="List view" CornerRadius="3,0,0,3" BorderThickness="0">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Data="{StaticResource IconList}" />
-                  <TextBlock Text="List" VerticalAlignment="Center" />
-                </StackPanel>
-              </ToggleButton>
-              <ToggleButton Classes="cmd" IsChecked="{Binding IsMapView, Mode=OneWay}" Command="{Binding ShowMapCommand}"
-                            ToolTip.Tip="Map view (Ctrl+2)" AutomationProperties.Name="Map view" CornerRadius="0,3,3,0" BorderThickness="0">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Data="{StaticResource IconMap}" />
-                  <TextBlock Text="Map" VerticalAlignment="Center" />
-                </StackPanel>
-              </ToggleButton>
-            </StackPanel>
-          </Border>
         </StackPanel>
       </Grid>
     </Border>
@@ -182,10 +164,11 @@
 
       <Grid IsVisible="{Binding ShowLibraryContent}" ColumnDefinitions="200,*,360">
 
-        <!-- Navigation -->
+        <!-- Navigation: every entry opens its list -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="8,12" Spacing="4">
           <TextBlock Classes="label" Text="Library" Margin="12,0,0,4" />
-          <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+          <ListBox x:Name="LibraryList" Classes="nav" ItemsSource="{Binding LibraryNav}" SelectedItem="{Binding SelectedLibraryNav}"
                    AutomationProperties.Name="Library filters">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:NavItem">
@@ -197,14 +180,51 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <TextBlock Classes="label" Text="Source" Margin="12,14,0,4" />
+          <ListBox x:Name="SourceList" Classes="nav" ItemsSource="{Binding SourceNav}" SelectedItem="{Binding SelectedSourceNav}"
+                   AutomationProperties.Name="Source filters">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItem">
+                <Grid ColumnDefinitions="*,Auto" AutomationProperties.Name="{Binding AccessibleName}">
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Text="{Binding Count}" VerticalAlignment="Center" FontWeight="Normal" Margin="8,0,0,0"
+                             Foreground="{StaticResource TextSecondaryBrush}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
         </StackPanel>
+        </ScrollViewer>
 
         <!-- List or map -->
         <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="0,12,0,12">
-          <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,10">
-            <TextBlock Classes="h1" Text="{Binding ListTitle}" />
-            <TextBlock Classes="secondary" Text="{Binding ListCountText}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
-          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+              <TextBlock Classes="h1" Text="{Binding ListTitle}" />
+              <TextBlock Classes="secondary" Text="{Binding ListCountText}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+            </StackPanel>
+            <!-- View switch: right side, above the content it controls -->
+            <Border Grid.Column="1" Background="White" BorderBrush="#8A8A8A" BorderThickness="1" CornerRadius="7" Padding="2">
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <ToggleButton Classes="viewtab" IsChecked="{Binding IsListView, Mode=OneWay}" Command="{Binding ShowListCommand}"
+                              ToolTip.Tip="Show the photos as a list (Ctrl+1)"
+                              AutomationProperties.Name="{Binding ListTabText, StringFormat='List view, {0}'}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconList}" />
+                    <TextBlock Text="{Binding ListTabText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="viewtab" IsChecked="{Binding IsMapView, Mode=OneWay}" Command="{Binding ShowMapCommand}"
+                              ToolTip.Tip="Show the photos with a location on the map (Ctrl+2)"
+                              AutomationProperties.Name="{Binding MapTabText, StringFormat='Map view, {0}'}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconMap}" />
+                    <TextBlock Text="{Binding MapTabText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+              </StackPanel>
+            </Border>
+          </Grid>
 
           <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding IsListView}">
             <DataGrid x:Name="PhotoGrid" ItemsSource="{Binding Photos}" SelectedItem="{Binding SelectedPhoto}"
@@ -295,6 +315,16 @@
                       Background="#E6FFFFFF" Click="OnAttribution" Content="© OpenStreetMap contributors"
                       ToolTip.Tip="Map data licence (opens in your browser)" />
 
+              <!-- Photos of this list that cannot be on the map -->
+              <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="200,0,80,12" Padding="12,6" CornerRadius="6"
+                      Background="#F2FFFFFF" BoxShadow="0 1 4 0 #33000000" IsVisible="{Binding HasMapMissing}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <PathIcon Data="{StaticResource IconInfo}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding MapMissingText}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
+                  <Button Classes="cmd" Content="Show them" Command="{Binding ShowMissingLocationsCommand}" MinHeight="32" />
+                </StackPanel>
+              </Border>
+
               <!-- Photo card over a pin: hover shows it, a click on the pin keeps it open -->
               <Canvas x:Name="PopupLayer" ClipToBounds="True">
                 <Border x:Name="MapPopupCard" Width="300" IsVisible="{Binding MapPopup.IsOpen}" Padding="10" CornerRadius="8"
@@ -343,10 +373,11 @@
                         <PathIcon Data="{StaticResource IconForward}" />
                       </Button>
                     </Grid>
-                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding MapPopup.IsPinned}">
-                      <Button Classes="cmd accent" Content="Inspect" Command="{Binding InspectFromPopupCommand}" />
-                      <Button Classes="cmd" Content="Open photo" Command="{Binding OpenFromPopupCommand}" />
-                    </StackPanel>
+                    <WrapPanel IsVisible="{Binding MapPopup.IsPinned}" ItemSpacing="6" LineSpacing="6">
+                      <Button Classes="cmd accent" Content="Inspect" Command="{Binding InspectFromPopupCommand}" Padding="10,0" />
+                      <Button Classes="cmd" Content="Show in list" Command="{Binding ShowInListFromPopupCommand}" Padding="10,0" />
+                      <Button Classes="cmd" Content="Open photo" Command="{Binding OpenFromPopupCommand}" Padding="10,0" />
+                    </WrapPanel>
                     <TextBlock Text="{Binding MapPopup.HintText}" FontSize="12" Foreground="#5C5C5C" IsVisible="{Binding MapPopup.IsNotPinned}" />
                   </StackPanel>
                 </Border>

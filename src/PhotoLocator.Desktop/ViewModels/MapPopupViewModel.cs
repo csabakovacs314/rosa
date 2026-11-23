@@ -85,6 +85,15 @@ public sealed partial class MapPopupViewModel : ObservableObject
         }
     }
 
+    /// <summary>The pins were regrouped (zoom). An unpinned card may now describe a group that no longer exists: close it.</summary>
+    public void GroupsChanged()
+    {
+        if (!IsPinned)
+        {
+            IsOpen = false;
+        }
+    }
+
     /// <summary>A click on a pin (or a same-spot group): keep the card open.</summary>
     public void Pin(IReadOnlyList<PhotoItemViewModel> photos, bool sameSpot, double worldX, double worldY, long? selectedId = null)
     {
@@ -134,6 +143,10 @@ public sealed partial class MapPopupViewModel : ObservableObject
     {
         Index = i;
         Photo = _group.Count > 0 ? _group[i] : null;
+        // Index may not change (a new group opens at 0 again), so refresh the buttons every time
+        NextCommand.NotifyCanExecuteChanged();
+        PreviousCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(PositionText));
         AnchorChanged?.Invoke(this, EventArgs.Empty);
     }
 

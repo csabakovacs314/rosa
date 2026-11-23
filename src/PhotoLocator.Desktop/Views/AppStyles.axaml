@@ -78,6 +78,35 @@
   <Style Selector="ListBox.nav ListBoxItem:selected">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+  <!-- View tabs (List / Map): large, high-contrast, selected = solid accent with white text (6.0:1) -->
+  <Style Selector="ToggleButton.viewtab">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinWidth" Value="118" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#1B1B1B" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton.viewtab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#E5EEF8" />
+    <Setter Property="Foreground" Value="#003E7A" />
+  </Style>
+  <Style Selector="ToggleButton.viewtab:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#005FB8" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="ToggleButton.viewtab:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#004C93" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="ToggleButton.viewtab PathIcon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+  </Style>
   <Style Selector="DataGrid">
     <Setter Property="Background" Value="#FFFFFF" />
   </Style>

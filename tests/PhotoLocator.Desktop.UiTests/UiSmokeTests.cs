@@ -395,3 +395,146 @@ public class AnalyzerResourceTests
         Assert.True(Leftovers() <= before, $"ImageMagick left {Leftovers() - before} temporary files behind");
     }
 }
+
+public class Usability040Tests
+{
+    private static async Task<(MainWindow W, MainViewModel Vm)> Library()
+    {
+        var repo = new PhotoRepository(Ui.Temp(".db"));
+        await new ImportService(repo, new MagickPixelAnalyzer()).ImportAsync(new[] { Ui.Samples });
+        ThumbnailService.Shared = new ThumbnailService(Ui.Temp("-thumbs"));
+        var w = new MainWindow { Width = 1320, Height = 840 };
+        var vm = new MainViewModel(repo, w);
+        w.DataContext = vm;
+        vm.Load();
+        w.Show();
+        return (w, vm);
+    }
+
+    [AvaloniaFact]
+    public async Task Card_paging_buttons_are_enabled_after_a_single_pin_was_shown_first()
+    {
+        // The 0.3.0 bug: a single pin left Next disabled, and opening a group at photo 1 did not refresh it.
+        var (w, vm) = await Library();
+        var dublin = vm.Photos.First(p => p.FileName == "phone_dublin.jpg");
+        var rio = vm.Photos.First(p => p.FileName == "southern_rio.jpg");
+        vm.SelectedPhoto = dublin;
+        vm.ShowMapCommand.Execute(null);
+        Ui.Pump(10);
+        var map = w.Map!;
+        map.ShowPhoto(rio.Id, 0);
+        Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.IsSingle && c.Ids.Contains(rio.Id))));
+        var single = map.Clusters.First(c => c.Ids.Contains(rio.Id));
+        var (sx, sy) = map.ScreenOf(single.X, single.Y);
+        map.PointerAt(sx, sy);
+        Assert.False(vm.MapPopup.NextCommand.CanExecute(null));
+
+        map.ShowPhoto(dublin.Id, 0);
+        Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.Count == 2 && c.Ids.Contains(dublin.Id))));
+        var group = map.Clusters.First(c => c.Ids.Contains(dublin.Id));
+        var (gx, gy) = map.ScreenOf(group.X, group.Y);
+        map.PointerAt(gx, gy); // hover, not pinned
+        Assert.True(vm.MapPopup.IsGroup);
+        Assert.True(vm.MapPopup.NextCommand.CanExecute(null), "Next must be enabled on a group");
+        Assert.False(vm.MapPopup.PreviousCommand.CanExecute(null));
+        vm.MapPopup.NextCommand.Execute(null);
+        Assert.True(vm.MapPopup.PreviousCommand.CanExecute(null));
+        Assert.False(vm.MapPopup.NextCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task Zoom_closes_an_unpinned_card_but_keeps_a_pinned_one()
+    {
+        var (w, vm) = await Library();
+        var rio = vm.Photos.First(p => p.FileName == "southern_rio.jpg");
+        vm.SelectedPhoto = rio;
+        vm.ShowMapCommand.Execute(null);
+        Ui.Pump(10);
+        var map = w.Map!;
+        map.ShowPhoto(rio.Id, 0);
+        Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.Ids.Contains(rio.Id))));
+        var pin = map.Clusters.First(c => c.Ids.Contains(rio.Id));
+        var (x, y) = map.ScreenOf(pin.X, pin.Y);
+        map.PointerAt(x, y);
+        Assert.True(vm.MapPopup.IsOpen);
+        map.ZoomOut();
+        Assert.True(Ui.WaitFor(() => !vm.MapPopup.IsOpen), "unpinned card must close when the groups change");
+
+        map.ShowPhoto(rio.Id, 0);
+        Assert.True(Ui.WaitFor(() => map.Clusters.Any(c => c.Ids.Contains(rio.Id))));
+        map.Tap(map.Clusters.First(c => c.Ids.Contains(rio.Id)));
+        Assert.True(vm.MapPopup.IsPinned);
+        map.ZoomOut();
+        Ui.Pump(20);
+        Assert.True(vm.MapPopup.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task Library_menu_entries_open_their_list()
+    {
+        var (w, vm) = await Library();
+        vm.ShowMapCommand.Execute(null);
+        Assert.True(vm.IsMapView);
+        vm.SelectedLibraryNav = vm.LibraryNav.First(n => n.Filter == LibraryFilter.WithLocation);
+        Assert.False(vm.IsMapView);
+        Assert.All(vm.Photos, p => Assert.True(p.HasLocation));
+
+        // the already selected entry: the view's tap handler calls ShowList
+        vm.ShowMapCommand.Execute(null);
+        vm.ShowListCommand.Execute(null);
+        Assert.False(vm.IsMapView);
+
+        // Source section: one selection across both sections
+        vm.SelectedSourceNav = vm.SourceNav.First(n => n.Filter == LibraryFilter.ScreenshotsAndGraphics);
+        Assert.Null(vm.SelectedLibraryNav);
+        Assert.Equal(LibraryFilter.ScreenshotsAndGraphics, vm.SelectedNav.Filter);
+        Assert.Contains(vm.Photos, p => p.FileName == "screenshot.png");
+        Assert.All(vm.Photos, p => Assert.Equal(PhotoLocator.Core.Models.Verdict.ScreenshotOrGraphic, p.Record.Verdict));
+        Assert.True(vm.SourceNav.First(n => n.Filter == LibraryFilter.CameraPhotos).Count > 10);
+        Ui.Shot(w, "20-source-screenshots.png");
+
+        vm.SelectedLibraryNav = vm.LibraryNav[0];
+        Assert.Null(vm.SelectedSourceNav);
+        Ui.Shot(w, "21-list-tabs.png");
+    }
+
+    [AvaloniaFact]
+    public async Task Map_tells_how_many_photos_are_missing_and_shows_them()
+    {
+        var (w, vm) = await Library();
+        vm.SelectedPhoto = vm.Photos.First(p => p.FileName == "phone_dublin.jpg");
+        vm.ShowMapCommand.Execute(null);
+        Assert.True(vm.HasMapMissing);
+        Assert.Equal(vm.Photos.Count(p => !p.HasLocation), vm.MapMissingCount);
+        Assert.Equal($"Map  {vm.Photos.Count(p => p.HasLocation)}", vm.MapTabText);
+        Ui.Pump(10);
+        w.Map!.ShowPhoto(vm.SelectedPhoto!.Id, 0);
+        Ui.Pump(20);
+        Ui.Shot(w, "22-map-note-accuracy.png");
+        vm.ShowMissingLocationsCommand.Execute(null);
+        Assert.False(vm.IsMapView);
+        Assert.Equal(LibraryFilter.NoLocation, vm.SelectedNav.Filter);
+    }
+
+    [Fact]
+    public void Settings_round_trip_and_survive_a_broken_file()
+    {
+        var path = Ui.Temp(".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        new AppSettings { WindowWidth = 1400, MapView = true, Filter = "NeedsAttention", LastExportFolder = "C:\\x" }.Save(path);
+        var back = AppSettings.Load(path);
+        Assert.Equal(1400, back.WindowWidth);
+        Assert.True(back.MapView);
+        Assert.Equal("NeedsAttention", back.Filter);
+        File.WriteAllText(path, "{ not json");
+        Assert.NotNull(AppSettings.Load(path));
+    }
+
+    [Theory]
+    [InlineData(1, 100, 10, "")]
+    [InlineData(50, 100, 60, " · about 60 s left")]
+    [InlineData(10, 100, 60, " · about 9 min left")]
+    [InlineData(99, 100, 60, " · a few seconds left")]
+    public void Time_left(int done, int total, int seconds, string expected) =>
+        Assert.Equal(expected, MainViewModel.TimeLeft(TimeSpan.FromSeconds(seconds), done, total));
+}

@@ -17,6 +17,7 @@ public sealed class ExcelExporter
         Verdict.EditSigns => "Edit signs found",
         Verdict.Inconclusive => "Inconclusive",
         Verdict.MetadataRemoved => "Metadata removed",
+        Verdict.ScreenshotOrGraphic => "Screenshot or graphic",
         _ => "Not checked",
     };
 
@@ -167,7 +168,7 @@ public sealed class ExcelExporter
             r++;
         }
 
-        Line("Exported (UTC)", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
+        Line("Exported (UTC)", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
         Line("Photos", photos.Count);
         Line("With location", photos.Count(p => p.HasLocation));
         Line("Without location", photos.Count(p => !p.HasLocation));
@@ -177,7 +178,7 @@ public sealed class ExcelExporter
         ws.Cell(r, 2).Value = "Photos";
         ws.Range(r, 1, r, 2).Style.Font.Bold = true;
         r++;
-        foreach (var v in new[] { Verdict.NoEditSigns, Verdict.EditSigns, Verdict.Inconclusive, Verdict.MetadataRemoved, Verdict.NotChecked })
+        foreach (var v in new[] { Verdict.NoEditSigns, Verdict.EditSigns, Verdict.Inconclusive, Verdict.MetadataRemoved, Verdict.ScreenshotOrGraphic, Verdict.NotChecked })
         {
             Line(VerdictText(v), photos.Count(p => p.Verdict == v));
         }

@@ -1,4 +1,4 @@
-# Photo Location Identifier (PhotoLocator) 0.3.0
+# Photo Location Identifier (PhotoLocator) 0.4.0
 
 Windows app (Android later) that reads where and when photos were taken, checks them for signs
 of editing, keeps everything in a local database, shows the photos on a map and exports to Excel.
@@ -7,7 +7,7 @@ Idea by Csaba Kovacs. Phase 2.
 
 ## Run it
 
-- `app\PhotoLocator-Setup-0.3.0.exe` installs it for your user only (no admin rights). Uninstall from Windows Settings > Apps.
+- `app\PhotoLocator-Setup-0.4.0.exe` installs it for your user only (no admin rights). Uninstall from Windows Settings > Apps.
 - `app\PhotoLocator.exe` is the same app as a portable exe (no install, no .NET needed).
 - First start: drag the `samples` folder onto the window to try it with the 12 synthetic photos.
 - Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a
@@ -22,7 +22,7 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 
 To open in Visual Studio or Rider: `PhotoLocator.sln`.
 
-## What it does in 0.3.0
+## What it does in 0.4.0
 
 | Area | Status |
 |---|---|
@@ -38,6 +38,8 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | Evidence inspector (error level, embedded preview) | Done (0.3.0) |
 | Map photo card on hover, click to keep open | Done (0.3.0) |
 | Check again (after updates) | Done (0.3.0) |
+| Source filters (camera photos, screenshots and graphics, no camera data) | Done (0.4.0) |
+| Remembers window, view, filter, export folder | Done (0.4.0) |
 | Photo preview / thumbnails | Done (0.2.0) |
 | Windows installer | Done (0.2.0) |
 | Place names (offline reverse geocoding) | Phase 3 |
@@ -61,7 +63,8 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | A11 | Content Credentials (C2PA), read but not verified | structure (JPEG) | warn |
 | A12 | AI generation marker (IPTC Digital Source Type, C2PA) | metadata | fail |
 
-Verdict: any failed check gives **Edit signs found**; no camera data gives **Metadata removed**;
+Verdict: any failed check gives **Edit signs found**; no camera data gives **Screenshot or graphic**
+(PNG, WebP, GIF, BMP or a screenshot file name) or **Metadata removed** (everything else);
 one warning (two if both are time warnings A02/A03) gives **Inconclusive**; otherwise **No edit signs**.
 The checks find evidence of editing. They cannot prove a photo is original, and GPS positions can be
 faked without a trace. Measured detection and false alarm rates, and their limits: `docs/evaluation.md`.
@@ -71,6 +74,7 @@ faked without a trace. Measured detection and false alarm rates, and their limit
 ```
 PhotoLocator.exe --self-test [samples folder] [report.txt]   quick release check (import, checks, previews, Excel)
 PhotoLocator.exe --evaluate <folder> [report.md]             detection rates on a labelled folder (orig_01.jpg, edit-crop_01.jpg, ...)
+PhotoLocator.exe <files or folders>                          start and add them (also: drop them onto the exe)
 ```
 
 ## Real-photo test checklist

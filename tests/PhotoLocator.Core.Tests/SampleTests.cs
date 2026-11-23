@@ -130,7 +130,7 @@ public class CheckTests
     [InlineData("camera_no_gps.jpg", Verdict.NoEditSigns)]
     [InlineData("southern_rio.jpg", Verdict.NoEditSigns)]
     [InlineData("ai_marker.jpg", Verdict.EditSigns)]
-    [InlineData("screenshot.png", Verdict.MetadataRemoved)]
+    [InlineData("screenshot.png", Verdict.ScreenshotOrGraphic)]
     [InlineData("trip/nested_kinsale.webp", Verdict.NoEditSigns)]
     [InlineData("rotated_portrait.jpg", Verdict.NoEditSigns)]
     [InlineData("phone_dublin_burst.jpg", Verdict.NoEditSigns)]
@@ -145,6 +145,32 @@ public class CheckTests
             $"{file}: expected {expected}, got {p.Verdict}. " +
             string.Join(" | ", p.Checks.Select(c => $"{c.CheckId} {c.Result}: {c.Detail}")));
     }
+
+    [Fact]
+    public void Dates_in_check_texts_do_not_depend_on_regional_settings()
+    {
+        var old = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-IE");
+            var t = new DateTime(2020, 9, 12, 11, 45, 0);
+            var d = AuthenticityEngine.DatesAgree(new PhotoRecord { TakenLocal = t, ModifiedLocal = t.AddDays(18) }).Detail;
+            Assert.Contains("12 Sep 2020", d);
+            Assert.DoesNotContain("Sept", d);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = old;
+        }
+    }
+
+    [Theory]
+    [InlineData("IMG_0001.png", true)]
+    [InlineData("Screenshot_20260101-101010.jpg", true)]
+    [InlineData("Képernyőkép 2026-01-01.jpg", true)]
+    [InlineData("whatsapp_stripped.jpg", false)]
+    public void Screenshot_or_graphic_by_type_or_name(string name, bool expected) =>
+        Assert.Equal(expected, new PhotoRecord { FileName = name }.LooksLikeScreenshotOrGraphic);
 
     [Fact]
     public void Photoshop_sample_fails_three_checks()

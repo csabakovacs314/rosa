@@ -17,18 +17,26 @@ public enum LibraryFilter
     WithLocation,
     NoLocation,
     NeedsAttention,
+    CameraPhotos,
+    ScreenshotsAndGraphics,
+    NoCameraData,
 }
 
 public sealed partial class NavItem : ObservableObject
 {
-    public NavItem(LibraryFilter filter, string title)
+    public NavItem(LibraryFilter filter, string title, string? header = null)
     {
         Filter = filter;
         Title = title;
+        Header = header;
     }
 
     public LibraryFilter Filter { get; }
     public string Title { get; }
+
+    /// <summary>Section title shown above this entry (the first entry of a section).</summary>
+    public string? Header { get; }
+    public bool HasHeader => Header != null;
 
     [ObservableProperty]
     private int _count;
@@ -57,8 +65,42 @@ public sealed partial class MainViewModel : ObservableObject
             new(LibraryFilter.WithLocation, "With location"),
             new(LibraryFilter.NoLocation, "No location"),
             new(LibraryFilter.NeedsAttention, "Needs attention"),
+            new(LibraryFilter.CameraPhotos, "Camera photos", "Source"),
+            new(LibraryFilter.ScreenshotsAndGraphics, "Screenshots and graphics"),
+            new(LibraryFilter.NoCameraData, "No camera data"),
         };
         _selectedNav = NavItems[0];
+        LibraryNav = new ObservableCollection<NavItem>(NavItems.Take(4));
+        SourceNav = new ObservableCollection<NavItem>(NavItems.Skip(4));
+        _selectedLibraryNav = NavItems[0];
+    }
+
+    /// <summary>The two menu sections. Exactly one entry across both is selected.</summary>
+    public ObservableCollection<NavItem> LibraryNav { get; }
+    public ObservableCollection<NavItem> SourceNav { get; }
+
+    [ObservableProperty]
+    private NavItem? _selectedLibraryNav;
+
+    [ObservableProperty]
+    private NavItem? _selectedSourceNav;
+
+    partial void OnSelectedLibraryNavChanged(NavItem? value)
+    {
+        if (value != null)
+        {
+            SelectedSourceNav = null;
+            SelectedNav = value;
+        }
+    }
+
+    partial void OnSelectedSourceNavChanged(NavItem? value)
+    {
+        if (value != null)
+        {
+            SelectedLibraryNav = null;
+            SelectedNav = value;
+        }
     }
 
     public string WindowTitle => $"Photo Location Identifier {AppPaths.Version}";
@@ -161,6 +203,16 @@ public sealed partial class MainViewModel : ObservableObject
     public string ListTitle => SelectedNav?.Title ?? "All photos";
     public string ListCountText => Photos.Count == 1 ? "1 photo" : $"{Photos.Count} photos";
 
+    public int OnMapCount => Photos.Count(p => p.HasLocation);
+    public string ListTabText => $"List  {Photos.Count}";
+    public string MapTabText => $"Map  {OnMapCount}";
+    public int MapMissingCount => Photos.Count - OnMapCount;
+    public bool HasMapMissing => MapMissingCount > 0;
+
+    public string MapMissingText => MapMissingCount == 1
+        ? "1 photo in this list has no location and is not on the map."
+        : $"{MapMissingCount} photos in this list have no location and are not on the map.";
+
     public void Load()
     {
         var keepId = SelectedPhoto?.Id;
@@ -183,7 +235,21 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    partial void OnSelectedNavChanged(NavItem value) => ApplyFilter();
+    /// <summary>A library entry always opens its list (also when the map was showing).</summary>
+    partial void OnSelectedNavChanged(NavItem value)
+    {
+        if (LibraryNav.Contains(value))
+        {
+            SelectedLibraryNav = value;
+        }
+        else if (SourceNav.Contains(value))
+        {
+            SelectedSourceNav = value;
+        }
+
+        ApplyFilter();
+        IsMapView = false;
+    }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
@@ -211,6 +277,9 @@ public sealed partial class MainViewModel : ObservableObject
                 LibraryFilter.WithLocation => p.HasLocation,
                 LibraryFilter.NoLocation => !p.HasLocation,
                 LibraryFilter.NeedsAttention => p.Record.NeedsAttention,
+                LibraryFilter.CameraPhotos => p.Record.HasCameraData,
+                LibraryFilter.ScreenshotsAndGraphics => p.Record.Verdict == Verdict.ScreenshotOrGraphic,
+                LibraryFilter.NoCameraData => p.Record.Verdict == Verdict.MetadataRemoved,
                 _ => true,
             })
             .Where(p => p.Matches(SearchText))
@@ -225,6 +294,12 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedPhoto = keep != null && items.Contains(keep) ? keep : items.FirstOrDefault();
         UpdateCounts();
         OnPropertyChanged(nameof(ListCountText));
+        OnPropertyChanged(nameof(OnMapCount));
+        OnPropertyChanged(nameof(ListTabText));
+        OnPropertyChanged(nameof(MapTabText));
+        OnPropertyChanged(nameof(MapMissingCount));
+        OnPropertyChanged(nameof(HasMapMissing));
+        OnPropertyChanged(nameof(MapMissingText));
         PhotosChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -234,6 +309,9 @@ public sealed partial class MainViewModel : ObservableObject
         NavItems[1].Count = _all.Count(p => p.HasLocation);
         NavItems[2].Count = _all.Count(p => !p.HasLocation);
         NavItems[3].Count = _all.Count(p => p.Record.NeedsAttention);
+        NavItems[4].Count = _all.Count(p => p.Record.HasCameraData);
+        NavItems[5].Count = _all.Count(p => p.Record.Verdict == Verdict.ScreenshotOrGraphic);
+        NavItems[6].Count = _all.Count(p => p.Record.Verdict == Verdict.MetadataRemoved);
         StatusText = $"{_all.Count} photos · {NavItems[1].Count} with location · {NavItems[3].Count} need attention";
     }
 
@@ -288,13 +366,14 @@ public sealed partial class MainViewModel : ObservableObject
         ImportDone = 0;
         ImportTotal = 1;
         ImportText = "Looking for photos...";
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var progress = new Progress<ImportProgress>(p =>
         {
             ImportTotal = Math.Max(1, p.Total);
             ImportDone = p.Done;
             ImportText = p.Total == 0
                 ? "No photos found"
-                : $"Checking {p.Done} of {p.Total}{(p.CurrentFile != null ? $": {p.CurrentFile}" : "")}";
+                : $"Checking {p.Done} of {p.Total}{TimeLeft(clock.Elapsed, p.Done, p.Total)}{(p.CurrentFile != null ? $": {p.CurrentFile}" : "")}";
         });
 
         try
@@ -317,6 +396,18 @@ public sealed partial class MainViewModel : ObservableObject
             _importCts.Dispose();
             _importCts = null;
         }
+    }
+
+    /// <summary>" · about 2 min left", once there is enough to estimate from.</summary>
+    public static string TimeLeft(TimeSpan elapsed, int done, int total)
+    {
+        if (done < 3 || done >= total || elapsed < TimeSpan.FromSeconds(2))
+        {
+            return "";
+        }
+
+        var left = TimeSpan.FromTicks(elapsed.Ticks / done * (total - done));
+        return left < TimeSpan.FromSeconds(10) ? " · a few seconds left" : $" · about {Humanize.Duration(left)} left";
     }
 
     private void ShowImportSummary(ImportSummary s)
@@ -391,11 +482,12 @@ public sealed partial class MainViewModel : ObservableObject
         ImportDone = 0;
         ImportTotal = photos.Count;
         ImportText = "Checking again...";
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var progress = new Progress<ImportProgress>(p =>
         {
             ImportTotal = Math.Max(1, p.Total);
             ImportDone = p.Done;
-            ImportText = $"Checking again {p.Done} of {p.Total}{(p.CurrentFile != null ? $": {p.CurrentFile}" : "")}";
+            ImportText = $"Checking again {p.Done} of {p.Total}{TimeLeft(clock.Elapsed, p.Done, p.Total)}{(p.CurrentFile != null ? $": {p.CurrentFile}" : "")}";
         });
 
         try
@@ -463,6 +555,32 @@ public sealed partial class MainViewModel : ObservableObject
     private void PreviousPhoto() => SelectedPhoto = Photos[Photos.IndexOf(SelectedPhoto!) - 1];
 
     /// <summary>Esc: leave the inspector, or else stop an import.</summary>
+    [RelayCommand]
+    private void ShowMissingLocations()
+    {
+        SelectedNav = NavItems.First(n => n.Filter == LibraryFilter.NoLocation);
+        IsMapView = false;
+    }
+
+    [RelayCommand]
+    private void ShowInListFromPopup()
+    {
+        if (MapPopup.Photo is { } p)
+        {
+            SelectById(p.Id);
+            MapPopup.Close();
+            IsMapView = false;
+        }
+    }
+
+    public void SelectFilter(string? name)
+    {
+        if (name != null && Enum.TryParse<LibraryFilter>(name, out var f) && NavItems.FirstOrDefault(n => n.Filter == f) is { } nav)
+        {
+            SelectedNav = nav;
+        }
+    }
+
     [RelayCommand]
     private void InspectFromPopup()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using PhotoLocator.Core.Models;
 using PhotoLocator.Core.Util;
 
@@ -11,7 +12,7 @@ namespace PhotoLocator.Core.Checks;
 public sealed class AuthenticityEngine
 {
     /// <summary>Bump when check logic changes, so stored results can be re-run.</summary>
-    public const string Version = "0.2";
+    public const string Version = "0.3";
 
     public static readonly TimeSpan SameMomentTolerance = TimeSpan.FromMinutes(2);
     public static readonly TimeSpan GpsStaleTolerance = TimeSpan.FromMinutes(30);
@@ -69,7 +70,7 @@ public sealed class AuthenticityEngine
         p.Checks = Run(p).ToList();
         p.FailCount = p.Checks.Count(c => c.Result == CheckResult.Fail);
         p.WarnCount = p.Checks.Count(c => c.Result == CheckResult.Warn);
-        p.Verdict = Decide(p.Checks);
+        p.Verdict = Decide(p.Checks, p.LooksLikeScreenshotOrGraphic);
         p.EngineVersion = Version;
         p.CheckedUtc = DateTime.UtcNow;
     }
@@ -77,7 +78,7 @@ public sealed class AuthenticityEngine
     /// <summary>Warnings that are common on untouched phone photos (clock and GPS-fix timing). Two are needed.</summary>
     private static readonly HashSet<string> SoftWarnings = new() { "A02", "A03" };
 
-    public static Verdict Decide(IReadOnlyCollection<CheckOutcome> checks)
+    public static Verdict Decide(IReadOnlyCollection<CheckOutcome> checks, bool screenshotOrGraphic = false)
     {
         var fails = checks.Count(c => c.Result == CheckResult.Fail);
         var warns = checks.Where(c => c.Result == CheckResult.Warn).ToList();
@@ -90,7 +91,7 @@ public sealed class AuthenticityEngine
 
         if (noCamera)
         {
-            return Verdict.MetadataRemoved;
+            return screenshotOrGraphic ? Verdict.ScreenshotOrGraphic : Verdict.MetadataRemoved;
         }
 
         var strongWarns = warns.Count(w => !SoftWarnings.Contains(w.CheckId));
@@ -156,7 +157,8 @@ public sealed class AuthenticityEngine
         }
 
         return new(id, name, CheckResult.Fail,
-            $"Taken {taken:dd MMM yyyy HH:mm}, changed {modified:dd MMM yyyy HH:mm} ({Humanize.Duration(diff)} later).");
+            string.Create(CultureInfo.InvariantCulture,
+                $"Taken {taken:dd MMM yyyy HH:mm}, changed {modified:dd MMM yyyy HH:mm} ({Humanize.Duration(diff)} later)."));
     }
 
     // A03
@@ -345,7 +347,7 @@ public sealed class AuthenticityEngine
         if (px.ElaOutlierShare >= GridShareWarn)
         {
             return new(id, name, CheckResult.Warn,
-                $"An area ({px.ElaArea}, about {px.ElaOutlierShare * 100:0} % of the photo) carries a JPEG block grid that is shifted against the rest. " +
+                $"An area ({px.ElaArea}, about {(px.ElaOutlierShare * 100).ToString("0", CultureInfo.InvariantCulture)} % of the photo) carries a JPEG block grid that is shifted against the rest. " +
                 "That is typical of a part pasted in from another photo. Regular patterns such as tiles or fences can cause it too: compare with the error level view.");
         }
 
@@ -413,6 +415,12 @@ public sealed class AuthenticityEngine
         {
             var who = string.Join(" ", new[] { p.CameraMake, p.CameraModel }.Where(s => !string.IsNullOrWhiteSpace(s)));
             return new(id, name, CheckResult.Pass, who.Length > 0 ? $"Camera: {who}." : "Capture date present.");
+        }
+
+        if (p.LooksLikeScreenshotOrGraphic)
+        {
+            return new(id, name, CheckResult.Warn,
+                "No camera data. By its file type or name this is a screenshot or a graphic, not a camera photo.");
         }
 
         return new(id, name, CheckResult.Warn,

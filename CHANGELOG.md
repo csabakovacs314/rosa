@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0 (23 Nov 2026): usability fixes from real use
+
+Fixed
+- Map card: the previous / next buttons stayed disabled when a group opened at its first photo
+  (the buttons were never told to re-check). Test now checks that the buttons are enabled, not just that they work.
+- Map card: an unpinned card closes when zooming regroups the pins (it could show a group that no longer existed).
+- Library menu: every entry opens its list, also from the map and also when the entry was already selected.
+- Dates in check texts no longer depend on Windows regional settings ("Sep", not "Sept").
+
+Changed
+- List / Map switch moved to the right of the list header, above the content it controls:
+  larger tabs with icon, label and count, the active one solid blue with white text.
+- New result "Screenshot or graphic" (PNG, WebP, GIF, BMP or a screenshot file name, without camera data)
+  instead of "Metadata removed". Engine 0.3: the app offers Check again for older results.
+- Library menu has a second section, Source: Camera photos, Screenshots and graphics, No camera data.
+
+Added
+- Map: a note with the number of photos in the list that have no location, and a Show them button.
+- Map: the GPS accuracy of the selected photo as a circle, when the camera recorded it and it is visible at that zoom.
+- Map card (pinned): Show in list.
+- Import and Check again show the time left.
+- The app remembers window size and position, List or Map, the library entry and the last export folder.
+- Files or folders passed on the command line (or dropped onto PhotoLocator.exe) are added at start.
+- 86 core tests and 26 UI tests.
+
 ## 0.3.0 (22 Nov 2026): Phase 2, all 12 checks, inspector, map photo card
 
 - Six new checks (engine 0.2):

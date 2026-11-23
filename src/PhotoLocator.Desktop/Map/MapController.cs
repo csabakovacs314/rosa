@@ -52,6 +52,11 @@ public sealed class MapController
         _map.Navigator.ViewportChanged += (_, _) =>
         {
             OnViewportChanged();
+            if (_vm.SelectedPhoto?.Record.AccuracyM is > 0)
+            {
+                RefreshSelection(); // the accuracy circle is drawn in pixels: resize it with the zoom
+            }
+
             ViewportMoved?.Invoke(this, EventArgs.Empty);
         };
 
@@ -133,6 +138,7 @@ public sealed class MapController
         }
 
         PinCount = features.Count;
+        _vm.MapPopup.GroupsChanged();
         _photos.Features = features;
         _photos.FeaturesWereModified();
         RefreshSelection();
@@ -172,6 +178,25 @@ public sealed class MapController
         var list = new List<IFeature>();
         if (_vm.SelectedPhoto is { HasLocation: true } p)
         {
+            if (p.Record.AccuracyM is > 0 and var acc)
+            {
+                // GPS accuracy as a circle: metres on the ground are 1/cos(latitude) Mercator units
+                var (ax, ay) = SphericalMercator.FromLonLat(p.Record.Longitude!.Value, p.Record.Latitude!.Value);
+                var radiusPx = acc / Math.Cos(p.Record.Latitude!.Value * Math.PI / 180) / Resolution;
+                if (radiusPx >= 6)
+                {
+                    var circle = new PointFeature(ax, ay);
+                    circle.Styles.Add(new SymbolStyle
+                    {
+                        SymbolType = SymbolType.Ellipse,
+                        SymbolScale = Math.Min(radiusPx * 2 / 32, 200),
+                        Fill = new Brush(Color.FromArgb(40, 0, 95, 184)),
+                        Outline = new Pen(Color.FromArgb(160, 0, 95, 184), 1.5),
+                    });
+                    list.Add(circle);
+                }
+            }
+
             var group = _clusters.FirstOrDefault(c => !c.IsSingle && c.Ids.Contains(p.Id));
             if (group != null)
             {

@@ -18,6 +18,8 @@ public enum Verdict
     EditSigns = 2,
     Inconclusive = 3,
     MetadataRemoved = 4,
+    /// <summary>No camera data and a screenshot or graphic format/name: not a camera photo at all.</summary>
+    ScreenshotOrGraphic = 5,
 }
 
 public enum CheckResult
@@ -102,6 +104,14 @@ public sealed class PhotoRecord
     public Checks.PixelFindings? Pixels { get; set; }
 
     public bool HasLocation => Latitude.HasValue && Longitude.HasValue;
+
+    private static readonly string[] GraphicExtensions = { ".png", ".webp", ".gif", ".bmp" };
+    private static readonly string[] ScreenshotNames = { "screenshot", "screen shot", "screen_shot", "képernyőkép", "captura de pantalla", "bildschirmfoto", "capture d" };
+
+    /// <summary>A file that is most likely a screenshot or a graphic rather than a photo (only meaningful without camera data).</summary>
+    public bool LooksLikeScreenshotOrGraphic =>
+        GraphicExtensions.Contains(Path.GetExtension(FileName).ToLowerInvariant()) ||
+        ScreenshotNames.Any(n => FileName.Contains(n, StringComparison.OrdinalIgnoreCase));
 
     public bool HasCameraData =>
         !string.IsNullOrWhiteSpace(CameraMake) || !string.IsNullOrWhiteSpace(CameraModel) || TakenLocal.HasValue;

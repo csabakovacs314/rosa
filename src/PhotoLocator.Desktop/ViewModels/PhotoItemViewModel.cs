@@ -170,6 +170,8 @@ public sealed partial class PhotoItemViewModel : ObservableObject
                     "The photo was most likely changed after it was taken.",
                 Verdict.Inconclusive =>
                     $"{Record.WarnCount} warnings, no failed checks. Look at the details before you rely on this photo.",
+                Verdict.ScreenshotOrGraphic =>
+                    "A screenshot or graphic, not a camera photo. There is no camera data to check.",
                 Verdict.MetadataRemoved =>
                     "The file has no camera data, so it cannot be judged. Typical for messaging apps and screenshots.",
                 Verdict.NoEditSigns =>

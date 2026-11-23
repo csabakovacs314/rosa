@@ -20,9 +20,13 @@ public partial class MainWindow : Window, IUiServices
     /// <summary>The map logic, exposed for tests.</summary>
     public MapController? Map => _map;
 
+    /// <summary>Remembered between runs; saved when the window closes.</summary>
+    public AppSettings Settings { get; set; } = new();
+
     public MainWindow()
     {
         InitializeComponent();
+        Closing += (_, _) => SaveSettings();
         AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
@@ -37,6 +41,9 @@ public partial class MainWindow : Window, IUiServices
             MapView.Map = new Mapsui.Map();
             _map = new MapController(MapView.Map, vm);
             PhotoGrid.DoubleTapped += (_, _) => vm.OpenInspectorCommand.Execute(null);
+            // A click on the menu entry that is already selected must still open its list
+            LibraryList.Tapped += (_, _) => vm.ShowListCommand.Execute(null);
+            SourceList.Tapped += (_, _) => vm.ShowListCommand.Execute(null);
             WireMapPopup(vm);
             vm.PropertyChanged += (_, args) =>
             {
@@ -75,6 +82,54 @@ public partial class MainWindow : Window, IUiServices
         {
             vm.ImportPathsCommand.Execute(paths);
         }
+    }
+
+    // ----- Remembered settings -----
+
+    /// <summary>Restores size and position, but only onto a screen that still exists.</summary>
+    public void ApplySettings(AppSettings settings)
+    {
+        Settings = settings;
+        if (settings.WindowWidth is >= 960 and var w && settings.WindowHeight is >= 600 and var h)
+        {
+            Width = w;
+            Height = h;
+        }
+
+        if (settings.WindowX is { } x && settings.WindowY is { } y)
+        {
+            var point = new PixelPoint((int)x, (int)y);
+            if (Screens.All.Any(sc => sc.WorkingArea.Contains(point + new PixelPoint(40, 40))))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Position = point;
+            }
+        }
+
+        if (settings.Maximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    private void SaveSettings()
+    {
+        Settings.Maximized = WindowState == WindowState.Maximized;
+        if (WindowState == WindowState.Normal)
+        {
+            Settings.WindowX = Position.X;
+            Settings.WindowY = Position.Y;
+            Settings.WindowWidth = Width;
+            Settings.WindowHeight = Height;
+        }
+
+        if (DataContext is MainViewModel vm)
+        {
+            Settings.MapView = vm.IsMapView;
+            Settings.Filter = vm.SelectedNav?.Filter.ToString();
+        }
+
+        Settings.Save();
     }
 
     // ----- Map photo card -----
@@ -191,15 +246,28 @@ public partial class MainWindow : Window, IUiServices
 
     public async Task<string?> PickExcelSavePathAsync(string suggestedName)
     {
+        IStorageFolder? start = null;
+        if (Settings.LastExportFolder is { } last && Directory.Exists(last))
+        {
+            start = await StorageProvider.TryGetFolderFromPathAsync(last);
+        }
+
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Export to Excel",
+            SuggestedStartLocation = start,
             SuggestedFileName = suggestedName,
             DefaultExtension = "xlsx",
             ShowOverwritePrompt = true,
             FileTypeChoices = new[] { new FilePickerFileType("Excel workbook") { Patterns = new[] { "*.xlsx" } } },
         });
-        return file?.TryGetLocalPath();
+        var path = file?.TryGetLocalPath();
+        if (path != null)
+        {
+            Settings.LastExportFolder = Path.GetDirectoryName(path);
+        }
+
+        return path;
     }
 
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel")
