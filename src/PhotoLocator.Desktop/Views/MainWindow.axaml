@@ -21,6 +21,9 @@
     <KeyBinding Gesture="Ctrl+F" Command="{Binding FocusSearchCommand}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowListCommand}" />
     <KeyBinding Gesture="Ctrl+D4" Command="{Binding OpenFiguresCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+D1" Command="{Binding OpenFiguresInCommand}" CommandParameter="Studio" />
+    <KeyBinding Gesture="Ctrl+Shift+D2" Command="{Binding OpenFiguresInCommand}" CommandParameter="Wizard" />
+    <KeyBinding Gesture="Ctrl+Shift+D3" Command="{Binding OpenFiguresInCommand}" CommandParameter="Study" />
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowGridCommand}" />
     <KeyBinding Gesture="Ctrl+D3" Command="{Binding ShowMapCommand}" />
     <KeyBinding Gesture="Ctrl+M" Command="{Binding ShowSelectedOnMapCommand}" />
@@ -422,7 +425,7 @@
                     <TextBlock Text="{Binding MapTabText}" VerticalAlignment="Center" />
                   </StackPanel>
                 </ToggleButton>
-                <ToggleButton Classes="viewtab" IsChecked="{Binding IsFiguresOpen, Mode=OneWay}" Command="{Binding OpenFiguresCommand}" IsVisible="{Binding MapsForPapers}"
+                <ToggleButton Classes="viewtab" IsChecked="{Binding IsFiguresOpen, Mode=OneWay}" Command="{Binding OpenFiguresCommand}"
                               ToolTip.Tip="Maps for papers: figures with species symbols, legend and scale bar, for Word or Google Docs (Ctrl+4)"
                               AutomationProperties.Name="Figures for papers" x:Name="FiguresTab">
                   <StackPanel Orientation="Horizontal" Spacing="8">
@@ -810,7 +813,7 @@
                       </Button.Flyout>
                     </Button>
                     <Button Classes="cmd" Content="Rename files..." Command="{Binding OpenRenameCommand}" ToolTip.Tip="New names from date, place and camera (F2)" />
-                    <Button Classes="cmd" Content="Make a map of these..." Command="{Binding MakeMapOfSelectionCommand}" IsVisible="{Binding MapsForPapers}"
+                    <Button Classes="cmd" Content="Make a map of these..." Command="{Binding MakeMapOfSelectionCommand}"
                             ToolTip.Tip="A figure for a paper or report, with a symbol per species (tag)" />
                   </WrapPanel>
                   <Grid ColumnDefinitions="*,Auto">
@@ -892,6 +895,7 @@
       <views:FigureWizardView x:Name="FigureWizard" DataContext="{Binding Figures.Wizard}" IsVisible="{Binding IsOpen}" />
       <views:TableImportView DataContext="{Binding Figures.Wizard.Import}" IsVisible="{Binding IsOpen}" />
       <views:TableImportView x:Name="TableImport" DataContext="{Binding Figures.Import}" IsVisible="{Binding IsOpen}" />
+      <views:LibraryPickerView x:Name="LibraryPicker" DataContext="{Binding Figures.Picker}" IsVisible="{Binding IsOpen}" />
       <views:OverlayViews />
 
       <!-- First-run tour -->

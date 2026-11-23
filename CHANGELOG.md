@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.1 (23 Nov 2026): maps for papers always on, photos from the library or this PC
+
+- The Figures tab (Ctrl+4) is always there; nothing to switch on. Photo checking is unchanged: Figures only opens when
+  you choose it. A setting "Off" kept from 0.9.0 now means Studio.
+- Layout is easy to change: Layout Studio / Wizard / Study at the top of Figures (also inside the wizard, where what
+  you chose comes along as a study), Ctrl+Shift+1 / 2 / 3, the command palette (Ctrl+K) and Settings.
+- One Add photos button in Studio and Study, with: Choose from the library (search, tag, Only with a location, tick,
+  species name), the photos selected in the library, Photo files from this PC, A folder of photos from this PC.
+  Files from the PC go into the library too (checked like any other) and onto the figure; a copy of a library photo
+  under another name is found by its content, so it is not added twice. Ctrl+O in Figures does the same.
+- Wizard step 1: "Photos you choose" with Choose from the library and Photo files from this PC.
+- Messages say how many photos had no location (place them by hand in the library first) or were on the figure already.
+
 ## 0.9.0 (23 Nov 2026): maps for papers
 
 The photo details now show a real map of where the photo was taken, below the picture, with zoom and a Larger map

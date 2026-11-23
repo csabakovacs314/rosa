@@ -297,11 +297,13 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         Preview = new PreviewEngine(BuildInput);
         Wizard = new FigureWizardViewModel(main, this);
         Import = new TableImportViewModel(this);
+        Picker = new LibraryPickerViewModel(main);
     }
 
     public PreviewEngine Preview { get; }
     public FigureWizardViewModel Wizard { get; }
     public TableImportViewModel Import { get; }
+    public LibraryPickerViewModel Picker { get; }
     internal MainViewModel Main => _main;
 
     // ----- Layout: studio, wizard or study -----
@@ -320,6 +322,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
 
             _main.Settings.FigureLayout = value;
             OnPropertyChanged(string.Empty);
+            _main.FigureLayoutWasChanged();
             if (value == "Wizard" && _main.IsFiguresOpen)
             {
                 Wizard.Start(null);
@@ -377,6 +380,19 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         {
             CurrentStudy = pick;
         }
+    }
+
+    /// <summary>Shows a study that was just made elsewhere (the wizard keeping its map).</summary>
+    internal void ShowStudy(long id)
+    {
+        _main.Settings.FigureStudyId = id;
+        Studies.Clear();
+        foreach (var s in _main.Repository.GetStudies())
+        {
+            Studies.Add(s);
+        }
+
+        CurrentStudy = Studies.FirstOrDefault(s => s.Id == id) ?? Studies.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -932,6 +948,130 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         var n = AddPhotos(photos, tag);
         _main.ShowMessage($"Added {n} photos tagged \"{tag}\".",
             photos.Count > n ? $"{photos.Count - n} left out: no location, or already in the study." : null, warning: n == 0);
+    }
+
+    // ----- Adding photos: from the library (picker) or from files on this PC -----
+
+    [RelayCommand]
+    private void ChooseFromLibrary()
+    {
+        if (_main.AllPhotos.Count == 0)
+        {
+            _main.ShowMessage("The library is empty.", "Add photo files from this PC instead: they go into the library and onto the figure.", warning: true);
+            return;
+        }
+
+        Picker.Open((photos, species) => Report(AddPhotos(photos, species), photos), asksSpecies: true, GroupNames);
+    }
+
+    [RelayCommand]
+    private async Task AddPhotoFilesAsync()
+    {
+        var files = await _main.Ui.PickPhotosAsync();
+        if (files.Count > 0)
+        {
+            await AddFilesAsync(files);
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddPhotoFolderAsync()
+    {
+        var folder = await _main.Ui.PickFolderAsync("Add the photos in a folder (subfolders too)");
+        if (folder != null)
+        {
+            await AddFilesAsync(new[] { folder });
+        }
+    }
+
+    /// <summary>Photo files from this PC: they go into the library (checked like any other) and onto the figure.</summary>
+    public async Task<int> AddFilesAsync(IReadOnlyList<string> paths, string? group = null)
+    {
+        var photos = await ImportFilesAsync(paths);
+        if (photos == null)
+        {
+            return 0;
+        }
+
+        var n = AddPhotos(photos, group);
+        Report(n, photos);
+        return n;
+    }
+
+    /// <summary>Imports files into the library and returns them as library photos (null: busy or nothing found).</summary>
+    public async Task<IReadOnlyList<PhotoItemViewModel>?> ImportFilesAsync(IReadOnlyList<string> paths)
+    {
+        if (_main.IsImporting)
+        {
+            _main.ShowMessage("Photos are being added already.", "Wait until that has finished, then try again.", warning: true);
+            return null;
+        }
+
+        var files = await Task.Run(() => PhotoLocator.Core.Util.SupportedFiles.Expand(paths).ToList());
+        if (files.Count == 0)
+        {
+            _main.ShowMessage("No photos found there.", "JPEG, HEIC, PNG, WebP, TIFF and camera raw files can be added.", warning: true);
+            return null;
+        }
+
+        await _main.ImportAsync(files);
+
+        // the same photo can already be in the library under another name: match by content too
+        var byPath = _main.AllPhotos.GroupBy(p => Path.GetFullPath(p.FilePath), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var bySha = _main.AllPhotos.Where(p => !string.IsNullOrEmpty(p.Record.Sha256)).GroupBy(p => p.Record.Sha256).ToDictionary(g => g.Key, g => g.First());
+        var found = new List<PhotoItemViewModel>();
+        foreach (var f in files)
+        {
+            if (byPath.TryGetValue(f, out var p))
+            {
+                found.Add(p);
+                continue;
+            }
+
+            try
+            {
+                var sha = await PhotoLocator.Core.Util.Hashing.Sha256Async(f);
+                if (bySha.TryGetValue(sha, out var q))
+                {
+                    found.Add(q);
+                }
+            }
+            catch (IOException)
+            {
+                // unreadable: the import summary already said so
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        return found.DistinctBy(p => p.Id).ToList();
+    }
+
+    private void Report(int added, IReadOnlyCollection<PhotoItemViewModel> photos)
+    {
+        var noPlace = photos.Count(p => !p.HasLocation);
+        var already = photos.Count - noPlace - added;
+        var parts = new List<string>();
+        if (noPlace > 0)
+        {
+            parts.Add(noPlace == 1
+                ? "1 photo has no location: place it on the map in the library (Place on the map by hand), then add it again."
+                : $"{noPlace} photos have no location: place them on the map in the library (Place on the map by hand), then add them again.");
+        }
+
+        if (already > 0)
+        {
+            parts.Add(already == 1 ? "1 was on the figure already." : $"{already} were on the figure already.");
+        }
+
+        if (added > 0 && parts.Count == 0)
+        {
+            parts.Add("The species comes from the name you chose, or else from the first tag of each photo.");
+        }
+
+        _main.ShowMessage(added == 1 ? $"Added 1 photo to \"{CurrentStudy?.Name}\"." : $"Added {added} photos to \"{CurrentStudy?.Name}\".",
+            string.Join(" ", parts), warning: added == 0);
     }
 
     [RelayCommand]

@@ -52,7 +52,7 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | Text in pictures (Windows OCR) found by search | Done (0.8.0, Windows 10/11) |
 | AI pack: search by content (CLIP), place guess for photos without GPS (GeoCLIP) | Done (0.8.0, optional download) |
 | Map of where the photo was taken in the photo details | Done (0.9.0) |
-| Maps for papers (switch on in Settings): studio, wizard or study layout | Done (0.9.0) |
+| Maps for papers (Figures tab, Ctrl+4): studio, wizard or study layout, photos from the library or this PC | Done (0.9.1) |
 | Figure export: PNG with its size in cm (300 dpi), PDF, SVG, copy to the clipboard for Word and Google Docs | Done (0.9.0) |
 | Species symbols (shape and colour), legend with counts, scale bar, north arrow, locator map, numbers and a matching table | Done (0.9.0) |
 | One map per year or per species, presence in 1, 2 or 10 km grid squares, rounded positions for sensitive sites | Done (0.9.0) |

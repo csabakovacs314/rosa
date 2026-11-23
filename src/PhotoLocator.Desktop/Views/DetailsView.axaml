@@ -74,7 +74,7 @@
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                       <MenuItem Header="PDF report" Command="{Binding PdfReportCommand}" InputGesture="Ctrl+P" />
                       <MenuItem Header="Large viewer" Command="{Binding OpenViewerCommand}" InputGesture="F11" />
-                      <MenuItem Header="Make a map for a paper..." Command="{Binding MakeMapOfSelectionCommand}" IsVisible="{Binding MapsForPapers}" />
+                      <MenuItem Header="Make a map for a paper..." Command="{Binding MakeMapOfSelectionCommand}" />
                       <MenuItem Header="Evidence package (zip)..." Command="{Binding EvidencePackageCommand}" />
                       <MenuItem Header="Save a copy without location..." Command="{Binding PrivacyCopyCommand}" />
                       <MenuItem Header="Save a copy with the location written in..." Command="{Binding LocationCopyCommand}" />

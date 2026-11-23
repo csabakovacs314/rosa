@@ -56,7 +56,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
     /// <summary>Fixed names: a list that changes makes its drop-down lose the choice. The counts are in CountText.</summary>
     public IReadOnlyList<string> SourceNames { get; } = new[]
     {
-        "The photos selected in the library",
+        "Photos you choose (from the library or this PC)",
         "Photos with a tag",
         "Photos in an album",
         "All photos with a location",
@@ -80,6 +80,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
 
             _sourceIndex = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(NeedsChoice));
             OnPropertyChanged(nameof(NeedsTag));
             OnPropertyChanged(nameof(NeedsAlbum));
             OnPropertyChanged(nameof(NeedsStudy));
@@ -87,6 +88,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
         }
     }
 
+    public bool NeedsChoice => SourceIndex == 0;
     public bool NeedsTag => SourceIndex == 1;
     public bool NeedsAlbum => SourceIndex == 2;
     public bool NeedsStudy => SourceIndex == 4;
@@ -126,6 +128,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
     {
         _startPhotos = photos?.ToList() ?? _main.SelectedItems.ToList();
         _tableRecords.Clear();
+        OnPropertyChanged(nameof(ChosenText));
         Spec = new FigureSpecViewModel(new FigureSpec(), SpecChanged);
         Step = 1;
         OnPropertyChanged(nameof(Tags));
@@ -377,7 +380,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
     }
 
     /// <summary>Keeps the records and the figure as a new study, so the studio or study view can change it later.</summary>
-    private void KeepAsStudy()
+    private Study KeepAsStudy()
     {
         var repo = _main.Repository;
         var study = repo.CreateStudy($"Map {DateTime.Now:yyyy-MM-dd HH.mm}");
@@ -393,6 +396,77 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
         }).ToList());
         repo.SaveFigure(new Figure { StudyId = study.Id, Name = "Figure 1", Spec = Spec.Spec.Clone() });
         _main.ShowMessage($"Kept as the study \"{study.Name}\".", "Change it later in Figures with the Studio or Study layout.", warning: false);
+        return study;
+    }
+
+    // ----- Step 1: photos chosen from the library or added from this PC -----
+
+    public string ChosenText => _startPhotos.Count switch
+    {
+        0 => "No photos chosen yet.",
+        1 => "1 photo chosen.",
+        var n => $"{n} photos chosen.",
+    };
+
+    private void UseChosen(IEnumerable<PhotoItemViewModel> photos)
+    {
+        _startPhotos = photos.DistinctBy(p => p.Id).ToList();
+        OnPropertyChanged(nameof(ChosenText));
+        if (SourceIndex == 0)
+        {
+            Recount();
+        }
+        else
+        {
+            SourceIndex = 0;
+        }
+    }
+
+    [RelayCommand]
+    private void ChoosePhotos()
+    {
+        _figures.Picker.Open((photos, _) => UseChosen(photos), asksSpecies: false, Array.Empty<string>());
+    }
+
+    [RelayCommand]
+    private async Task AddPhotoFilesAsync()
+    {
+        var files = await _main.Ui.PickPhotosAsync();
+        if (files.Count > 0)
+        {
+            await AddFilesAsync(files);
+        }
+    }
+
+    /// <summary>Photo files from this PC: into the library, and chosen for this map (with the ones chosen before).</summary>
+    public async Task AddFilesAsync(IReadOnlyList<string> files)
+    {
+        var photos = await _figures.ImportFilesAsync(files);
+        if (photos != null)
+        {
+            UseChosen(_startPhotos.Concat(photos));
+        }
+    }
+
+    // ----- Switching layout from inside the wizard: what was chosen comes along -----
+
+    [RelayCommand]
+    private void SwitchLayout(string layout)
+    {
+        if (layout == "Wizard")
+        {
+            return;
+        }
+
+        Collect();
+        IsOpen = false;
+        if (_records.Count > 0)
+        {
+            var study = KeepAsStudy();
+            _figures.ShowStudy(study.Id);
+        }
+
+        _figures.Layout = layout;
     }
 
     // ----- Moving between steps -----

@@ -722,6 +722,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private async Task AddPhotosAsync()
     {
+        // in Figures (studio or study), new photo files go into the library and onto the figure
+        if (IsFiguresOpen && !Figures.IsWizardLayout)
+        {
+            await Figures.AddPhotoFilesCommand.ExecuteAsync(null);
+            return;
+        }
+
         var files = await _ui.PickPhotosAsync();
         if (files.Count > 0)
         {
@@ -1057,6 +1064,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (IsPaletteOpen)
         {
             IsPaletteOpen = false;
+        }
+        else if (Figures.Picker.IsOpen)
+        {
+            Figures.Picker.IsOpen = false;
         }
         else if (Figures.Import.IsOpen)
         {

@@ -37,7 +37,7 @@ public class FiguresUiTests
         vm.Load();
         w.Show();
         w.ApplyLayout(width);
-        vm.FigureLayoutIndex = Array.IndexOf(new[] { "Off", "Studio", "Wizard", "Study" }, layout);
+        vm.FigureLayoutIndex = Array.IndexOf(new[] { "Studio", "Wizard", "Study" }, layout);
         return (w, vm, repo);
     }
 
@@ -59,14 +59,25 @@ public class FiguresUiTests
     }
 
     [AvaloniaFact]
-    public async Task Off_by_default_keeps_the_simple_interface()
+    public async Task Figures_are_always_there_and_the_layout_is_easy_to_switch()
     {
-        var (w, vm, _) = await Library("Off");
-        Assert.False(vm.MapsForPapers);
-        Assert.False(Avalonia.Controls.NameScopeExtensions.Find<Avalonia.Controls.Primitives.ToggleButton>(w, "FiguresTab")!.IsVisible);
-        vm.OpenFiguresCommand.Execute(null);
-        Assert.False(vm.IsFiguresOpen);
-        Assert.Contains("switched off", vm.Message);
+        var (w, vm, _) = await Library("Studio");
+        vm.Settings.FigureLayout = "Off"; // a setting kept from 0.9.0
+        vm.Figures.LayoutChanged();
+        Assert.Equal("Studio", vm.Figures.Layout);
+        Assert.True(Avalonia.Controls.NameScopeExtensions.Find<Avalonia.Controls.Primitives.ToggleButton>(w, "FiguresTab")!.IsVisible);
+        Assert.Equal(3, vm.FigureLayoutNames.Count);
+
+        // the palette and Ctrl+Shift+1/2/3 open Figures in a layout
+        vm.OpenFiguresInCommand.Execute("Study");
+        Assert.True(vm.IsFiguresOpen);
+        Assert.True(vm.Figures.IsStudy);
+        Assert.Equal(2, vm.FigureLayoutIndex);
+        vm.Figures.SetLayoutCommand.Execute("Studio");
+        Assert.Equal(0, vm.FigureLayoutIndex);
+        Ui.Pump(5);
+        Ui.Shot(w, "79-figures-layout-switch.png");
+        vm.CloseFiguresCommand.Execute(null);
 
         // the map in the details is there for everyone
         vm.SetSelection(new[] { Photo(vm, "phone_dublin.jpg") }, Photo(vm, "phone_dublin.jpg"));
@@ -76,6 +87,89 @@ public class FiguresUiTests
         Assert.Equal("6 km across", vm.DetailsMapText);
         Ui.WaitFor(() => false, 1500);
         Ui.Shot(w, "80-details-map.png");
+    }
+
+    [AvaloniaFact]
+    public async Task Add_photos_from_the_library_or_from_files_on_this_pc()
+    {
+        var (w, vm, _) = await Library("Studio");
+        Tag(vm, "Reynoutria japonica", "phone_dublin.jpg", "phone_dublin_burst.jpg");
+        vm.SetSelection(new[] { Photo(vm, "camera_no_gps.jpg") }, Photo(vm, "camera_no_gps.jpg"));
+        vm.OpenFiguresCommand.Execute(null);
+        var f = vm.Figures;
+        var picker = f.Picker;
+
+        // from the library: a tag filters, its name becomes the species
+        f.ChooseFromLibraryCommand.Execute(null);
+        Assert.True(picker.IsOpen);
+        Assert.DoesNotContain(picker.Shown, i => !i.Photo.HasLocation);
+        Assert.True(picker.Shown.Count >= 10);
+        picker.TagFilter = "Reynoutria japonica";
+        Assert.Equal(2, picker.Shown.Count);
+        Assert.Equal("Reynoutria japonica", picker.Species);
+        picker.ChooseAllShownCommand.Execute(null);
+        Assert.Contains("1 without a location", picker.CountText); // camera_no_gps.jpg was selected in the library
+        picker.OnlyWithLocation = false;
+        picker.TagFilter = LibraryPickerViewModel.AnyTag;
+        picker.SearchText = "camera_no_gps";
+        Assert.Single(picker.Shown);
+        picker.Shown[0].IsChosen = false;
+        Assert.Equal("Add 2 photos", picker.AddText);
+        picker.SearchText = "";
+        Ui.Pump(10);
+        Ui.Shot(w, "88-choose-from-library.png");
+        picker.AddCommand.Execute(null);
+        Assert.False(picker.IsOpen);
+        Assert.Equal(2, f.Records.Count);
+        Assert.Equal("Reynoutria japonica", Assert.Single(f.Groups).Name);
+
+        // Space ticks the photo with the focus; Esc closes without adding
+        f.ChooseFromLibraryCommand.Execute(null);
+        picker.ClearChoiceCommand.Execute(null);
+        picker.Focused = picker.Shown[0];
+        picker.ToggleFocused();
+        Assert.Equal(1, picker.ChosenCount);
+        vm.EscapeCommand.Execute(null);
+        Assert.False(picker.IsOpen);
+        Assert.Equal(2, f.Records.Count);
+
+        // from files on this PC: a new file goes into the library and onto the figure
+        var dir = Ui.Temp("-pc");
+        Directory.CreateDirectory(dir);
+        var fresh = Path.Combine(dir, "knotweed_new.jpg");
+        File.WriteAllBytes(fresh, File.ReadAllBytes(Path.Combine(Ui.Samples, "phone_dublin.jpg")).Concat(new byte[] { 0 }).ToArray());
+        var before = vm.AllPhotos.Count;
+        Assert.Equal(1, await f.AddFilesAsync(new[] { fresh }, "Fallopia japonica"));
+        Assert.Equal(before + 1, vm.AllPhotos.Count);
+        Assert.Equal(3, f.Records.Count);
+        Assert.Contains(f.Groups, g => g.Name == "Fallopia japonica");
+
+        // a copy of a library photo under another name is found by its content
+        File.Copy(Path.Combine(Ui.Samples, "tz_no_offset_galway.jpg"), Path.Combine(dir, "galway copy.jpg"));
+        Assert.Equal(1, await f.AddFilesAsync(new[] { dir }));
+        Assert.Equal(before + 1, vm.AllPhotos.Count); // no second copy in the library
+        Assert.Equal(4, f.Records.Count);
+        Assert.Equal(0, await f.AddFilesAsync(new[] { dir }));
+        Assert.Contains("on the figure already", vm.MessageDetail);
+
+        // the wizard can switch layout and keeps what was chosen as a study
+        f.SetLayoutCommand.Execute("Wizard");
+        var wiz = f.Wizard;
+        Assert.True(wiz.IsOpen);
+        wiz.ChoosePhotosCommand.Execute(null);
+        Assert.False(picker.AsksSpecies);
+        picker.TagFilter = "Reynoutria japonica";
+        picker.ClearChoiceCommand.Execute(null);
+        picker.ChooseAllShownCommand.Execute(null);
+        picker.AddCommand.Execute(null);
+        Assert.Equal(0, wiz.SourceIndex);
+        Assert.Equal("2 photos chosen.", wiz.ChosenText);
+        Assert.Contains("2 records", wiz.CountText);
+        wiz.SwitchLayoutCommand.Execute("Studio");
+        Assert.False(wiz.IsOpen);
+        Assert.True(f.IsStudio);
+        Assert.StartsWith("Map ", f.CurrentStudy!.Name, StringComparison.Ordinal);
+        Assert.Equal(2, f.Records.Count);
     }
 
     [AvaloniaFact]
@@ -233,7 +327,8 @@ public class FiguresUiTests
         f.SetLayoutCommand.Execute("Studio");
         Assert.True(f.IsStudio);
         Assert.Equal("Studio", vm.Settings.FigureLayout);
-        Assert.Equal(2, vm.FigureLayoutIndex == 1 ? f.Figures.Count : -1);
+        Assert.Equal(0, vm.FigureLayoutIndex);
+        Assert.Equal(2, f.Figures.Count);
     }
 
     [AvaloniaFact]

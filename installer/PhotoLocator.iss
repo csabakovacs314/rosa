@@ -4,7 +4,7 @@
 ; No admin rights needed. Uninstall keeps the photo library (%LOCALAPPDATA%\PhotoLocator).
 
 #ifndef AppVersion
-  #define AppVersion "0.9.0"
+  #define AppVersion "0.9.1"
 #endif
 #ifndef ExeDir
   #define ExeDir "..\publish\portable"

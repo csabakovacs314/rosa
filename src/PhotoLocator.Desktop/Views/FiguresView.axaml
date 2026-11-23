@@ -67,17 +67,20 @@
             <Run Text="{Binding CurrentStudy.Name}" /><Run Text=" · " /><Run Text="{Binding RecordCountText}" />
           </TextBlock>
         </StackPanel>
-        <Border Grid.Column="2" Background="{DynamicResource ControlSurfaceBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="7" Padding="2"
-                ToolTip.Tip="How this screen is laid out. The same figures in each.">
-          <StackPanel Orientation="Horizontal" Spacing="2">
-            <ToggleButton Classes="viewtab" Content="Studio" IsChecked="{Binding IsStudio, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Studio"
-                          ToolTip.Tip="One figure, every option beside it" />
-            <ToggleButton Classes="viewtab" Content="Wizard" IsChecked="{Binding IsWizardLayout, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Wizard"
-                          ToolTip.Tip="Three steps: what to show, how it looks, save" />
-            <ToggleButton Classes="viewtab" Content="Study" IsChecked="{Binding IsStudy, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Study"
-                          ToolTip.Tip="A project: several figures, the records table, share with colleagues" />
-          </StackPanel>
-        </Border>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="Layout" VerticalAlignment="Center" Classes="secondary" />
+          <Border Background="{DynamicResource ControlSurfaceBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="7" Padding="2"
+                  ToolTip.Tip="How this screen is laid out. The same figures in each.">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <ToggleButton x:Name="LayoutStudio" Classes="viewtab" Content="Studio" IsChecked="{Binding IsStudio, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Studio"
+                            ToolTip.Tip="Studio: one figure, every option beside it (Ctrl+Shift+1)" AutomationProperties.Name="Layout Studio" />
+              <ToggleButton x:Name="LayoutWizard" Classes="viewtab" Content="Wizard" IsChecked="{Binding IsWizardLayout, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Wizard"
+                            ToolTip.Tip="Wizard: three steps, what to show, how it looks, save (Ctrl+Shift+2)" AutomationProperties.Name="Layout Wizard" />
+              <ToggleButton x:Name="LayoutStudy" Classes="viewtab" Content="Study" IsChecked="{Binding IsStudy, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Study"
+                            ToolTip.Tip="Study: several figures, the records table, share with colleagues (Ctrl+Shift+3)" AutomationProperties.Name="Layout Study" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsWizardLayout}">
           <Button Classes="cmd" Command="{Binding CopyPictureCommand}" IsVisible="{Binding CanCopyPicture}" ToolTip.Tip="Copy the figure, then paste it into Word or Google Docs (Ctrl+V)">
             <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconCopy}" /><TextBlock Text="Copy picture" VerticalAlignment="Center" /></StackPanel>
@@ -131,7 +134,7 @@
             <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="Species on this figure" />
               <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !HasRecords}"
-                         Text="No records yet. Tag your photos with the species (for example Reynoutria japonica), then add them here. Colleagues' tables work too." />
+                         Text="No records yet. Add photos from the library or from this PC, import a colleague's table, or click points on the map. A photo's first tag (for example Reynoutria japonica) becomes its species." />
               <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource GroupRow}" />
               <TextBlock Text="{Binding PointsText}" Classes="secondary" FontSize="12" />
             </StackPanel>
@@ -139,24 +142,23 @@
           <Border Classes="card">
             <StackPanel Spacing="8">
               <TextBlock Classes="label" Text="Add records" />
-              <Button Classes="cmd" Content="Add the selected photos" Command="{Binding AddSelectedPhotosCommand}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Photos selected in the library. The first tag of each photo becomes its species." />
-              <Button Classes="cmd" Content="Add photos with a tag" HorizontalAlignment="Stretch">
+              <Button x:Name="StudioAddPhotos" Classes="cmd accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      ToolTip.Tip="From the library (search, tag, tick) or photo files from this PC. Files from the PC are added to the library too." AutomationProperties.Name="Add photos">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAdd}" /><TextBlock Text="Add photos" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
                 <Button.Flyout>
-                  <Flyout Placement="RightEdgeAlignedTop">
-                    <StackPanel Spacing="4" Width="260">
-                      <TextBlock Text="All photos with this tag (and a location)" FontWeight="SemiBold" TextWrapping="Wrap" />
-                      <TextBlock Text="No tags yet: add tags in the photo details." Classes="secondary" FontSize="12" IsVisible="{Binding !HasPhotoTags}" />
-                      <ItemsControl ItemsSource="{Binding PhotoTags}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="x:String">
-                            <Button Classes="cmd" Content="{Binding}" HorizontalAlignment="Stretch" Background="Transparent" Margin="0,0,0,2"
-                                    Command="{Binding $parent[ItemsControl].((vm:FiguresViewModel)DataContext).AddPhotosWithTagCommand}" CommandParameter="{Binding}" />
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </StackPanel>
-                  </Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                  <MenuItem Header="Choose from the library..." Command="{Binding ChooseFromLibraryCommand}">
+                    <MenuItem.Icon><PathIcon Data="{StaticResource IconImage}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="The photos selected in the library" Command="{Binding AddSelectedPhotosCommand}" />
+                  <Separator />
+                  <MenuItem Header="Photo files from this PC..." Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
+                    <MenuItem.Icon><PathIcon Data="{StaticResource IconOpen}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="A folder of photos from this PC..." Command="{Binding AddPhotoFolderCommand}">
+                    <MenuItem.Icon><PathIcon Data="{StaticResource IconFolder}" /></MenuItem.Icon>
+                  </MenuItem>
+                  </MenuFlyout>
                 </Button.Flyout>
               </Button>
               <Button Classes="cmd" Content="Import a table (CSV, Excel)..." Command="{Binding ImportTableCommand}" HorizontalAlignment="Stretch"
@@ -257,19 +259,22 @@
           <Grid RowDefinitions="Auto,*">
             <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,0,0,6">
               <TextBlock Classes="label" Text="Records" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <Button Classes="cmd" Content="Add selected photos" Command="{Binding AddSelectedPhotosCommand}" />
-              <Button Classes="cmd" Content="Add photos with a tag">
+              <Button Classes="cmd accent" ToolTip.Tip="From the library (search, tag, tick) or photo files from this PC" AutomationProperties.Name="Add photos">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAdd}" /><TextBlock Text="Add photos" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
                 <Button.Flyout>
-                  <Flyout Placement="TopEdgeAlignedLeft">
-                    <ItemsControl ItemsSource="{Binding PhotoTags}" Width="240">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="x:String">
-                          <Button Classes="cmd" Content="{Binding}" HorizontalAlignment="Stretch" Background="Transparent" Margin="0,0,0,2"
-                                  Command="{Binding $parent[ItemsControl].((vm:FiguresViewModel)DataContext).AddPhotosWithTagCommand}" CommandParameter="{Binding}" />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </Flyout>
+                  <MenuFlyout Placement="TopEdgeAlignedLeft">
+                    <MenuItem Header="Choose from the library..." Command="{Binding ChooseFromLibraryCommand}">
+                      <MenuItem.Icon><PathIcon Data="{StaticResource IconImage}" /></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="The photos selected in the library" Command="{Binding AddSelectedPhotosCommand}" />
+                    <Separator />
+                    <MenuItem Header="Photo files from this PC..." Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
+                    <MenuItem.Icon><PathIcon Data="{StaticResource IconOpen}" /></MenuItem.Icon>
+                  </MenuItem>
+                    <MenuItem Header="A folder of photos from this PC..." Command="{Binding AddPhotoFolderCommand}">
+                    <MenuItem.Icon><PathIcon Data="{StaticResource IconFolder}" /></MenuItem.Icon>
+                  </MenuItem>
+                  </MenuFlyout>
                 </Button.Flyout>
               </Button>
               <Button Classes="cmd" Content="Import a table..." Command="{Binding ImportTableCommand}" />

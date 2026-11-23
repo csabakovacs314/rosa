@@ -48,7 +48,7 @@ public sealed class AppSettings
     public List<string> RecentLibraries { get; set; } = new();
 
     /// <summary>Maps for papers: "Off" (the simple photo checker), "Studio", "Wizard" or "Study".</summary>
-    public string FigureLayout { get; set; } = "Off";
+    public string FigureLayout { get; set; } = "Studio";
 
     public long? FigureStudyId { get; set; }
 

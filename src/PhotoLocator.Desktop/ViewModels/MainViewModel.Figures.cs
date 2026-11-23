@@ -7,46 +7,48 @@ using PhotoLocator.Desktop.Figures;
 namespace PhotoLocator.Desktop.ViewModels;
 
 /// <summary>
-/// Maps for papers (off by default, so the app stays a simple photo checker) and the map in the photo details.
+/// Maps for papers (the Figures tab, layout Studio, Wizard or Study) and the map in the photo details.
 /// </summary>
 public sealed partial class MainViewModel
 {
     public FiguresViewModel Figures { get; }
 
-    // ----- Turning maps for papers on, and choosing the layout -----
+    // ----- Choosing the layout of maps for papers (always available: the Figures tab) -----
 
     public IReadOnlyList<string> FigureLayoutNames { get; } = new[]
     {
-        "Off: photo checking only (simple)",
         "Studio: one figure, every option beside it",
         "Wizard: three steps, for a map now and then",
         "Study: a project with several figures and a records table, to share with colleagues",
     };
 
-    private static readonly string[] FigureLayouts = { "Off", "Studio", "Wizard", "Study" };
+    private static readonly string[] FigureLayouts = { "Studio", "Wizard", "Study" };
 
     public int FigureLayoutIndex
     {
-        get => Math.Max(0, Array.IndexOf(FigureLayouts, Settings.FigureLayout));
+        get => Math.Max(0, Array.IndexOf(FigureLayouts, Figures.Layout));
         set
         {
-            if (value < 0 || value >= FigureLayouts.Length || FigureLayouts[value] == Settings.FigureLayout)
+            if (value >= 0 && value < FigureLayouts.Length)
             {
-                return;
-            }
-
-            Settings.FigureLayout = FigureLayouts[value];
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(MapsForPapers));
-            Figures.LayoutChanged();
-            if (!MapsForPapers && IsFiguresOpen)
-            {
-                CloseFigures();
+                Figures.Layout = FigureLayouts[value];
             }
         }
     }
 
-    public bool MapsForPapers => Settings.FigureLayout != "Off";
+    /// <summary>Called when the layout changes anywhere (Settings, the Figures bar, the wizard, the palette).</summary>
+    internal void FigureLayoutWasChanged() => OnPropertyChanged(nameof(FigureLayoutIndex));
+
+    /// <summary>Opens Figures in a layout: from the command palette.</summary>
+    [RelayCommand]
+    private void OpenFiguresIn(string layout)
+    {
+        Figures.Layout = layout;
+        if (!IsFiguresOpen)
+        {
+            OpenFigures();
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(ShowEmptyState))]
@@ -55,12 +57,6 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenFigures()
     {
-        if (!MapsForPapers)
-        {
-            ShowMessage("Maps for papers are switched off.", "Turn them on in Settings > Maps for papers.", warning: false, "Settings", OpenSettingsCommand);
-            return;
-        }
-
         IsInspectorOpen = false;
         Figures.Open();
         IsFiguresOpen = true;
@@ -83,12 +79,6 @@ public sealed partial class MainViewModel
     private void MakeMapOfSelection()
     {
         var photos = SelectedItems.Count > 0 ? SelectedItems.ToList() : SelectedPhoto is { } p ? new List<PhotoItemViewModel> { p } : new();
-        if (!MapsForPapers)
-        {
-            OpenFigures();
-            return;
-        }
-
         if (Figures.IsWizardLayout)
         {
             Figures.Open();
