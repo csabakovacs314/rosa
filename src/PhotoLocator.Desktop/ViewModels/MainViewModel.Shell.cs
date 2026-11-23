@@ -50,6 +50,11 @@ public sealed partial class MainViewModel
             WatchedFolders.Add(f);
         }
 
+#pragma warning disable MVVMTK0034 // restore the saved state without running the change handlers
+        _stackSimilar = Settings.StackSimilar;
+#pragma warning restore MVVMTK0034
+        BuildFavourites();
+
         TourSteps = new[]
         {
             new TourStep("Add photos",
@@ -99,7 +104,9 @@ public sealed partial class MainViewModel
         $"Photo Location Identifier {AppPaths.Version}. Idea by Csaba Kovacs. Checks version {Core.Checks.AuthenticityEngine.Version}. " +
         "Place names: GeoNames (CC BY 4.0). Maps: OpenStreetMap contributors (ODbL), OpenTopoMap (CC BY-SA), " +
         "Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0, contains modified Copernicus data). Icons: Material Design Icons (Apache 2.0). " +
-        "PDF: QuestPDF (Community licence). Images: ImageMagick. Metadata: MetadataExtractor.";
+        "PDF: QuestPDF (Community licence). Images: ImageMagick. Metadata: MetadataExtractor. " +
+        "Content Credentials: c2pa-rs and c2pa.net (MIT / Apache 2.0) with the C2PA trust list. AI pack: OpenAI CLIP and GeoCLIP (MIT) on ONNX Runtime (MIT). " +
+        "Ideas from Sherloq (forensic views), Immich (search by content, albums, stacks) and geotagging tools (film strip, clock offset).";
 
     [RelayCommand]
     private void OpenSettings() => IsSettingsOpen = true;
@@ -249,7 +256,7 @@ public sealed partial class MainViewModel
     public async Task UpgradeLibraryAsync()
     {
         var records = _all.Select(p => p.Record).ToList();
-        if (IsUpgrading || records.All(r => (!r.HasLocation || r.Place != null) && (r.PerceptualHash != null || r.ReadError != null)))
+        if (IsUpgrading)
         {
             return;
         }
@@ -279,6 +286,8 @@ public sealed partial class MainViewModel
                 StatusText = keepStatus;
                 UpdateCounts();
             }
+
+            StartAnalysis(); // text and picture analysis after the upgrade, in the background
         }
     }
 }

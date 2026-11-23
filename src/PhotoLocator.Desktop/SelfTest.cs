@@ -36,7 +36,8 @@ public static class SelfTest
         {
             Directory.CreateDirectory(work);
             var repo = new PhotoRepository(Path.Combine(work, "library.db"));
-            var s = new ImportService(repo, new MagickPixelAnalyzer(), hasher: new MagickImageHasher()).ImportAsync(new[] { samples }).GetAwaiter().GetResult();
+            var s = new ImportService(repo, new MagickPixelAnalyzer(), hasher: new MagickImageHasher()) { Provenance = new C2paVerifier() }
+                .ImportAsync(new[] { samples }).GetAwaiter().GetResult();
             Check(s.Found > 0, $"import found {s.Found} photos");
             Check(s.Added == s.Found && s.Failed == 0, $"import added {s.Added}, failed {s.Failed}");
 
@@ -70,6 +71,57 @@ public static class SelfTest
                 var pdf = Path.Combine(work, "report.pdf");
                 PdfReport.Write(new[] { new ViewModels.PhotoItemViewModel(dublin) }, photos, pdf);
                 Check(File.Exists(pdf) && new FileInfo(pdf).Length > 10_000, "PDF report written (QuestPDF native library loaded)");
+            }
+
+            // 0.8.0: copy-move, Content Credentials library, GPS into copies, map export, backup, OCR, AI pack
+            if (photos.FirstOrDefault(p => p.FileName == "cloned_area.jpg") is { } cloned)
+            {
+                Check(cloned.Checks.Any(c => c.CheckId == "A13" && c.Result == Core.Models.CheckResult.Warn), "copied area found in cloned_area.jpg (A13)");
+            }
+
+            try
+            {
+                var cc = photos.FirstOrDefault(p => p.FileName == "content_credentials.jpg");
+                _ = cc != null ? new C2paVerifier().Verify(cc.FilePath) : null;
+                Check(true, "Content Credentials library (c2pa) loaded");
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or TypeInitializationException or EntryPointNotFoundException or BadImageFormatException)
+            {
+                Check(false, "Content Credentials library (c2pa) did not load: " + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Check(true, $"Content Credentials library (c2pa) loaded; the sample gives: {ex.Message}");
+            }
+
+            if (photos.FirstOrDefault(p => p.FileName == "camera_no_gps.jpg") is { } nogps)
+            {
+                nogps.Latitude = 51.8985; // in memory only: the throwaway library is not saved again
+                nogps.Longitude = -8.4756;
+                var made = GpsWriter.MakeCopy(nogps, Path.Combine(work, "withgps"));
+                var back = made.Copy != null ? new Core.Metadata.PhotoMetadataReader().Read(made.Copy) : null;
+                Check(back is { HasLocation: true } && Math.Abs(back.Latitude!.Value - 51.8985) < 0.001, "copy with location: GPS written and read back");
+            }
+
+            var kmz = Path.Combine(work, "map.kmz");
+            Core.Export.MapExporter.Kmz(photos.Where(p => p.HasLocation).ToList(), kmz, _ => null);
+            Check(File.Exists(kmz) && new FileInfo(kmz).Length > 500, "map exported as KMZ");
+
+            var backup = Path.Combine(work, "backup.zip");
+            LibraryBackup.Backup(repo, backup);
+            LibraryBackup.Restore(backup, Path.Combine(work, "restored.db"));
+            Check(new PhotoRepository(Path.Combine(work, "restored.db")).GetAll().Count == photos.Count, "library backed up and restored");
+
+            Line(OcrService.IsAvailable ? $"info  text recognition available ({OcrService.LanguageText})" : "info  text recognition not available on this system");
+            var ai = new AiPack(AiPack.DefaultFolder);
+            if (ai.IsInstalled && photos.FirstOrDefault(p => p.FileName == "phone_dublin.jpg") is { } pic)
+            {
+                var r = ai.AnalysePicture(pic.FilePath);
+                Check(r.ClipEmbedding.Length == 768, $"AI pack works (ONNX Runtime loaded), best guess {r.Hints.FirstOrDefault()?.Place ?? "none"}");
+            }
+            else
+            {
+                Line("info  AI pack not installed (optional)");
             }
 
             var rendered = 0;

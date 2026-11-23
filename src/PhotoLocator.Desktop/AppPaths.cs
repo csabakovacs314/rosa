@@ -22,10 +22,17 @@ public static class AppPaths
         }
     }
 
+    /// <summary>The library chosen in Settings (Open another library), or null for the default one.</summary>
+    public static string? ChosenLibrary { get; set; }
+
+    public static string DefaultDatabasePath => Path.Combine(DataFolder, "library.db");
+
     public static string DatabasePath =>
         Environment.GetEnvironmentVariable("PHOTOLOCATOR_DB") is { Length: > 0 } custom
             ? custom
-            : Path.Combine(DataFolder, "library.db");
+            : ChosenLibrary is { Length: > 0 } chosen && Directory.Exists(Path.GetDirectoryName(chosen))
+                ? chosen
+                : DefaultDatabasePath;
 
     public static string TileCacheFolder
     {

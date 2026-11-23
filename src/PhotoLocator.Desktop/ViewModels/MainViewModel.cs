@@ -25,6 +25,11 @@ public enum LibraryFilter
     MessengerCopies,
     Downloads,
     Folder,
+    Favourites,
+    OnThisDay,
+    Confirmed,
+    Album,
+    Country,
 }
 
 public sealed partial class NavItem : ObservableObject
@@ -47,6 +52,9 @@ public sealed partial class NavItem : ObservableObject
 
     /// <summary>For folder entries: the full path.</summary>
     public string? FolderPath { get; }
+
+    /// <summary>For album entries: the album id. For country entries: the country code (in FolderPath).</summary>
+    public long AlbumId { get; init; }
 
     /// <summary>Tooltip: what the entry shows.</summary>
     public string Hint { get; }
@@ -100,7 +108,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(PhotoRepository repository, IUiServices ui, AppSettings? settings = null)
     {
         _repository = repository;
-        _import = new ImportService(repository, new MagickPixelAnalyzer(), hasher: new MagickImageHasher());
+        _import = new ImportService(repository, new MagickPixelAnalyzer(), hasher: new MagickImageHasher()) { Provenance = new C2paVerifier() };
         _ui = ui;
         Settings = settings ?? new AppSettings();
         NavItems = new ObservableCollection<NavItem>
@@ -110,6 +118,9 @@ public sealed partial class MainViewModel : ObservableObject
             new(LibraryFilter.NoLocation, "No location"),
             new(LibraryFilter.NeedsAttention, "Needs attention", hint: "Edit signs or warnings you have not marked as reviewed"),
             new(LibraryFilter.HasSimilar, "Has similar copies", hint: "Photos with another file in the library that shows the same picture (edited or re-saved copies)"),
+            new(LibraryFilter.Favourites, "Favourites", hint: "Photos you marked with the heart"),
+            new(LibraryFilter.OnThisDay, "On this day", hint: "Photos taken on today's date in earlier years"),
+            new(LibraryFilter.Confirmed, "Confirmed by you", hint: "Photos you marked as original or as edited"),
             new(LibraryFilter.CameraPhotos, "Camera or phone", "Source", hint: "Photos with camera data"),
             new(LibraryFilter.MessengerCopies, "Messenger and social", hint: "Copies saved from WhatsApp, Telegram, Messenger, Facebook, Signal and similar apps"),
             new(LibraryFilter.Downloads, "Downloaded", hint: "Pictures saved from the web"),
@@ -117,8 +128,8 @@ public sealed partial class MainViewModel : ObservableObject
             new(LibraryFilter.NoCameraData, "Other, no camera data", hint: "No camera data and no clue where the file came from"),
         };
         _selectedNav = NavItems[0];
-        LibraryNav = new ObservableCollection<NavItem>(NavItems.Take(5));
-        SourceNav = new ObservableCollection<NavItem>(NavItems.Skip(5));
+        LibraryNav = new ObservableCollection<NavItem>(NavItems.Take(8));
+        SourceNav = new ObservableCollection<NavItem>(NavItems.Skip(8));
         _selectedLibraryNav = NavItems[0];
         _hideScreenshots = Settings.HideScreenshots;
         _mapLayer = Settings.MapLayer is "Terrain" or "Satellite" ? Settings.MapLayer : "Street";
@@ -144,35 +155,37 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private NavItem? _selectedFolderNav;
 
-    partial void OnSelectedLibraryNavChanged(NavItem? value)
+    [ObservableProperty]
+    private NavItem? _selectedAlbumNav;
+
+    [ObservableProperty]
+    private NavItem? _selectedCountryNav;
+
+    private bool _clearingSections;
+
+    /// <summary>One entry across all sections is selected: choosing one clears the others.</summary>
+    private void SectionChosen(NavItem? value)
     {
-        if (value != null)
+        if (value == null || _clearingSections)
         {
-            SelectedSourceNav = null;
-            SelectedFolderNav = null;
-            SelectedNav = value;
+            return;
         }
+
+        _clearingSections = true;
+        if (SelectedLibraryNav != value) SelectedLibraryNav = null;
+        if (SelectedSourceNav != value) SelectedSourceNav = null;
+        if (SelectedFolderNav != value) SelectedFolderNav = null;
+        if (SelectedAlbumNav != value) SelectedAlbumNav = null;
+        if (SelectedCountryNav != value) SelectedCountryNav = null;
+        _clearingSections = false;
+        SelectedNav = value;
     }
 
-    partial void OnSelectedSourceNavChanged(NavItem? value)
-    {
-        if (value != null)
-        {
-            SelectedLibraryNav = null;
-            SelectedFolderNav = null;
-            SelectedNav = value;
-        }
-    }
-
-    partial void OnSelectedFolderNavChanged(NavItem? value)
-    {
-        if (value != null)
-        {
-            SelectedLibraryNav = null;
-            SelectedSourceNav = null;
-            SelectedNav = value;
-        }
-    }
+    partial void OnSelectedLibraryNavChanged(NavItem? value) => SectionChosen(value);
+    partial void OnSelectedSourceNavChanged(NavItem? value) => SectionChosen(value);
+    partial void OnSelectedFolderNavChanged(NavItem? value) => SectionChosen(value);
+    partial void OnSelectedAlbumNavChanged(NavItem? value) => SectionChosen(value);
+    partial void OnSelectedCountryNavChanged(NavItem? value) => SectionChosen(value);
 
     public string WindowTitle => $"Photo Location Identifier {AppPaths.Version}";
     public ObservableCollection<NavItem> NavItems { get; }
@@ -258,6 +271,19 @@ public sealed partial class MainViewModel : ObservableObject
     public bool InspectorShowsEla => InspectorMode == "ela";
     public bool InspectorShowsPreview => InspectorMode == "preview";
     public bool InspectorShowsSimilar => InspectorMode == "similar";
+    public bool InspectorShowsNoise => InspectorMode == "noise";
+    public bool InspectorShowsResample => InspectorMode == "resample";
+    public bool InspectorShowsClone => InspectorMode == "clone";
+    public bool InspectorShowsJpeg => InspectorMode == "jpeg";
+    public bool InspectorShowsMap => InspectorMode is "noise" or "resample" or "clone";
+
+    partial void OnInspectorModeChanged(string value)
+    {
+        foreach (var n in new[] { nameof(InspectorShowsNoise), nameof(InspectorShowsResample), nameof(InspectorShowsClone), nameof(InspectorShowsJpeg), nameof(InspectorShowsMap) })
+        {
+            OnPropertyChanged(n);
+        }
+    }
     public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen;
 
     public string InspectorPositionText =>
@@ -333,7 +359,10 @@ public sealed partial class MainViewModel : ObservableObject
         RecountSimilar();
         LibraryCount = _all.Count;
         BuildFolders();
+        BuildAlbums();
+        BuildCountries();
         BuildMonths();
+        RecountStacks();
         _syncingSelection = true;
         SelectedPhoto = null;
         _syncingSelection = false;
@@ -389,25 +418,31 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A library entry always opens its list (also when the map was showing).</summary>
     partial void OnSelectedNavChanged(NavItem value)
     {
-        if (LibraryNav.Contains(value))
-        {
-            SelectedLibraryNav = value;
-        }
-        else if (SourceNav.Contains(value))
-        {
-            SelectedSourceNav = value;
-        }
-        else if (FolderNav.Contains(value))
-        {
-            SelectedFolderNav = value;
-        }
+        OnPropertyChanged(nameof(InAlbum));
+        _clearingSections = true;
+        SelectedLibraryNav = LibraryNav.Contains(value) ? value : null;
+        SelectedSourceNav = SourceNav.Contains(value) ? value : null;
+        SelectedFolderNav = FolderNav.Contains(value) ? value : null;
+        SelectedAlbumNav = AlbumNav.Contains(value) ? value : null;
+        SelectedCountryNav = CountryNav.Contains(value) ? value : null;
+        _clearingSections = false;
 
         ApplyFilter();
         IsMapView = false;
         IsNavOpen = false;
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        if (SearchByContent)
+        {
+            _ = RunContentSearchAsync();
+        }
+        else
+        {
+            ApplyFilter();
+        }
+    }
 
     partial void OnSelectedPhotoChanged(PhotoItemViewModel? value)
     {
@@ -428,6 +463,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         UpdateSimilar();
+        ViewerPhotoChanged();
     }
 
     private bool PassesFilter(PhotoItemViewModel p, LibraryFilter filter) => filter switch
@@ -442,6 +478,11 @@ public sealed partial class MainViewModel : ObservableObject
         LibraryFilter.ScreenshotsAndGraphics => p.Record.Source == SourceKind.ScreenshotOrGraphic,
         LibraryFilter.NoCameraData => p.Record.Source == SourceKind.Unknown,
         LibraryFilter.Folder => string.Equals(p.Folder, SelectedNav.FolderPath, StringComparison.OrdinalIgnoreCase),
+        LibraryFilter.Favourites => p.Favourite,
+        LibraryFilter.OnThisDay => p.Taken is { } t && t.Month == DateTime.Today.Month && t.Day == DateTime.Today.Day && t.Year < DateTime.Today.Year,
+        LibraryFilter.Confirmed => p.Label != UserLabel.None,
+        LibraryFilter.Album => p.Record.AlbumIds.Contains(SelectedNav.AlbumId),
+        LibraryFilter.Country => string.Equals(p.Record.CountryCode, SelectedNav.FolderPath, StringComparison.OrdinalIgnoreCase),
         _ => true,
     };
 
@@ -459,20 +500,36 @@ public sealed partial class MainViewModel : ObservableObject
         var filter = SelectedNav?.Filter ?? LibraryFilter.All;
         var hidden = 0;
         var items = new List<PhotoItemViewModel>();
+        var contentSearch = ContentScores;
         foreach (var p in _all)
         {
-            if (!PassesFilter(p, filter) || !p.Matches(SearchText) || !PassesDate(p))
+            if (!PassesFilter(p, filter) || !PassesDate(p))
             {
                 continue;
             }
 
-            if (Hidden(p, filter))
+            if (contentSearch != null ? !contentSearch.ContainsKey(p.Id) : !p.Matches(SearchText))
+            {
+                continue;
+            }
+
+            if (Hidden(p, filter) || (StackSimilar && filter != LibraryFilter.HasSimilar && IsStackedAway(p)))
             {
                 hidden++;
                 continue;
             }
 
             items.Add(p);
+        }
+
+        if (contentSearch != null)
+        {
+            foreach (var p in items)
+            {
+                p.MatchScore = contentSearch[p.Id];
+            }
+
+            items = items.OrderByDescending(p => p.MatchScore).ToList();
         }
 
         Photos.Clear();
@@ -496,6 +553,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         PhotosChanged?.Invoke(this, EventArgs.Empty);
+        UnplacedChanged();
     }
 
     private void UpdateCounts()
@@ -508,6 +566,16 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var f in FolderNav)
         {
             f.Count = _all.Count(p => string.Equals(p.Folder, f.FolderPath, StringComparison.OrdinalIgnoreCase) && !Hidden(p, LibraryFilter.Folder));
+        }
+
+        foreach (var a in AlbumNav)
+        {
+            a.Count = _all.Count(p => p.Record.AlbumIds.Contains(a.AlbumId));
+        }
+
+        foreach (var c in CountryNav)
+        {
+            c.Count = _all.Count(p => string.Equals(p.Record.CountryCode, c.FolderPath, StringComparison.OrdinalIgnoreCase));
         }
 
         var located = _all.Count(p => p.HasLocation);
@@ -788,7 +856,19 @@ public sealed partial class MainViewModel : ObservableObject
         MessageIsWarning = warning;
         MessageActionText = actionText;
         MessageAction = action;
+        MessageHistory.Insert(0, new HistoryEntry(DateTime.Now, title, detail, warning));
+        while (MessageHistory.Count > 100)
+        {
+            MessageHistory.RemoveAt(MessageHistory.Count - 1);
+        }
+
+        OnPropertyChanged(nameof(HasHistory));
     }
+
+    /// <summary>Everything the message bar said in this session, newest first (rule V: feedback that can be looked up again).</summary>
+    public ObservableCollection<HistoryEntry> MessageHistory { get; } = new();
+
+    public bool HasHistory => MessageHistory.Count > 0;
 
     [RelayCommand]
     private void RunMessageAction()
@@ -948,6 +1028,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsMapViewChanged(bool value)
     {
+        UnplacedChanged();
         if (!value)
         {
             MapPopup.Close();
@@ -971,7 +1052,23 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Escape()
     {
-        if (IsTourOpen)
+        if (IsPaletteOpen)
+        {
+            IsPaletteOpen = false;
+        }
+        else if (IsHistoryOpen)
+        {
+            IsHistoryOpen = false;
+        }
+        else if (IsRenameOpen)
+        {
+            IsRenameOpen = false;
+        }
+        else if (IsViewerOpen)
+        {
+            CloseViewer();
+        }
+        else if (IsTourOpen)
         {
             CloseTour();
         }
@@ -1270,7 +1367,10 @@ public sealed partial class MainViewModel : ObservableObject
         SetSelection(Array.Empty<PhotoItemViewModel>());
         _syncingSelection = false;
         RecountSimilar();
+        RecountStacks();
         BuildFolders();
+        BuildAlbums();
+        BuildCountries();
         BuildMonths();
         ApplyFilter();
         if (Photos.Count > 0)

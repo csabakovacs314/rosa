@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PhotoLocator.Desktop.ViewModels"
+             x:Class="PhotoLocator.Desktop.Views.OverlayViews"
+             x:DataType="vm:MainViewModel">
+  <Panel>
+    <!-- Command palette (Ctrl+K) -->
+    <Panel IsVisible="{Binding IsPaletteOpen}">
+      <Border Background="{DynamicResource ScrimBrush}" PointerPressed="OnScrimPressed" />
+      <Border Classes="sheet" Width="620" MaxHeight="520" Margin="24,72,24,24" HorizontalAlignment="Center" VerticalAlignment="Top" Padding="12">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <TextBox x:Name="PaletteBox" Text="{Binding PaletteText}" Watermark="Type a command: export, map, rename, album..."
+                   AutomationProperties.Name="Find a command" />
+          <ListBox x:Name="PaletteList" Grid.Row="1" Margin="0,8,0,0" ItemsSource="{Binding PaletteResults}" SelectedItem="{Binding SelectedPaletteCommand}"
+                   AutomationProperties.Name="Commands">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PaletteCommand">
+                <Grid ColumnDefinitions="*,Auto,Auto" AutomationProperties.Name="{Binding AccessibleName}" Background="Transparent">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding Group}" Classes="secondary" FontSize="12" Margin="12,0" VerticalAlignment="Center" />
+                  <Border Grid.Column="2" Classes="badge" Background="{DynamicResource PlaceholderBrush}" IsVisible="{Binding Gesture.Length}">
+                    <TextBlock Text="{Binding Gesture}" FontSize="12" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Grid.Row="2" Classes="secondary" FontSize="12" Margin="4,8,0,0" Text="Up and Down choose, Enter runs, Esc closes. The shortcut shows on the right." />
+        </Grid>
+      </Border>
+    </Panel>
+
+    <!-- Rename by pattern -->
+    <Panel IsVisible="{Binding IsRenameOpen}">
+      <Border Background="{DynamicResource ScrimBrush}" />
+      <Border Classes="sheet" Width="760" MaxHeight="640" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+          <TextBlock Classes="h2" FontSize="20" Text="Rename files by pattern" />
+          <StackPanel Grid.Row="1" Spacing="6" Margin="0,12,0,0">
+            <TextBox Text="{Binding RenamePattern}" AutomationProperties.Name="Name pattern" FontFamily="Cascadia Mono, Consolas, monospace" />
+            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                       Text="Fields: {date} {time} {date:yyyyMMdd} {town} {place} {country} {camera} {name} (the old name) {counter} {counter:4}. The extension stays. Files stay in their folders; two files never get one name." />
+          </StackPanel>
+          <TextBlock Grid.Row="2" Text="{Binding RenameSummary}" FontWeight="SemiBold" Margin="0,12,0,6" />
+          <Border Grid.Row="3" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1">
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding RenamePreview}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RenameRow">
+                    <Grid ColumnDefinitions="*,Auto,*" Margin="0,3">
+                      <TextBlock Text="{Binding OldName}" TextTrimming="CharacterEllipsis" Classes="secondary" />
+                      <TextBlock Grid.Column="1" Text="  →  " />
+                      <TextBlock Grid.Column="2" Text="{Binding NewName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+          <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Classes="cmd accent" Content="Rename files" Command="{Binding ApplyRenameCommand}" MinWidth="120" />
+            <Button Classes="cmd" Content="Cancel" Command="{Binding CancelRenameCommand}" MinWidth="100" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Panel>
+
+    <!-- Message history -->
+    <Panel IsVisible="{Binding IsHistoryOpen}">
+      <Border Background="{DynamicResource ScrimBrush}" PointerPressed="OnHistoryScrimPressed" />
+      <Border Classes="sheet" Width="620" MaxHeight="560" Margin="24" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="16">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <TextBlock Classes="h2" Text="What happened in this session" />
+          <ScrollViewer Grid.Row="1" Margin="0,8,0,0">
+            <ItemsControl ItemsSource="{Binding MessageHistory}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HistoryEntry">
+                  <Grid ColumnDefinitions="64,*" Margin="0,4">
+                    <TextBlock Text="{Binding TimeText}" Classes="secondary" FontSize="12" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                      <SelectableTextBlock Text="{Binding Detail}" TextWrapping="Wrap" Classes="body2" FontSize="12" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <Button Grid.Row="2" Classes="cmd" Content="Close" HorizontalAlignment="Right" Margin="0,12,0,0" Click="OnCloseHistory" />
+        </Grid>
+      </Border>
+    </Panel>
+  </Panel>
+</UserControl>

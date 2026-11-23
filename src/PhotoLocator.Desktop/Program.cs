@@ -22,6 +22,9 @@ internal static class Program
             return EvaluateLibrary.Run(args);
         }
 
+        // The library chosen in Settings (Open another library)
+        AppPaths.ChosenLibrary = AppSettings.Load().LibraryPath;
+
         // One window per library: a second start passes its files to the first one and ends
         var paths = args.Where(a => File.Exists(a) || Directory.Exists(a)).ToList();
         if (Environment.GetEnvironmentVariable("PHOTOLOCATOR_MULTI") != "1")

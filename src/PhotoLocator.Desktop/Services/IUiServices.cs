@@ -8,6 +8,7 @@ public interface IUiServices
     Task<string?> PickExcelSavePathAsync(string suggestedName);
     Task<string?> PickSaveFileAsync(string title, string suggestedName, string extension, string typeName);
     Task<string?> PickLocationHistoryAsync();
+    Task<string?> PickFileAsync(string title, string extension, string typeName);
     Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel");
     Task CopyTextAsync(string text);
     void OpenUrl(string url);

@@ -5,8 +5,8 @@
              x:DataType="vm:MainViewModel">
   <!-- Dialog sheet (Microsoft dialog guidance: title says what it does, the main button names the action) -->
   <Panel>
-    <Border Background="{DynamicResource ScrimBrush}" />
-    <Border Classes="sheet" Width="820" MaxHeight="680" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- A side panel, so the track and the proposed positions stay visible on the map -->
+    <Border Classes="sheet" Width="600" Margin="12" HorizontalAlignment="Right" VerticalAlignment="Stretch" Padding="20">
       <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" DataContext="{Binding Match}" x:DataType="vm:MatchViewModel">
         <StackPanel Spacing="4">
           <TextBlock Classes="h2" FontSize="20" Text="Add locations from a location history" />
@@ -54,12 +54,26 @@
               </ComboBox>
             </StackPanel>
           </WrapPanel>
+          <!-- Camera clock: move every photo along the track -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding ClockOffsetText}" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+              <Button Classes="cmd" Content="-1 h" Command="{Binding ShiftClockCommand}" CommandParameter="-60" MinHeight="32" Padding="8,0" ToolTip.Tip="The camera clock was an hour behind" />
+              <Button Grid.Column="1" Classes="cmd" Content="-1 min" Command="{Binding ShiftClockCommand}" CommandParameter="-1" MinHeight="32" Padding="8,0" Margin="4,0" />
+              <Slider Grid.Column="2" Minimum="-720" Maximum="720" Value="{Binding ClockOffsetMinutes}" SmallChange="1" LargeChange="60"
+                      AutomationProperties.Name="Camera clock difference in minutes" Margin="6,0" />
+              <Button Grid.Column="3" Classes="cmd" Content="+1 min" Command="{Binding ShiftClockCommand}" CommandParameter="1" MinHeight="32" Padding="8,0" Margin="4,0" />
+              <Button Grid.Column="4" Classes="cmd" Content="+1 h" Command="{Binding ShiftClockCommand}" CommandParameter="60" MinHeight="32" Padding="8,0" ToolTip.Tip="The camera clock was an hour ahead" />
+            </Grid>
+            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                       Text="Cameras without GPS often have a wrong clock. Take a photo of a phone showing the time, or move the slider until the orange pins land where you were." />
+          </StackPanel>
           <TextBlock Classes="secondary" FontSize="12" Text="{Binding ResultText}" TextWrapping="Wrap" />
         </StackPanel>
 
         <Border Grid.Row="3" Margin="0,12,0,0" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1" IsVisible="{Binding HasProposals}">
           <Grid RowDefinitions="Auto,*">
-            <Grid ColumnDefinitions="40,2*,130,2*,110,90" Margin="0,8,8,6">
+            <Grid ColumnDefinitions="36,2*,104,2*,84,70" Margin="0,8,8,6">
               <TextBlock Grid.Column="1" Classes="label" Text="Photo" />
               <TextBlock Grid.Column="2" Classes="label" Text="Taken" />
               <TextBlock Grid.Column="3" Classes="label" Text="Place" />
@@ -70,7 +84,7 @@
               <ItemsControl ItemsSource="{Binding Proposals}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ProposalItem">
-                    <Grid ColumnDefinitions="40,2*,130,2*,110,90" Margin="0,2,8,2" AutomationProperties.Name="{Binding AccessibleName}">
+                    <Grid ColumnDefinitions="36,2*,104,2*,84,70" Margin="0,2,8,2" AutomationProperties.Name="{Binding AccessibleName}">
                       <CheckBox IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding AccessibleName}" />
                       <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />

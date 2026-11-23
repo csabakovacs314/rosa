@@ -33,7 +33,7 @@
       </Grid>
     </Border>
 
-    <!-- Left: the image in three views -->
+    <!-- Left: the image in several views -->
     <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="16,12,8,16">
       <Border BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Left" Margin="0,0,0,10">
         <StackPanel Orientation="Horizontal">
@@ -43,10 +43,22 @@
                         IsChecked="{Binding InspectorShowsEla, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="ela" />
           <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Embedded preview vs photo"
                         IsChecked="{Binding InspectorShowsPreview, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="preview" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0,3,3,0" Content="{Binding SimilarTabText}"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{Binding SimilarTabText}"
                         IsEnabled="{Binding SelectedPhoto.HasSimilar}"
                         ToolTip.Tip="Other files in the library that show the same picture: edited, resized or re-saved copies"
                         IsChecked="{Binding InspectorShowsSimilar, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="similar" />
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Clone"
+                        ToolTip.Tip="Areas that appear twice in the picture (copy-move, A13)"
+                        IsChecked="{Binding InspectorShowsClone, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="clone" />
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Noise"
+                        ToolTip.Tip="Noise level per small square: pasted or smoothed parts often differ"
+                        IsChecked="{Binding InspectorShowsNoise, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="noise" />
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Resampling"
+                        ToolTip.Tip="Traces of scaling or rotation of a part of the picture"
+                        IsChecked="{Binding InspectorShowsResample, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="resample" />
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0,3,3,0" Content="JPEG"
+                        ToolTip.Tip="Quantization tables and markers: the compression fingerprint"
+                        IsChecked="{Binding InspectorShowsJpeg, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="jpeg" />
         </StackPanel>
       </Border>
 
@@ -59,6 +71,22 @@
             <Image Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform" Margin="8"
                    AutomationProperties.Name="{Binding SelectedPhoto.FileName, StringFormat='Photo {0}'}" />
           </Panel>
+          <!-- Clone, noise, resampling maps (ideas from Sherloq) -->
+          <Panel IsVisible="{Binding InspectorShowsClone}">
+            <TextBlock Text="{Binding SelectedPhoto.CloneText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            <Image Source="{Binding SelectedPhoto.CloneImage}" Stretch="Uniform" Margin="8" AutomationProperties.Name="Copied areas marked on the photo" />
+          </Panel>
+          <Panel IsVisible="{Binding InspectorShowsNoise}">
+            <TextBlock Text="{Binding SelectedPhoto.NoiseText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            <Image Source="{Binding SelectedPhoto.NoiseImage}" Stretch="Uniform" Margin="8" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="Noise map" />
+          </Panel>
+          <Panel IsVisible="{Binding InspectorShowsResample}">
+            <TextBlock Text="{Binding SelectedPhoto.ResampleText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            <Image Source="{Binding SelectedPhoto.ResampleImage}" Stretch="Uniform" Margin="8" AutomationProperties.Name="Resampling map" />
+          </Panel>
+          <ScrollViewer IsVisible="{Binding InspectorShowsJpeg}">
+            <SelectableTextBlock Margin="16" Text="{Binding SelectedPhoto.JpegTablesText}" Foreground="#E0E0E0" FontFamily="Cascadia Mono, Consolas, monospace" />
+          </ScrollViewer>
           <!-- Error level -->
           <Panel IsVisible="{Binding InspectorShowsEla}">
             <TextBlock Text="{Binding SelectedPhoto.ElaText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -94,6 +122,17 @@
         <Panel>
           <TextBlock IsVisible="{Binding InspectorShowsPhoto}" TextWrapping="Wrap"
                      Text="The photo as stored in the file. Use the other two views to look for signs of editing." />
+          <StackPanel IsVisible="{Binding InspectorShowsClone}" Spacing="4">
+            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.CloneCheckText}" />
+            <TextBlock TextWrapping="Wrap" Classes="body2"
+                       Text="Blue: the area that was copied. Orange: where the same pixels appear again. A clone stamp or copy and paste leaves exactly this. Windows, tiles and fences repeat on their own, so look at what was covered." />
+          </StackPanel>
+          <TextBlock IsVisible="{Binding InspectorShowsNoise}" TextWrapping="Wrap" Classes="body2"
+                     Text="Brighter squares have more fine noise. A photo straight from one camera has a smooth noise pattern that follows the light: a smooth patch in a noisy area (or the other way round) can be a retouch or a paste from another photo." />
+          <TextBlock IsVisible="{Binding InspectorShowsResample}" TextWrapping="Wrap" Classes="body2"
+                     Text="Red shows regular patterns left when part of a picture is enlarged, shrunk or rotated. A red patch in an otherwise dark picture may be a pasted, scaled object. Fine regular textures can light up too." />
+          <TextBlock IsVisible="{Binding InspectorShowsJpeg}" TextWrapping="Wrap" Classes="body2"
+                     Text="Every camera and app saves JPEGs with its own tables. The fingerprint is compared with your other photos from the same camera (check A14)." />
           <StackPanel IsVisible="{Binding InspectorShowsEla}" Spacing="4">
             <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.ElaCheckText}" />
             <TextBlock TextWrapping="Wrap" Classes="body2"
@@ -129,8 +168,8 @@
     </Grid>
 
     <!-- Right: verdict and every check -->
-    <ScrollViewer Grid.Row="1" Grid.Column="1" Padding="8,12,4,16" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="12" Margin="0,0,14,0">
+    <ScrollViewer Grid.Row="1" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="12" Margin="8,12,18,16">
         <Border Classes="card" Background="{Binding SelectedPhoto.VerdictTone.Background}" BorderThickness="0">
           <StackPanel Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="8">

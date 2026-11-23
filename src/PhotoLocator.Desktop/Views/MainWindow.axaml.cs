@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Collections;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -58,6 +59,9 @@ public partial class MainWindow : Window, IUiServices
             FolderList.Tapped += (_, _) => KeepListView(vm);
             WireMapPopup(vm);
             WireSelection(vm);
+            WireDragToMap(vm);
+            WireColumns(vm);
+            vm.RestartRequested += Restart;
             WireMapKeys(vm);
             _watcher.FilesArrived += files => Dispatcher.UIThread.Post(() => vm.QueueImport(files));
             vm.PropertyChanged += (_, args) =>
@@ -307,6 +311,7 @@ public partial class MainWindow : Window, IUiServices
         {
             Settings.MapView = vm.IsMapView;
             Settings.GridView = vm.IsGridView;
+            SaveColumns();
             Settings.Filter = vm.SelectedNav?.Filter.ToString();
         }
 
@@ -450,6 +455,212 @@ public partial class MainWindow : Window, IUiServices
         }
 
         return path;
+    }
+
+    public async Task<string?> PickFileAsync(string title, string extension, string typeName)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = new[] { new FilePickerFileType(typeName) { Patterns = new[] { "*." + extension } }, FilePickerFileTypes.All },
+        });
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    // ----- Drag a photo onto the map (from the strip, the grid or the preview) -----
+
+    private const string PhotoFormat = "PhotoLocator.PhotoId";
+
+    public static async Task StartPhotoDrag(PointerEventArgs e, long photoId)
+    {
+        var data = new DataObject();
+        data.Set(PhotoFormat, photoId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await DragDrop.DoDragDrop(e, data, DragDropEffects.Link);
+    }
+
+    /// <summary>
+    /// A drag starts only after the pointer moved a few pixels with the button down, so clicks and
+    /// double clicks keep working. idOf gets the control the press started on.
+    /// </summary>
+    public static void EnableDrag(Control host, Func<object?, long?> idOf)
+    {
+        Point? start = null;
+        object? source = null;
+        host.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (e.GetCurrentPoint(host).Properties.IsLeftButtonPressed)
+            {
+                start = e.GetPosition(host);
+                source = e.Source;
+            }
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        host.AddHandler(PointerReleasedEvent, (_, _) => start = null, RoutingStrategies.Tunnel, handledEventsToo: true);
+        host.AddHandler(PointerMovedEvent, async (_, e) =>
+        {
+            if (start is not { } s || !e.GetCurrentPoint(host).Properties.IsLeftButtonPressed)
+            {
+                return;
+            }
+
+            var d = e.GetPosition(host) - s;
+            if (Math.Abs(d.X) + Math.Abs(d.Y) < 8 || idOf(source) is not { } id)
+            {
+                return;
+            }
+
+            start = null;
+            await StartPhotoDrag(e, id);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private static long? PhotoIdOf(object? source) =>
+        source is StyledElement el ? (el.DataContext as PhotoItemViewModel)?.Id ?? (el.Parent is StyledElement pe ? PhotoIdOf(pe) : null) : null;
+
+    private void WireDragToMap(MainViewModel vm)
+    {
+        EnableDrag(UnplacedStrip, PhotoIdOf);
+        EnableDrag(PhotoTiles, PhotoIdOf);
+        UnplacedStrip.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (PhotoIdOf(e.Source) is { } id && vm.UnplacedPhotos.FirstOrDefault(x => x.Id == id) is { } p)
+            {
+                vm.SetSelection(new[] { p }, p);
+            }
+        }, RoutingStrategies.Bubble);
+        MapView.AddHandler(DragDrop.DragOverEvent, (_, e) =>
+        {
+            e.DragEffects = e.Data.Contains(PhotoFormat) ? DragDropEffects.Link : DragDropEffects.None;
+            e.Handled = e.Data.Contains(PhotoFormat);
+        });
+        MapView.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            if (e.Data.Get(PhotoFormat) is string id && _map != null)
+            {
+                var pos = e.GetPosition(MapView);
+                var (lat, lon) = _map.LatLonAt(pos.X, pos.Y);
+                vm.DropOnMap(long.Parse(id, System.Globalization.CultureInfo.InvariantCulture), lat, lon);
+                e.Handled = true;
+            }
+        });
+    }
+
+    // ----- List columns, widths and grouping, remembered -----
+
+    private DataGridCollectionView? _view;
+
+    private void WireColumns(MainViewModel vm)
+    {
+        _view = new DataGridCollectionView(vm.Photos);
+        PhotoGrid.ItemsSource = _view;
+        foreach (var col in PhotoGrid.Columns)
+        {
+            var key = col.Header as string ?? "";
+            if (key.Length == 0)
+            {
+                continue;
+            }
+
+            col.IsVisible = key switch
+            {
+                "Match" => vm.SearchByContent,
+                "Copies" => vm.StackSimilar,
+                _ => !Settings.HiddenColumns.Contains(key),
+            };
+            if (Settings.ColumnWidths.TryGetValue(key, out var w) && w > 30)
+            {
+                col.Width = new DataGridLength(w);
+            }
+        }
+
+        vm.PropertyChanged += (_, e) =>
+        {
+            // the match score shows while searching by content, the copies count while copies are stacked
+            if (e.PropertyName == nameof(MainViewModel.SearchByContent))
+            {
+                PhotoGrid.Columns.First(c => c.Header as string == "Match").IsVisible = vm.SearchByContent;
+            }
+            else if (e.PropertyName == nameof(MainViewModel.StackSimilar))
+            {
+                PhotoGrid.Columns.First(c => c.Header as string == "Copies").IsVisible = vm.StackSimilar;
+            }
+        };
+
+        var menu = new MenuFlyout();
+        foreach (var col in PhotoGrid.Columns.Where(c => c.Header is string { Length: > 0 } h && h is not ("File" or "Match" or "Copies")))
+        {
+            var key = (string)col.Header!;
+            var item = new MenuItem { Header = key, ToggleType = MenuItemToggleType.CheckBox, IsChecked = col.IsVisible };
+            item.Click += (_, _) =>
+            {
+                col.IsVisible = !col.IsVisible;
+                item.IsChecked = col.IsVisible;
+                Settings.HiddenColumns.Remove(key);
+                if (!col.IsVisible)
+                {
+                    Settings.HiddenColumns.Add(key);
+                }
+            };
+            menu.Items.Add(item);
+        }
+
+        ColumnsButton.Flyout = menu;
+        GroupBox.SelectedIndex = Math.Max(0, new[] { "None", "Day", "Month", "Country", "Camera", "Folder", "Check result" }.ToList().IndexOf(Settings.GroupBy));
+        ApplyGroup();
+        GroupBox.SelectionChanged += (_, _) =>
+        {
+            Settings.GroupBy = (GroupBox.SelectedItem as ComboBoxItem)?.Content as string ?? "None";
+            ApplyGroup();
+        };
+    }
+
+    private void ApplyGroup()
+    {
+        if (_view == null)
+        {
+            return;
+        }
+
+        _view.GroupDescriptions.Clear();
+        var path = Settings.GroupBy switch
+        {
+            "Day" => nameof(PhotoItemViewModel.DayGroup),
+            "Month" => nameof(PhotoItemViewModel.MonthGroup),
+            "Country" => nameof(PhotoItemViewModel.CountryGroup),
+            "Camera" => nameof(PhotoItemViewModel.CameraGroup),
+            "Folder" => nameof(PhotoItemViewModel.FolderGroup),
+            "Check result" => nameof(PhotoItemViewModel.ResultGroup),
+            _ => null,
+        };
+        if (path != null)
+        {
+            _view.GroupDescriptions.Add(new DataGridPathGroupDescription(path));
+        }
+    }
+
+    private void SaveColumns()
+    {
+        foreach (var col in PhotoGrid.Columns)
+        {
+            if (col.Header is string { Length: > 0 } key && col.ActualWidth > 30 && !col.Width.IsStar)
+            {
+                Settings.ColumnWidths[key] = col.ActualWidth;
+            }
+        }
+    }
+
+    /// <summary>Another library was chosen: save, start a new copy of the app, close this one.</summary>
+    private void Restart()
+    {
+        SaveSettings();
+        App.Instance?.Dispose();
+        App.Instance = null;
+        if (Environment.ProcessPath is { } exe)
+        {
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
+        }
+
+        Close();
     }
 
     public async Task<string?> PickLocationHistoryAsync()

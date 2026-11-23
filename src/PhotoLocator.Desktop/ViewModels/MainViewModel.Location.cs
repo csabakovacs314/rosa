@@ -167,6 +167,7 @@ public sealed partial class MainViewModel
     private void OpenMatch()
     {
         Match.Open(MatchCandidates(), _all.Where(p => p.HasLocation).ToList());
+        IsMapView = true; // the track and the proposed positions are drawn on the map beside the panel
     }
 
     internal void ApplyMatches(IReadOnlyList<(PhotoItemViewModel Photo, double Lat, double Lon)> chosen, LocationSource source)

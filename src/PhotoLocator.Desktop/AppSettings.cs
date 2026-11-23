@@ -30,6 +30,23 @@ public sealed class AppSettings
     public bool TourDone { get; set; }
     public string? LastCopyFolder { get; set; }
 
+    // 0.8
+    public bool StackSimilar { get; set; }
+    public List<FavouritePlace> FavouritePlaces { get; set; } = new();
+    public List<string> HiddenColumns { get; set; } = new() { "Rating", "Tags", "Source", "Size", "Folder" };
+    public Dictionary<string, double> ColumnWidths { get; set; } = new();
+    public string GroupBy { get; set; } = "None";
+
+    /// <summary>Read text in pictures (Windows OCR, on this PC).</summary>
+    public bool ReadText { get; set; } = true;
+
+    /// <summary>Analyse pictures with the AI pack when it is installed (content search, location hints).</summary>
+    public bool AnalysePictures { get; set; } = true;
+
+    /// <summary>Another library than the default one (null: the default library in the data folder).</summary>
+    public string? LibraryPath { get; set; }
+    public List<string> RecentLibraries { get; set; } = new();
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string DefaultPath => Path.Combine(AppPaths.DataFolder, "settings.json");
@@ -61,4 +78,12 @@ public sealed class AppSettings
             // settings are a convenience only
         }
     }
+}
+
+public sealed class FavouritePlace
+{
+    public string Name { get; set; } = "";
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double Resolution { get; set; } = 10;
 }

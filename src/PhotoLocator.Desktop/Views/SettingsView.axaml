@@ -56,6 +56,50 @@
             </StackPanel>
 
             <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Text in pictures" />
+              <CheckBox IsChecked="{Binding ReadText}" Content="Read text in pictures, so search finds it (on this PC, Windows text recognition)" IsEnabled="{Binding OcrAvailable}" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding OcrStatusText}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="AI pack (optional, offline)" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding AiStatusText}" />
+              <CheckBox IsChecked="{Binding AnalysePictures}" Content="Analyse pictures in the background: search by content and where a photo without GPS may have been taken" IsEnabled="{Binding AiInstalled}" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Classes="cmd" Content="Install the AI pack..." Command="{Binding InstallAiPackCommand}" />
+                <Button Classes="cmd" Content="Analyse now" Command="{Binding StartAnalysisCommand}" />
+              </WrapPanel>
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
+                         Text="Models: OpenAI CLIP ViT-L/14 (MIT) and GeoCLIP (MIT). Everything runs on this computer; no picture leaves it. About 1 to 2 seconds per picture." />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="How the checks do on your photos" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding ConfirmationText}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Library" />
+              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding LibraryPathText}" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Classes="cmd" Content="Back up..." Command="{Binding BackupLibraryCommand}" ToolTip.Tip="A zip with everything the app knows about your photos (not the photos)" />
+                <Button Classes="cmd" Content="Restore a backup..." Command="{Binding RestoreLibraryCommand}" ToolTip.Tip="Opens the backup as a separate library; the current one stays" />
+                <Button Classes="cmd" Content="Open another library..." Command="{Binding OpenLibraryCommand}" />
+                <Button Classes="cmd" Content="New empty library..." Command="{Binding NewLibraryCommand}" ToolTip.Tip="For example one for work and one for private photos" />
+                <Button Classes="cmd" Content="Default library" Command="{Binding OpenDefaultLibraryCommand}" />
+              </WrapPanel>
+              <ItemsControl ItemsSource="{Binding RecentLibraries}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Button Classes="cmd" Content="{Binding}" HorizontalAlignment="Left" Background="Transparent" Margin="0,2"
+                            Command="{ReflectionBinding $parent[ItemsControl].DataContext.OpenRecentLibraryCommand}" CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="Switching the library starts the app again." />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="Help" />
               <Button Classes="cmd" HorizontalAlignment="Left" Content="Take the tour again" Command="{Binding StartTourCommand}" />
             </StackPanel>

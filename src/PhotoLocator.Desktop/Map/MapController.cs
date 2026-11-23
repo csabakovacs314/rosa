@@ -38,6 +38,8 @@ public sealed class MapController
     private readonly MemoryLayer _selected = new("Selected");
     private readonly MemoryLayer _route = new("Route");
     private readonly MemoryLayer _cone = new("Direction");
+    private readonly MemoryLayer _track = new("History track");
+    private readonly MemoryLayer _preview = new("Proposed positions");
     private string _layerName = "";
     private int _keyboardIndex = -1;
 
@@ -61,10 +63,22 @@ public sealed class MapController
         _selected.Style = null;
         _route.Style = null;
         _cone.Style = null;
+        _track.Style = null;
+        _preview.Style = null;
+        _map.Layers.Add(_track);
         _map.Layers.Add(_route);
         _map.Layers.Add(_cone);
         _map.Layers.Add(_photos);
         _map.Layers.Add(_selected);
+        _map.Layers.Add(_preview);
+        vm.Match.PreviewChanged += RefreshPreview;
+        vm.MapGoTo += GoTo;
+        vm.MapCentre = () =>
+        {
+            var v = _map.Navigator.Viewport;
+            var (lon, lat) = SphericalMercator.ToLonLat(v.CenterX, v.CenterY);
+            return (lat, lon, v.Resolution);
+        };
         _map.Tapped += OnTapped;
         _map.Navigator.ViewportChanged += (_, _) =>
         {
@@ -149,6 +163,70 @@ public sealed class MapController
                 break;
         }
     }
+
+    /// <summary>Moves the map to a place at a resolution in metres per pixel (20: a town).</summary>
+    public void GoTo(double lat, double lon, double resolution)
+    {
+        var (x, y) = SphericalMercator.FromLonLat(lon, lat);
+        _map.Navigator.CenterOnAndZoomTo(new MPoint(x, y), resolution, 300);
+    }
+
+    /// <summary>Number of track points and proposed positions drawn (for tests).</summary>
+    public int TrackPointCount { get; private set; }
+    public int PreviewCount { get; private set; }
+
+    /// <summary>The loaded location history as a dashed line, and hollow orange pins where photos would go.</summary>
+    private void RefreshPreview()
+    {
+        var track = new List<IFeature>();
+        var preview = new List<IFeature>();
+        var m = _vm.Match;
+        if (m.IsOpen && m.TrackForMap.Count > 1)
+        {
+            var coords = m.TrackForMap.Select(t =>
+            {
+                var (x, y) = SphericalMercator.FromLonLat(t.Longitude, t.Latitude);
+                return new Coordinate(x, y);
+            }).ToArray();
+            var f = new GeometryFeature(new LineString(coords));
+            f.Styles.Add(new VectorStyle { Line = new Pen(Color.FromArgb(230, 255, 255, 255), 5) });
+            f.Styles.Add(new VectorStyle { Line = new Pen(Color.FromString("#7A3E9D"), 2.5) { PenStyle = PenStyle.Dash } });
+            track.Add(f);
+        }
+
+        if (m.IsOpen)
+        {
+            foreach (var p in m.Proposals)
+            {
+                var (x, y) = SphericalMercator.FromLonLat(p.Proposal.Longitude, p.Proposal.Latitude);
+                var pf = new PointFeature(x, y);
+                pf.Styles.Add(new SymbolStyle
+                {
+                    SymbolScale = 0.55,
+                    Fill = new Brush(p.IsChosen ? Color.FromArgb(200, 230, 120, 0) : Color.FromArgb(60, 230, 120, 0)),
+                    Outline = new Pen(Color.FromString("#B35900"), 2.5),
+                });
+                preview.Add(pf);
+            }
+        }
+
+        TrackPointCount = m.IsOpen ? m.TrackForMap.Count : 0;
+        PreviewCount = preview.Count;
+        _track.Features = track;
+        _track.FeaturesWereModified();
+        _preview.Features = preview;
+        _preview.FeaturesWereModified();
+        if (track.Count > 0 && _lastTrackFit != m.TrackForMap)
+        {
+            _lastTrackFit = m.TrackForMap;
+            var env = track[0].Extent!;
+            _map.Navigator.ZoomToBox(env.Grow(env.Width * 0.1 + 200, env.Height * 0.1 + 200), MBoxFit.Fit, 300);
+        }
+
+        _map.RefreshGraphics();
+    }
+
+    private object? _lastTrackFit;
 
     /// <summary>Number of day lines drawn (for tests).</summary>
     public int RouteLineCount { get; private set; }

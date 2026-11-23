@@ -1,4 +1,4 @@
-# Photo Location Identifier (PhotoLocator) 0.5.0
+# Photo Location Identifier (PhotoLocator) 0.8.0
 
 Windows app (Android later) that reads where and when photos were taken, checks them for signs
 of editing, keeps everything in a local database, shows the photos on a map and exports to Excel.
@@ -7,9 +7,11 @@ Idea by Csaba Kovacs. Phase 3.
 
 ## Run it
 
-- `PhotoLocator-Setup-0.5.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. Uninstall from Windows Settings > Apps.
+- `PhotoLocator-Setup-0.8.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. Uninstall from Windows Settings > Apps.
 - `app\PhotoLocator.exe` is the same app as a portable exe (no install, no .NET needed).
-- First start: drag the `samples` folder onto the window to try it with the 20 synthetic photos. A short tour explains the window (F1 shows it again).
+- First start: drag the `samples` folder onto the window to try it with the 21 synthetic photos. A short tour explains the window (F1 shows it again).
+- Optional AI pack (folder `PhotoLocator-AI-pack`, about 650 MB): Settings > AI pack > Install. Adds search by
+  content ("beach at sunset") and a guess of where a photo without GPS was taken. Runs offline on this PC.
 - Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a
   `data` folder beside the exe instead of `%LOCALAPPDATA%\PhotoLocator`.
 
@@ -22,7 +24,7 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 
 To open in Visual Studio or Rider: `PhotoLocator.sln`.
 
-## What it does in 0.5.0
+## What it does in 0.8.0
 
 | Area | Status |
 |---|---|
@@ -30,7 +32,7 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | Metadata: camera, time, time zone, GPS (lat, lon, altitude, accuracy, direction, GPS time) | Done |
 | Formats: JPEG, HEIC, PNG, WebP, TIFF, DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF | Metadata and previews |
 | SHA-256 per file, duplicate detection | Done |
-| SQLite library (schema 2) | Done |
+| SQLite library (schema 3); back up, restore, several libraries | Done (backup and libraries 0.8.0) |
 | List, grid, filters (library, source, folders, months), search, details | Done (grid, folders, months 0.5.0) |
 | Select several photos and act on all of them; undo remove | Done (0.5.0) |
 | Map: OpenStreetMap, terrain, satellite; numbered groups; route by day; camera direction | Done (layers, route, direction 0.5.0) |
@@ -40,8 +42,17 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | Source labels: camera, messenger copy, download, screenshot | Done (0.5.0) |
 | Similar files: edited or re-saved copies, side by side | Done (0.5.0) |
 | Excel export, PDF evidence report, copies without location | Done (PDF and copies 0.5.0) |
-| Authenticity checks with a "?" explanation each | 12 of 12 (see below) |
-| Evidence inspector (error level, embedded preview, similar files) | Done |
+| Copies with the location written in, evidence package (zip), map as KMZ/KML/HTML | Done (0.8.0) |
+| Rating, favourites, tags, notes, albums, "On this day", stacks of similar copies | Done (0.8.0) |
+| Rename files by pattern (date, place, camera, counter), with undo | Done (0.8.0) |
+| Large viewer: zoom, 1:1, loupe, rotate, brightness/contrast/channel/equalise for looking | Done (0.8.0) |
+| Command palette (Ctrl+K), message history, group and choose list columns | Done (0.8.0) |
+| Find a place on the map (offline), favourite places, drag photos without location onto the map | Done (0.8.0) |
+| Location history: camera clock offset, track and proposals drawn on the map | Done (0.8.0) |
+| Text in pictures (Windows OCR) found by search | Done (0.8.0, Windows 10/11) |
+| AI pack: search by content (CLIP), place guess for photos without GPS (GeoCLIP) | Done (0.8.0, optional download) |
+| Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
+| Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |
 | Windows installer | Done |
 | Android | Phase 4 |
@@ -60,12 +71,14 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | A08 | Recorded size vs actual size | metadata + structure | fail (crop), warn (resize) |
 | A09 | Camera data present | metadata | warn |
 | A10 | XMP edit history | metadata | fail, warn |
-| A11 | Content Credentials (C2PA), read but not verified | structure (JPEG) | warn |
+| A11 | Content Credentials (C2PA), signature verified with the c2pa library and its trust list | structure | pass, warn, fail |
 | A12 | AI generation marker (IPTC Digital Source Type, C2PA) | metadata | fail |
+| A13 | Copied area (clone stamp, copy-move: block matching) | pixels | warn |
+| A14 | Fits its camera: size and JPEG tables compared with your other photos from the same camera | structure (JPEG) | warn |
 
 Verdict: any failed check gives **Edit signs found**; no camera data gives **Screenshot or graphic**
 (PNG, WebP, GIF, BMP or a screenshot file name) or **Metadata removed** (everything else);
-one warning (two if both are time warnings A02/A03) gives **Inconclusive**; otherwise **No edit signs**.
+one warning (soft warnings A02, A03 and an untrusted but intact A11 count only from two) gives **Inconclusive**; otherwise **No edit signs**.
 The checks find evidence of editing. They cannot prove a photo is original, and GPS positions can be
 faked without a trace. Measured detection and false alarm rates, and their limits: `docs/evaluation.md`.
 
@@ -92,9 +105,9 @@ The sample photos are synthetic. Please try real ones:
 ```
 src/PhotoLocator.Core       metadata, checks, SQLite, import, Excel export (no UI, reused on Android)
 src/PhotoLocator.Desktop    Avalonia 11 Windows app, Mapsui map
-tests/                      xUnit tests (core) and headless UI smoke tests
+tests/                      xUnit tests (core) and headless UI tests (c2pa/ holds three c2pa-rs test images, MIT/Apache-2.0)
 installer/                  Inno Setup script
-samples/                    20 synthetic sample photos (made by tools/make_samples.py)
+samples/                    21 synthetic sample photos (made by tools/make_samples.py)
 docs/evaluation.md          how well the checks work, and what the numbers do not tell you
 tools/make_samples.py       regenerates the samples (pip install pillow piexif pillow-heif numpy)
 tools/make_corpus.py        makes the evaluation corpus (originals and six kinds of edit)
@@ -107,7 +120,11 @@ Avalonia (MIT), Mapsui (MIT), BruTile (Apache 2.0), MetadataExtractor (Apache 2.
 Magick.NET / ImageMagick (Apache 2.0 / ImageMagick License),
 Microsoft.Data.Sqlite / SQLite (MIT / public domain), ClosedXML (MIT), CommunityToolkit.Mvvm (MIT),
 Material Design Icons path data (Apache 2.0), QuestPDF (Community licence: free for individuals and
-companies under USD 1 million yearly revenue), NetTopologySuite (BSD), Lato font (SIL Open Font License, embedded for PDF reports).
+companies under USD 1 million yearly revenue), NetTopologySuite (BSD), Lato font (SIL Open Font License, embedded for PDF reports),
+c2pa.net / ContentAuthenticity and c2pa-rs (MIT / Apache 2.0) with the C2PA trust list, ONNX Runtime (MIT),
+Avalonia.Controls.PanAndZoom (MIT). AI pack: OpenAI CLIP ViT-L/14 (MIT) and GeoCLIP (MIT, Vivanco Cepeda et al., NeurIPS 2023),
+converted to ONNX. Ideas taken from Sherloq (forensic views), Immich (content search, albums, stacks) and
+geotagging tools such as GeoSetter and digiKam (film strip, clock offset, track preview).
 Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py.
 Map data © OpenStreetMap contributors (ODbL); street tiles from tile.openstreetmap.org under the OSM tile usage policy
 (light personal use, cached). Terrain: OpenTopoMap (CC BY-SA). Satellite: Sentinel-2 cloudless 2020 by EOX IT Services

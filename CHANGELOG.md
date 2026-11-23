@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.8.0 (23 Nov 2026): organise, verify, find places
+
+Evidence (ideas from Sherloq, c2pa.net)
+- A13 Copied area: finds clone stamp and copy-move edits by block matching; the Clone view marks the source in blue
+  and the copy in orange.
+- A14 Fits its camera: learns the picture sizes and JPEG tables of each camera from your untouched photos and from
+  photos you mark as original; a photo that does not fit its camera gets a warning. Needs 3 or more references.
+- A11 Content Credentials now verified with the c2pa library (c2pa-rs via c2pa.net) and the C2PA trust list:
+  intact and trusted passes, intact but unknown signer warns, changed after signing fails.
+- Inspector: Clone, Noise and Resampling maps and the JPEG tables (fingerprint, quality, markers).
+- "What you know": mark a photo as original or edited. Settings shows how the checks did on your marked photos.
+- Evidence package (zip): the original, SHA-256/SHA-1/MD5, all checks as JSON, Content Credentials, the PDF report
+  and the forensic pictures.
+
+Organise (ideas from Immich)
+- Ratings (Ctrl+Alt+0 to 5), favourites (Ctrl+D), tags with suggestions, notes, albums, "On this day",
+  "Confirmed by you" and a Countries list in the side bar. Search finds tags, notes and text in pictures.
+- Stack similar copies under one tile with a "+N" badge.
+- Group the list by day, month, country, camera, folder or result; choose columns; widths are remembered.
+- Rename files by pattern ({date}, {time}, {town}, {country}, {camera}, {name}, {counter}) with a preview and undo (F2).
+- Command palette (Ctrl+K), message history, large viewer (F11) with zoom, 1:1, loupe, rotate and
+  brightness, contrast, channel, equalise and invert for looking (the file is never changed).
+
+Places (ideas from geotagging tools)
+- Find a place on the map, offline (GeoNames); favourite places.
+- Photos without a location wait in a strip under the map: drag one onto the map to place it.
+- Location history: camera clock offset (minutes and hours), the track and the proposed positions drawn on the map.
+- Copies with the location written into the file, so other programs see it. Originals are never changed.
+- Map export: KMZ with pictures for Google Earth, KML, and a web page (HTML, Leaflet).
+
+Optional AI pack (offline, about 650 MB)
+- Search by content: type what is in the picture (sparkle button or Ctrl+Shift+F).
+- Place guess for photos without GPS (GeoCLIP): the three likeliest places with percent; "Use" saves it as
+  estimated with a 25 km circle, never as GPS.
+- Text in pictures read by Windows text recognition, so search finds it (Windows 10/11, no pack needed).
+
+Library
+- Back up and restore (a zip of the library, not the photos), open another library or a new empty one.
+- Schema 3; older libraries are upgraded on first start.
+
+Fixed
+- The details panel was measured wider than it is shown, so the right edge of the cards was cut off.
+- "1 warnings" now reads "1 warning".
+
 ## 0.5.0 (23 Nov 2026): the whole improvement backlog
 
 Finding where photos were taken

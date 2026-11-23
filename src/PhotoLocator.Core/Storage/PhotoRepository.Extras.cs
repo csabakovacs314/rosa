@@ -103,13 +103,14 @@ public sealed partial class PhotoRepository
         {
             cmd.Transaction = tx;
             cmd.CommandText = """
-                UPDATE photos SET rating = $rating, favourite = $fav, user_label = $label, jpeg_sig = $sig, jpeg_quality = $q,
+                UPDATE photos SET rating = $rating, favourite = $fav, user_label = $label, jpeg_sig = $sig, jpeg_quality = $q, notes = $notes,
                     ocr_text = $ocr, clip_embed = $clip, geo_hints = $hints, ai_version = $ai WHERE id = $id;
                 DELETE FROM tags WHERE photo_id = $id;
                 DELETE FROM album_photos WHERE photo_id = $id;
                 """;
             cmd.Parameters.AddWithValue("$rating", Math.Clamp(p.Rating, 0, 5));
             cmd.Parameters.AddWithValue("$fav", p.Favourite ? 1 : 0);
+            cmd.Parameters.AddWithValue("$notes", (object?)p.Notes ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$label", (int)p.UserLabel);
             cmd.Parameters.AddWithValue("$sig", (object?)p.JpegSignature ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$q", (object?)p.JpegQuality ?? DBNull.Value);
@@ -153,6 +154,32 @@ public sealed partial class PhotoRepository
         }
 
         tx.Commit();
+    }
+
+    /// <summary>
+    /// Saves only what the background analysis found (text, picture embedding, place hints), so it can never
+    /// overwrite a rating, tag or note the user changed meanwhile.
+    /// </summary>
+    public void SaveAnalysis(IReadOnlyList<PhotoRecord> photos)
+    {
+        using var c = Open();
+        {
+            using var tx = c.BeginTransaction();
+            foreach (var p in photos)
+            {
+                using var cmd = c.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = "UPDATE photos SET ocr_text = $ocr, clip_embed = $clip, geo_hints = $hints, ai_version = $ai WHERE id = $id";
+                cmd.Parameters.AddWithValue("$id", p.Id);
+                cmd.Parameters.AddWithValue("$ocr", (object?)p.OcrText ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("$clip", p.ClipEmbedding is { } e ? ToBlob(e) : DBNull.Value);
+                cmd.Parameters.AddWithValue("$hints", p.GeoHints.Count > 0 ? JsonSerializer.Serialize(p.GeoHints) : DBNull.Value);
+                cmd.Parameters.AddWithValue("$ai", (object?)p.AiVersion ?? DBNull.Value);
+                cmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
     }
 
     /// <summary>The JPEG fingerprint is stored with the import (Insert and Update stay as they were in schema 2).</summary>

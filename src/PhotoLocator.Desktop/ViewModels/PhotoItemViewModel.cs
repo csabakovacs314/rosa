@@ -89,6 +89,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
             CheckResult.Pass => 2,
             _ => 3,
         }).ThenBy(c => c.CheckId).Select(c => new CheckItemViewModel(c)).ToList();
+        Tags = new(record.Tags);
     }
 
     public PhotoRecord Record { get; }
@@ -151,7 +152,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
 
     public string SourceText => SourceClassifier.Text(Record.Source);
 
-    public bool CanClearLocation => Record.LocationSource is LocationSource.Manual or LocationSource.Gpx or LocationSource.NearbyPhoto;
+    public bool CanClearLocation => Record.LocationSource is LocationSource.Manual or LocationSource.Gpx or LocationSource.NearbyPhoto or LocationSource.Estimated;
 
     [ObservableProperty]
     private bool _isSelected;
@@ -172,7 +173,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
     /// <summary>The location or place name changed (placed by hand or matched).</summary>
     public void LocationChanged()
     {
-        foreach (var n in new[] { nameof(HasLocation), nameof(HasNoLocation), nameof(CoordinatesText), nameof(CoordinatesFull),
+        foreach (var n in new[] { nameof(HasGeoHints), nameof(HasNoClearHint), nameof(CountryGroup), nameof(HasLocation), nameof(HasNoLocation), nameof(CoordinatesText), nameof(CoordinatesFull),
                      nameof(CoordinatesBrush), nameof(LocationDetailText), nameof(PlaceText), nameof(HasPlaceName), nameof(CanClearLocation), nameof(TileName) })
         {
             OnPropertyChanged(n);
@@ -234,7 +235,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
                     $"{Record.FailCount} of {total} checks failed{(Record.WarnCount > 0 ? $", {Record.WarnCount} raised a warning" : "")}. " +
                     "The photo was most likely changed after it was taken.",
                 Verdict.Inconclusive =>
-                    $"{Record.WarnCount} warnings, no failed checks. Look at the details before you rely on this photo.",
+                    $"{(Record.WarnCount == 1 ? "1 warning" : $"{Record.WarnCount} warnings")}, no failed checks. Look at the details before you rely on this photo.",
                 Verdict.ScreenshotOrGraphic =>
                     "A screenshot or graphic, not a camera photo. There is no camera data to check.",
                 Verdict.MetadataRemoved =>
@@ -322,6 +323,184 @@ public sealed partial class PhotoItemViewModel : ObservableObject
     public string EmbeddedPreviewText =>
         ThumbnailService.Shared.GeneratedFailure(Record.Sha256, "exifpreview") is { } why ? why : "Reading the embedded preview...";
 
+    // ----- 0.8.0 inspector views (Sherloq ideas) -----
+
+    public Bitmap? NoiseImage => GetGenerated("noise", ref _noiseLoading, dest => MagickPixelAnalyzer.RenderMap(Record.FilePath, "noise", dest),
+        nameof(NoiseImage), nameof(NoiseText));
+
+    public string NoiseText => ThumbnailService.Shared.GeneratedFailure(Record.Sha256, "noise") ?? "Making the noise map...";
+
+    public Bitmap? ResampleImage => GetGenerated("resample", ref _resampleLoading, dest => MagickPixelAnalyzer.RenderMap(Record.FilePath, "resample", dest),
+        nameof(ResampleImage), nameof(ResampleText));
+
+    public string ResampleText => ThumbnailService.Shared.GeneratedFailure(Record.Sha256, "resample") ?? "Making the resampling map...";
+
+    public Bitmap? CloneImage => GetGenerated("clone", ref _cloneLoading, dest => MagickPixelAnalyzer.RenderMap(Record.FilePath, "clone", dest),
+        nameof(CloneImage), nameof(CloneText));
+
+    public string CloneText => ThumbnailService.Shared.GeneratedFailure(Record.Sha256, "clone") ?? "Searching for copied areas...";
+
+    private bool _noiseLoading;
+    private bool _resampleLoading;
+    private bool _cloneLoading;
+
+    public string CloneCheckText => CheckById("A13")?.Detail ?? "";
+
+    /// <summary>JPEG quantization tables and markers, read again from the file (Sherloq's "JPEG structure").</summary>
+    public string JpegTablesText
+    {
+        get
+        {
+            if (!IsJpeg || !File.Exists(Record.FilePath) || Core.Metadata.JpegInspector.Read(Record.FilePath) is not { } j)
+            {
+                return "Only JPEG files have quantization tables.";
+            }
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"Quality (libjpeg scale): {j.Quality?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"}{(j.StandardTables ? ", standard tables" : ", custom tables")}");
+            sb.AppendLine($"Size {j.Width} × {j.Height}, {j.Components} components, sampling {j.Sampling}, {(j.Progressive ? "progressive" : "baseline")}");
+            sb.AppendLine($"Markers: {(j.HasJfif ? "JFIF " : "")}{(j.HasExif ? "EXIF " : "")}{(j.HasPhotoshopBlock ? "Photoshop (APP13) " : "")}{(j.HasAdobeMarker ? "Adobe (APP14) " : "")}{(j.ContentCredentials != null ? "C2PA " : "")}");
+            sb.AppendLine($"Fingerprint: {Core.Checks.CameraProfiles.Signature(j)}");
+            void Table(string name, int[]? t)
+            {
+                if (t == null)
+                {
+                    return;
+                }
+
+                sb.AppendLine().AppendLine(name);
+                for (var r = 0; r < 8; r++)
+                {
+                    sb.AppendLine(string.Join(" ", t.Skip(r * 8).Take(8).Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(4))));
+                }
+            }
+
+            Table("Luminance quantization table", j.LumaTable);
+            Table("Colour quantization table", j.ChromaTable);
+            return sb.ToString();
+        }
+    }
+
+    // ----- 0.8.0 organising (Immich ideas) -----
+
+    public int Rating
+    {
+        get => Record.Rating;
+        set
+        {
+            if (Record.Rating != value)
+            {
+                Record.Rating = Math.Clamp(value, 0, 5);
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(RatingText));
+            }
+        }
+    }
+
+    public string RatingText => Record.Rating == 0 ? "" : new string('★', Record.Rating);
+
+    public bool Favourite
+    {
+        get => Record.Favourite;
+        set
+        {
+            if (Record.Favourite != value)
+            {
+                Record.Favourite = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public UserLabel Label
+    {
+        get => Record.UserLabel;
+        set
+        {
+            if (Record.UserLabel != value)
+            {
+                Record.UserLabel = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(LabelText));
+                OnPropertyChanged(nameof(IsLabelledOriginal));
+                OnPropertyChanged(nameof(IsLabelledEdited));
+            }
+        }
+    }
+
+    public bool IsLabelledOriginal => Record.UserLabel == UserLabel.Original;
+    public bool IsLabelledEdited => Record.UserLabel == UserLabel.Edited;
+
+    public string LabelText => Record.UserLabel switch
+    {
+        UserLabel.Original => "You marked it as original",
+        UserLabel.Edited => "You marked it as edited",
+        _ => "",
+    };
+
+    public string? Notes
+    {
+        get => Record.Notes;
+        set
+        {
+            if (Record.Notes != value)
+            {
+                Record.Notes = string.IsNullOrWhiteSpace(value) ? null : value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public System.Collections.ObjectModel.ObservableCollection<string> Tags { get; private set; } = new();
+
+    public string TagsText => string.Join(", ", Record.Tags);
+
+    public void TagsChanged()
+    {
+        Tags = new(Record.Tags);
+        OnPropertyChanged(nameof(Tags));
+        OnPropertyChanged(nameof(TagsText));
+        OnPropertyChanged(nameof(HasTags));
+    }
+
+    public bool HasTags => Record.Tags.Count > 0;
+
+    public string? OcrText => string.IsNullOrWhiteSpace(Record.OcrText) ? null : Record.OcrText;
+    public bool HasOcrText => OcrText != null;
+
+    public IReadOnlyList<GeoHint> GeoHints => Record.GeoHints;
+    public bool HasGeoHints => !HasLocation && Record.GeoHints.Count > 0;
+    public bool HasNoClearHint => !HasLocation && Record.GeoHints.Count == 0 && Record.ClipEmbedding is { Length: > 0 };
+
+    public void AnalysisChanged()
+    {
+        OnPropertyChanged(nameof(OcrText));
+        OnPropertyChanged(nameof(HasOcrText));
+        OnPropertyChanged(nameof(GeoHints));
+        OnPropertyChanged(nameof(HasGeoHints));
+        OnPropertyChanged(nameof(HasNoClearHint));
+    }
+
+    /// <summary>Number of hidden copies when similar files are stacked (0: not a stack top).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StackText), nameof(IsStackTop))]
+    private int _stackCount;
+
+    public bool IsStackTop => StackCount > 0;
+    public string StackText => StackCount > 0 ? $"+{StackCount}" : "";
+
+    /// <summary>Content search score (0 to 100), shown while searching by content.</summary>
+    [ObservableProperty]
+    private int _matchScore;
+
+    // Group keys for the list
+    public string DayGroup => Taken?.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No date";
+    public string MonthGroup => Taken?.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No date";
+    public string CountryGroup => Record.CountryCode is { } c ? Core.Places.PlaceIndex.Shared.CountryName(c) : HasLocation ? "Unknown country" : "No location";
+    public string CameraGroup => CameraText;
+    public string FolderGroup => Folder;
+    public string ResultGroup => VerdictText;
+
     public CheckItemViewModel? CheckById(string id) => Checks.FirstOrDefault(c => c.Id == id);
 
     public string PreviewCheckText => CheckById("A04")?.Detail ?? "";
@@ -396,7 +575,8 @@ public sealed partial class PhotoItemViewModel : ObservableObject
         var s = search.Trim();
         return Contains(Record.FileName, s) || Contains(Record.FilePath, s) || Contains(Record.CameraMake, s) ||
                Contains(Record.CameraModel, s) || Contains(Record.Software, s) || Contains(Record.Place, s) ||
-               Contains(VerdictText, s) || Contains(SourceText, s);
+               Contains(VerdictText, s) || Contains(SourceText, s) || Contains(Record.Notes, s) || Contains(Record.OcrText, s) ||
+               Record.Tags.Any(t => Contains(t, s));
 
         static bool Contains(string? hay, string needle) =>
             hay != null && hay.Contains(needle, StringComparison.OrdinalIgnoreCase);

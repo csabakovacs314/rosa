@@ -113,6 +113,7 @@ public sealed partial class MatchViewModel : ObservableObject
         _located = located;
         _track = Array.Empty<TrackPoint>();
         Proposals.Clear();
+        ClockOffsetMinutes = 0;
         SourceText = null;
         ErrorText = null;
         FromLibrary = false;
@@ -210,7 +211,8 @@ public sealed partial class MatchViewModel : ObservableObject
         if (_track.Count > 0 && _candidates.Count > 0)
         {
             var byId = _candidates.ToDictionary(c => c.Id);
-            foreach (var m in LocationMatcher.Match(_candidates.Select(c => c.Record), _track, SelectedTolerance.Value, SelectedZone.Zone))
+            foreach (var m in LocationMatcher.Match(_candidates.Select(c => c.Record), _track, SelectedTolerance.Value, SelectedZone.Zone,
+                         TimeSpan.FromMinutes(ClockOffsetMinutes)))
             {
                 var source = "Location history";
                 if (FromLibrary)
@@ -226,7 +228,57 @@ public sealed partial class MatchViewModel : ObservableObject
         }
 
         Changed();
+        PreviewChanged?.Invoke();
     }
+
+    // ----- 0.8: the track on the map and the camera clock (ideas from GottenGeography and GpsPrune) -----
+
+    /// <summary>How far the camera clock was ahead (+) or behind (-), in minutes. Moves every photo along the track.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClockOffsetText))]
+    private double _clockOffsetMinutes;
+
+    partial void OnClockOffsetMinutesChanged(double value) => Recompute();
+
+    public string ClockOffsetText
+    {
+        get
+        {
+            var m = (int)Math.Round(ClockOffsetMinutes);
+            if (m == 0)
+            {
+                return "The camera clock was right";
+            }
+
+            var t = TimeSpan.FromMinutes(Math.Abs(m));
+            var text = t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : $"{t.Minutes} min";
+            return m > 0 ? $"The camera clock was {text} ahead" : $"The camera clock was {text} behind";
+        }
+    }
+
+    [RelayCommand]
+    private void ShiftClock(string minutes) =>
+        ClockOffsetMinutes = Math.Clamp(ClockOffsetMinutes + double.Parse(minutes, System.Globalization.CultureInfo.InvariantCulture), -1440, 1440);
+
+    /// <summary>The loaded track, thinned out for drawing (at most 5,000 points).</summary>
+    public IReadOnlyList<TrackPoint> TrackForMap
+    {
+        get
+        {
+            if (_track.Count <= 5000)
+            {
+                return _track;
+            }
+
+            var step = _track.Count / 5000.0;
+            return Enumerable.Range(0, 5000).Select(i => _track[(int)(i * step)]).ToList();
+        }
+    }
+
+    /// <summary>Raised when the track or the proposals change, so the map can draw them.</summary>
+    public event Action? PreviewChanged;
+
+    partial void OnIsOpenChanged(bool value) => PreviewChanged?.Invoke();
 
     private void OnProposalChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Changed();
 
