@@ -47,7 +47,7 @@ public sealed class BaseMapData
 
     private static BaseMapData Load()
     {
-        using var raw = Assembly.GetExecutingAssembly().GetManifestResourceStream("PhotoLocator.Core.Figures.basemap.bin.gz")
+        using var raw = Assembly.GetExecutingAssembly().GetManifestResourceStream("PhotoLocator.Core.Figures.naturalearth10m.gz")
                         ?? throw new InvalidOperationException("The base map is missing from the app.");
         using var gz = new GZipStream(raw, CompressionMode.Decompress);
         using var ms = new MemoryStream();

@@ -18,6 +18,7 @@
     <EmbeddedResource Include="Places\places.tsv.gz" LogicalName="PhotoLocator.Core.Places.places.tsv.gz" />
     <EmbeddedResource Include="Places\countries.tsv" LogicalName="PhotoLocator.Core.Places.countries.tsv" />
     <!-- Natural Earth 1:10m land, islands, lakes, rivers and borders, public domain (made by tools/make_basemap.py) -->
-    <EmbeddedResource Include="Figures\basemap.bin.gz" LogicalName="PhotoLocator.Core.Figures.basemap.bin.gz" />
+    <!-- no dots in the name before .gz: Windows MSBuild reads "x.bin.gz" as a resource for the language "bin" and moves it out -->
+    <EmbeddedResource Include="Figures\naturalearth10m.gz" LogicalName="PhotoLocator.Core.Figures.naturalearth10m.gz" WithCulture="false" />
   </ItemGroup>
 </Project>
