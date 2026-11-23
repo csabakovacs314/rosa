@@ -409,8 +409,9 @@ public class Features050Tests
 
         vm.AddWatchedFolder(folder);
         Assert.True(vm.HasWatchedFolders);
-        Assert.True(Ui.WaitFor(() => repo.Count() == Ui.PhotoCount + 1, 30000), "the new photo was not added");
-        Assert.Contains("watched", vm.Message ?? "");
+        // The photo is in the database a moment before the import finishes and reports it
+        Assert.True(Ui.WaitFor(() => repo.Count() == Ui.PhotoCount + 1 && vm.IsIdle && (vm.Message ?? "").Contains("watched"), 30000),
+            $"the new photo was not added and reported: {repo.Count()} photos, message '{vm.Message}'");
         vm.RemoveWatchedFolderCommand.Execute(folder);
         Assert.False(vm.HasWatchedFolders);
     }
