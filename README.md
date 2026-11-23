@@ -1,4 +1,4 @@
-# Photo Location Identifier (PhotoLocator) 0.8.0
+# Photo Location Identifier (PhotoLocator) 0.9.0
 
 Windows app (Android later) that reads where and when photos were taken, checks them for signs
 of editing, keeps everything in a local database, shows the photos on a map and exports to Excel.
@@ -7,7 +7,7 @@ Idea by Csaba Kovacs. Phase 3.
 
 ## Run it
 
-- `PhotoLocator-Setup-0.8.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. Uninstall from Windows Settings > Apps.
+- `PhotoLocator-Setup-0.9.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. Uninstall from Windows Settings > Apps.
 - `app\PhotoLocator.exe` is the same app as a portable exe (no install, no .NET needed).
 - First start: drag the `samples` folder onto the window to try it with the 21 synthetic photos. A short tour explains the window (F1 shows it again).
 - Optional AI pack (folder `PhotoLocator-AI-pack`, about 650 MB): Settings > AI pack > Install. Adds search by
@@ -24,7 +24,7 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 
 To open in Visual Studio or Rider: `PhotoLocator.sln`.
 
-## What it does in 0.8.0
+## What it does in 0.9.0
 
 | Area | Status |
 |---|---|
@@ -51,6 +51,12 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | Location history: camera clock offset, track and proposals drawn on the map | Done (0.8.0) |
 | Text in pictures (Windows OCR) found by search | Done (0.8.0, Windows 10/11) |
 | AI pack: search by content (CLIP), place guess for photos without GPS (GeoCLIP) | Done (0.8.0, optional download) |
+| Map of where the photo was taken in the photo details | Done (0.9.0) |
+| Maps for papers (switch on in Settings): studio, wizard or study layout | Done (0.9.0) |
+| Figure export: PNG with its size in cm (300 dpi), PDF, SVG, copy to the clipboard for Word and Google Docs | Done (0.9.0) |
+| Species symbols (shape and colour), legend with counts, scale bar, north arrow, locator map, numbers and a matching table | Done (0.9.0) |
+| One map per year or per species, presence in 1, 2 or 10 km grid squares, rounded positions for sensitive sites | Done (0.9.0) |
+| Colleagues' tables (CSV, Excel): degrees, DMS, Irish and British grid references, tetrads, ITM; Darwin Core export; study files to share | Done (0.9.0) |
 | Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
 | Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |
@@ -112,6 +118,7 @@ docs/evaluation.md          how well the checks work, and what the numbers do no
 tools/make_samples.py       regenerates the samples (pip install pillow piexif pillow-heif numpy)
 tools/make_corpus.py        makes the evaluation corpus (originals and six kinds of edit)
 tools/make_places.py        builds the offline place name table from GeoNames
+tools/make_basemap.py       packs the Natural Earth base map for figures
 ```
 
 ## Third-party components
@@ -125,7 +132,8 @@ c2pa.net / ContentAuthenticity and c2pa-rs (MIT / Apache 2.0) with the C2PA trus
 Avalonia.Controls.PanAndZoom (MIT). AI pack: OpenAI CLIP ViT-L/14 (MIT) and GeoCLIP (MIT, Vivanco Cepeda et al., NeurIPS 2023),
 converted to ONNX. Ideas taken from Sherloq (forensic views), Immich (content search, albums, stacks) and
 geotagging tools such as GeoSetter and digiKam (film strip, clock offset, track preview).
-Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py.
+Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py. Plain base map for figures: Natural Earth 1:10m (public domain), bundled.
+Lato Italic added (SIL Open Font License) for species names on figures.
 Map data © OpenStreetMap contributors (ODbL); street tiles from tile.openstreetmap.org under the OSM tile usage policy
 (light personal use, cached). Terrain: OpenTopoMap (CC BY-SA). Satellite: Sentinel-2 cloudless 2020 by EOX IT Services
 (CC BY-NC-SA 4.0, contains modified Copernicus Sentinel data), for non-commercial use only.

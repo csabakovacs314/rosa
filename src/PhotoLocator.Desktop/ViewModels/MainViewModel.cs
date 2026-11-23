@@ -135,6 +135,7 @@ public sealed partial class MainViewModel : ObservableObject
         _mapLayer = Settings.MapLayer is "Terrain" or "Satellite" ? Settings.MapLayer : "Street";
         _showRoute = Settings.ShowRoute;
         Match = new MatchViewModel(this);
+        Figures = new FiguresViewModel(this);
         InitShell();
     }
 
@@ -259,7 +260,7 @@ public sealed partial class MainViewModel : ObservableObject
     // ----- Inspector (concept D) -----
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(InspectorPositionText))]
+    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(InspectorPositionText), nameof(ShowEmptyState))]
     [NotifyCanExecuteChangedFor(nameof(NextPhotoCommand), nameof(PreviousPhotoCommand), nameof(CloseInspectorCommand))]
     private bool _isInspectorOpen;
 
@@ -284,7 +285,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(n);
         }
     }
-    public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen;
+    public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen && !IsFiguresOpen;
 
     public string InspectorPositionText =>
         SelectedPhoto != null && Photos.IndexOf(SelectedPhoto) is >= 0 and var i ? $"{i + 1} of {Photos.Count}" : "";
@@ -311,7 +312,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasMultiSelection => SelectedItems.Count > 1;
     public bool ShowSingleDetails => SelectedPhoto != null && SelectedItems.Count <= 1;
     public bool HasMessage => !string.IsNullOrEmpty(Message);
-    public bool ShowEmptyState => LibraryCount == 0;
+    public bool ShowEmptyState => LibraryCount == 0 && !IsFiguresOpen;
     public bool ShowLibrary => LibraryCount > 0;
     public string ListTitle => SelectedNav?.Title ?? "All photos";
     public string ListCountText => Photos.Count == 1 ? "1 photo" : $"{Photos.Count} photos";
@@ -447,6 +448,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedPhotoChanged(PhotoItemViewModel? value)
     {
         OnPropertyChanged(nameof(InspectorPositionText));
+        RenderDetailsMap();
         NextPhotoCommand.NotifyCanExecuteChanged();
         PreviousPhotoCommand.NotifyCanExecuteChanged();
         if (!_syncingSelection)
@@ -1056,6 +1058,22 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsPaletteOpen = false;
         }
+        else if (Figures.Import.IsOpen)
+        {
+            Figures.Import.IsOpen = false;
+        }
+        else if (Figures.Wizard.Import.IsOpen)
+        {
+            Figures.Wizard.Import.IsOpen = false;
+        }
+        else if (Figures.Wizard.IsOpen)
+        {
+            Figures.Wizard.IsOpen = false;
+        }
+        else if (IsFiguresOpen && (Figures.IsAddingPoints || Figures.IsMovingRecord))
+        {
+            Figures.StopPointerCommand.Execute(null);
+        }
         else if (IsHistoryOpen)
         {
             IsHistoryOpen = false;
@@ -1091,6 +1109,10 @@ public sealed partial class MainViewModel : ObservableObject
         else if (IsInspectorOpen)
         {
             IsInspectorOpen = false;
+        }
+        else if (IsFiguresOpen)
+        {
+            CloseFigures();
         }
         else if (IsNavOpen)
         {
@@ -1150,6 +1172,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     private string? _lastOutput;
+
+    /// <summary>The last file saved, for the Open button of the message.</summary>
+    public string? LastOutput
+    {
+        get => _lastOutput;
+        set => _lastOutput = value;
+    }
 
     [RelayCommand]
     private void OpenLastOutput()

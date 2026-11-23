@@ -20,6 +20,7 @@
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportCommand}" />
     <KeyBinding Gesture="Ctrl+F" Command="{Binding FocusSearchCommand}" />
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowListCommand}" />
+    <KeyBinding Gesture="Ctrl+D4" Command="{Binding OpenFiguresCommand}" />
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowGridCommand}" />
     <KeyBinding Gesture="Ctrl+D3" Command="{Binding ShowMapCommand}" />
     <KeyBinding Gesture="Ctrl+M" Command="{Binding ShowSelectedOnMapCommand}" />
@@ -231,6 +232,9 @@
       </Grid>
 
       <views:InspectorView IsVisible="{Binding IsInspectorOpen}" />
+      <Panel IsVisible="{Binding IsFiguresOpen}">
+        <views:FiguresView x:Name="FiguresWorkspace" DataContext="{Binding Figures}" />
+      </Panel>
 
       <!-- Library: filters, list / grid / map, details -->
       <Grid x:Name="LibraryGrid" IsVisible="{Binding ShowLibraryContent}" ColumnDefinitions="210,*,360">
@@ -416,6 +420,14 @@
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <PathIcon Data="{StaticResource IconMap}" />
                     <TextBlock Text="{Binding MapTabText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="viewtab" IsChecked="{Binding IsFiguresOpen, Mode=OneWay}" Command="{Binding OpenFiguresCommand}" IsVisible="{Binding MapsForPapers}"
+                              ToolTip.Tip="Maps for papers: figures with species symbols, legend and scale bar, for Word or Google Docs (Ctrl+4)"
+                              AutomationProperties.Name="Figures for papers" x:Name="FiguresTab">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource IconLayers}" />
+                    <TextBlock Text="Figures" VerticalAlignment="Center" />
                   </StackPanel>
                 </ToggleButton>
               </StackPanel>
@@ -798,6 +810,8 @@
                       </Button.Flyout>
                     </Button>
                     <Button Classes="cmd" Content="Rename files..." Command="{Binding OpenRenameCommand}" ToolTip.Tip="New names from date, place and camera (F2)" />
+                    <Button Classes="cmd" Content="Make a map of these..." Command="{Binding MakeMapOfSelectionCommand}" IsVisible="{Binding MapsForPapers}"
+                            ToolTip.Tip="A figure for a paper or report, with a symbol per species (tag)" />
                   </WrapPanel>
                   <Grid ColumnDefinitions="*,Auto">
                     <AutoCompleteBox Text="{Binding NewTag}" ItemsSource="{Binding AllTags}" Watermark="Add tags to all (comma between)" FilterMode="ContainsOrdinal"
@@ -875,6 +889,9 @@
       <views:MatchView IsVisible="{Binding Match.IsOpen}" />
       <views:SettingsView x:Name="SettingsSheet" IsVisible="{Binding IsSettingsOpen}" Focusable="True" />
       <views:ViewerView x:Name="Viewer" IsVisible="{Binding IsViewerOpen}" />
+      <views:FigureWizardView x:Name="FigureWizard" DataContext="{Binding Figures.Wizard}" IsVisible="{Binding IsOpen}" />
+      <views:TableImportView DataContext="{Binding Figures.Wizard.Import}" IsVisible="{Binding IsOpen}" />
+      <views:TableImportView x:Name="TableImport" DataContext="{Binding Figures.Import}" IsVisible="{Binding IsOpen}" />
       <views:OverlayViews />
 
       <!-- First-run tour -->

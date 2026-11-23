@@ -148,6 +148,34 @@ public sealed class PlaceIndex
 
     public string CountryName(string? code) => code != null && _countries.TryGetValue(code, out var c) ? c : code ?? "Unknown";
 
+    /// <summary>The biggest places inside a box, largest first (town labels on a figure map).</summary>
+    public IReadOnlyList<Place> InBox(double south, double west, double north, double east, int max = 12, int minPopulation = 1000)
+    {
+        var found = new List<int>();
+        for (var cy = (int)Math.Floor(south / CellDegrees); cy <= (int)Math.Floor(north / CellDegrees); cy++)
+        {
+            for (var cx = (int)Math.Floor(west / CellDegrees); cx <= (int)Math.Floor(east / CellDegrees); cx++)
+            {
+                if (!_cells.TryGetValue((cy, cx), out var list))
+                {
+                    continue;
+                }
+
+                foreach (var i in list)
+                {
+                    if (_lat[i] >= south && _lat[i] <= north && _lon[i] >= west && _lon[i] <= east && _pop[i] >= minPopulation)
+                    {
+                        found.Add(i);
+                    }
+                }
+            }
+        }
+
+        return found.OrderByDescending(i => _pop[i]).Take(max)
+            .Select(i => new Place(_names[i], _lat[i], _lon[i], _cc[i], _countries.TryGetValue(_cc[i], out var c) ? c : _cc[i], _pop[i], 0))
+            .ToList();
+    }
+
     /// <summary>Nearest place within <paramref name="maxKm"/>, or null (at sea, in the wilderness).</summary>
     public Place? Nearest(double lat, double lon, double maxKm = 60)
     {

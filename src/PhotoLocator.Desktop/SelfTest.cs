@@ -124,6 +124,26 @@ public static class SelfTest
                 Line("info  AI pack not installed (optional)");
             }
 
+            // 0.9.0: figures for papers (SkiaSharp PNG with dpi, PDF, SVG, embedded fonts, Natural Earth base map, grid references)
+            {
+                var recs = photos.Where(p => p.HasLocation).Select((p, i) => new Core.Figures.StudyRecord
+                {
+                    Id = i + 1, Group = i % 2 == 0 ? "Reynoutria japonica" : "Impatiens glandulifera", Latitude = p.Latitude!.Value, Longitude = p.Longitude!.Value, Date = p.TakenLocal,
+                }).ToList();
+                var groups = new List<Core.Figures.GroupStyle> { Core.Figures.GroupDefaults.For("Reynoutria japonica", 0), Core.Figures.GroupDefaults.For("Impatiens glandulifera", 1) };
+                var fspec = new Core.Figures.FigureSpec();
+                (fspec.CentreLat, fspec.CentreLon, fspec.WidthKm) = Core.Figures.FigureData.FitArea(recs.Select(r => (r.Latitude, r.Longitude)).ToList(), 11 / 16.0);
+                var input = new Figures.FigureInput { Spec = fspec, Points = Core.Figures.FigureData.Points(recs, fspec, groups), Groups = groups };
+                var png = Figures.FigureRenderer.Png(input, out var flayout);
+                File.WriteAllBytes(Path.Combine(work, "figure.png"), png);
+                using var pdfStream = File.Create(Path.Combine(work, "figure.pdf"));
+                Figures.FigureRenderer.Pdf(input, pdfStream, "Self-test");
+                Check(png.Length > 50_000 && flayout.Markers.Count > 0 && pdfStream.Length > 10_000, $"figure for a paper drawn (PNG {png.Length / 1024} KB, PDF {pdfStream.Length / 1024} KB, {flayout.Markers.Count} symbols)");
+                var cobh = Core.Figures.GridRef.Parse("W 7570 6870");
+                Check(cobh != null && Core.Places.PlaceIndex.Shared.Nearest(cobh.Latitude, cobh.Longitude)?.Name is "Cobh" or "Passage West" or "Carrigaline" or "Ringaskiddy" or "Monkstown",
+                    $"Irish grid reference W 7570 6870 lands near {Core.Places.PlaceIndex.Shared.Nearest(cobh!.Latitude, cobh.Longitude)?.Name}");
+            }
+
             var rendered = 0;
             foreach (var p in photos)
             {

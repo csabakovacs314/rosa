@@ -24,6 +24,29 @@
                          AutomationProperties.Name="{Binding SelectedPhoto.FileName, StringFormat='Preview of {0}'}" />
                 </Panel>
               </Border>
+
+              <!-- Where it was taken: a real map, big enough to recognise the place -->
+              <Border x:Name="DetailsMapBorder" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" Height="210"
+                      IsVisible="{Binding SelectedPhoto.HasLocation, FallbackValue=False}">
+                <Panel>
+                  <Image Source="{Binding DetailsMap}" Stretch="UniformToFill" AutomationProperties.Name="{Binding SelectedPhoto.PlaceText, StringFormat='Map of where the photo was taken: {0}'}" />
+                  <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Spacing="4">
+                    <Button Classes="icon" Background="White" Width="32" Height="32" Command="{Binding DetailsMapZoomInCommand}" AutomationProperties.Name="Zoom the small map in" ToolTip.Tip="Closer">
+                      <PathIcon Data="{StaticResource IconAdd}" Foreground="#FF1B1B1B" />
+                    </Button>
+                    <Button Classes="icon" Background="White" Width="32" Height="32" Command="{Binding DetailsMapZoomOutCommand}" AutomationProperties.Name="Zoom the small map out" ToolTip.Tip="Further">
+                      <PathIcon Data="{StaticResource IconMinus}" Foreground="#FF1B1B1B" />
+                    </Button>
+                  </StackPanel>
+                  <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2" CornerRadius="3" Background="#E6FFFFFF">
+                    <TextBlock Text="{Binding DetailsMapText}" FontSize="11" Foreground="#FF1B1B1B" />
+                  </Border>
+                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Classes="cmd" MinHeight="28" Padding="10,0" Background="White"
+                          Command="{Binding ShowDetailsOnMapCommand}" ToolTip.Tip="Open the large map at this photo">
+                    <TextBlock Text="Larger map" Foreground="#FF1B1B1B" />
+                  </Button>
+                </Panel>
+              </Border>
               <WrapPanel>
                 <Button Classes="cmd accent" Margin="0,0,8,8" Command="{Binding OpenInspectorCommand}"
                         ToolTip.Tip="Look at the evidence: all checks, error level, embedded preview and similar files (Ctrl+I, or double-click)">
@@ -51,6 +74,7 @@
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                       <MenuItem Header="PDF report" Command="{Binding PdfReportCommand}" InputGesture="Ctrl+P" />
                       <MenuItem Header="Large viewer" Command="{Binding OpenViewerCommand}" InputGesture="F11" />
+                      <MenuItem Header="Make a map for a paper..." Command="{Binding MakeMapOfSelectionCommand}" IsVisible="{Binding MapsForPapers}" />
                       <MenuItem Header="Evidence package (zip)..." Command="{Binding EvidencePackageCommand}" />
                       <MenuItem Header="Save a copy without location..." Command="{Binding PrivacyCopyCommand}" />
                       <MenuItem Header="Save a copy with the location written in..." Command="{Binding LocationCopyCommand}" />

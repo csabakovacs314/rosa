@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PhotoLocator.Desktop.ViewModels"
+             x:Class="PhotoLocator.Desktop.Views.FigureSettingsView"
+             x:DataType="vm:FigureSpecViewModel">
+  <StackPanel Spacing="12">
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="label" Text="Look" />
+        <TextBlock Text="Ready-made look" FontSize="12" Classes="secondary" />
+        <ComboBox ItemsSource="{Binding StyleNames}" SelectedIndex="{Binding StyleIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Ready-made look" />
+        <TextBlock Text="Base map" FontSize="12" Classes="secondary" />
+        <ComboBox ItemsSource="{Binding BaseMapNames}" SelectedIndex="{Binding BaseMapIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Base map" />
+        <Border Background="{DynamicResource WarnBarBrush}" CornerRadius="4" Padding="8,6" IsVisible="{Binding CoarseWarning}">
+          <TextBlock TextWrapping="Wrap" FontSize="12"
+                     Text="The plain coastline is rough at this size (about 1 km). For a harbour or a town choose Street map, pale grey." />
+        </Border>
+        <CheckBox IsChecked="{Binding BlackAndWhite}" Content="Black and white (shapes and greys)" />
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <TextBlock Text="Symbol size (pt)" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Column="1" Value="{Binding MarkerSizePt}" Increment="0.5" Minimum="3" Maximum="20" FormatString="0.#" Width="110" AutomationProperties.Name="Symbol size in points" />
+          <TextBlock Grid.Row="1" Text="Text size (pt)" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FontSizePt}" Increment="0.5" Minimum="5" Maximum="16" FormatString="0.#" Width="110" AutomationProperties.Name="Text size in points" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="label" Text="Size in the document" />
+        <ComboBox ItemsSource="{Binding SizeNames}" SelectedIndex="{Binding SizeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Size in the document" />
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <TextBlock Text="Width (cm)" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Column="1" Value="{Binding WidthCm}" Increment="0.5" Minimum="3" Maximum="40" FormatString="0.#" Width="110" AutomationProperties.Name="Width in centimetres" />
+          <TextBlock Grid.Row="1" Text="Height (cm)" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding HeightCm}" Increment="0.5" Minimum="3" Maximum="40" FormatString="0.#" Width="110" AutomationProperties.Name="Height in centimetres" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Resolution (dpi)" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding DpiChoices}" SelectedItem="{Binding Dpi}" Width="110" AutomationProperties.Name="Resolution in dots per inch" />
+        </Grid>
+        <TextBlock Text="{Binding SizeText}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="label" Text="On the map" Margin="0,0,0,6" />
+        <CheckBox IsChecked="{Binding Legend}" Content="Legend" />
+        <CheckBox IsChecked="{Binding LegendCounts}" Content="Number of records in the legend" Margin="24,0,0,0" IsEnabled="{Binding Legend}" />
+        <TextBox Text="{Binding LegendTitle}" Watermark="Legend title (empty: Records, 2024 to 2026)" Margin="24,2,0,6" IsEnabled="{Binding Legend}"
+                 AutomationProperties.Name="Legend title" />
+        <CheckBox IsChecked="{Binding ScaleBar}" Content="Scale bar" />
+        <CheckBox IsChecked="{Binding NorthArrow}" Content="North arrow" />
+        <CheckBox IsChecked="{Binding Inset}" Content="Locator map (where the area is)" />
+        <CheckBox IsChecked="{Binding Grid}" Content="Latitude and longitude lines" />
+        <CheckBox IsChecked="{Binding Numbers}" Content="Numbers that match the table" />
+        <CheckBox IsChecked="{Binding PlaceLabels}" Content="Town names (plain and satellite maps)" />
+        <CheckBox IsChecked="{Binding Frame}" Content="Frame" />
+        <TextBox Text="{Binding Title}" Watermark="Title on the figure (usually left empty: the caption says it)" Margin="0,6,0,0" AutomationProperties.Name="Title on the figure" />
+        <Expander Header="Positions" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+            <TextBlock Text="Legend" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding LegendCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="Legend position" />
+            <TextBlock Grid.Row="1" Text="Scale bar" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding ScaleCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="Scale bar position" />
+            <TextBlock Grid.Row="2" Text="North arrow" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding NorthCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="North arrow position" />
+            <TextBlock Grid.Row="3" Text="Locator map" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding InsetCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="Locator map position" />
+          </Grid>
+        </Expander>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="label" Text="Records" />
+        <ComboBox ItemsSource="{Binding PanelNames}" SelectedIndex="{Binding PanelsIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="One map or several" />
+        <ComboBox ItemsSource="{Binding GridSquareNames}" SelectedIndex="{Binding GridSquareIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Points or grid squares" />
+        <ComboBox ItemsSource="{Binding BlurNames}" SelectedIndex="{Binding BlurIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Exact or rounded positions" />
+        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
+          <TextBlock Text="Years" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding FromYear}" Watermark="from" AutomationProperties.Name="From year" />
+          <TextBlock Grid.Column="2" Text="to" VerticalAlignment="Center" />
+          <TextBox Grid.Column="3" Text="{Binding ToYear}" Watermark="to" AutomationProperties.Name="To year" />
+        </Grid>
+        <TextBlock Text="{Binding AreaText}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

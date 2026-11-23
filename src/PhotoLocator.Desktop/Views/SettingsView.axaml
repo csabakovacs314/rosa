@@ -56,6 +56,15 @@
             </StackPanel>
 
             <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Maps for papers" />
+              <TextBlock TextWrapping="Wrap" Classes="body2"
+                         Text="Figures with a symbol per species, legend, scale bar and locator map, saved for Word or Google Docs. Off keeps the app a simple photo checker." />
+              <ComboBox ItemsSource="{Binding FigureLayoutNames}" SelectedIndex="{Binding FigureLayoutIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Maps for papers" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
+                         Text="When on, a Figures tab appears beside Map (Ctrl+4). The layout can be changed there at any time; the figures stay the same." />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="Text in pictures" />
               <CheckBox IsChecked="{Binding ReadText}" Content="Read text in pictures, so search finds it (on this PC, Windows text recognition)" IsEnabled="{Binding OcrAvailable}" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding OcrStatusText}" />

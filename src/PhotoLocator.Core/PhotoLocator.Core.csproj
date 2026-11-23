@@ -17,5 +17,7 @@
     <!-- GeoNames places with 1,000+ inhabitants, CC BY 4.0, https://www.geonames.org (made by tools/make_places.py) -->
     <EmbeddedResource Include="Places\places.tsv.gz" LogicalName="PhotoLocator.Core.Places.places.tsv.gz" />
     <EmbeddedResource Include="Places\countries.tsv" LogicalName="PhotoLocator.Core.Places.countries.tsv" />
+    <!-- Natural Earth 1:10m land, islands, lakes, rivers and borders, public domain (made by tools/make_basemap.py) -->
+    <EmbeddedResource Include="Figures\basemap.bin.gz" LogicalName="PhotoLocator.Core.Figures.basemap.bin.gz" />
   </ItemGroup>
 </Project>

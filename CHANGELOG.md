@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.0 (23 Nov 2026): maps for papers
+
+The photo details now show a real map of where the photo was taken, below the picture, with zoom and a Larger map
+button (street map, or the offline map without internet).
+
+Maps for papers: figures of where species were found or photographed, ready for Word and Google Docs. Off by default,
+so the app stays a simple photo checker; switch it on in Settings > Maps for papers and pick a layout. The layout can be
+changed at any time; the figures stay the same.
+- Studio: one figure, the species list on the left, the figure in the middle, every option on the right.
+- Wizard: three steps (what to show, how it looks, save), for a map now and then. Can keep the result as a study.
+- Study: a project per paper with several figures, the records table, and one file to share with colleagues.
+
+Figures
+- Each species (the photo's tag, or the column of a table) gets its own shape and colour, so a grey print still works.
+  Scientific names are written in italics.
+- Legend with counts, scale bar, north arrow, locator map, latitude and longitude lines, town names, numbers that match
+  the table. Drag the legend, scale bar, north arrow or locator map to another corner.
+- Base maps: plain (Natural Earth coast, rivers, lakes and borders, offline, crisp at any size), pale street map,
+  street map, terrain, satellite.
+- One small map per year (cumulative: how a species spread) or per species; presence in 1, 2 or 10 km grid squares
+  (Irish Grid or British National Grid); positions rounded to 1 or 10 km for sensitive sites.
+- Sizes in cm (page width, half width, full page, slide or your own) at 150, 300 or 600 dpi. The PNG carries its dpi,
+  so Word and Google Docs insert it at the right size. Also PDF and SVG, and Copy picture for pasting with Ctrl+V.
+- A suggested caption with the counts, years and the base map credit; the records as an Excel table (numbers as on the
+  map) or as Darwin Core CSV for GBIF and biodiversity data centres.
+
+Records
+- Photos (all photos with a tag, or the selected ones; a photo moved on the map moves on every figure), points added
+  by clicking the figure, and colleagues' tables (CSV, Excel). The import guesses the columns and reads degrees,
+  degrees-minutes-seconds, Irish and British grid references (W 7570 6870, TQ 30 80, tetrads like W76K), ITM and Irish
+  Grid eastings and northings, and shows the nearest town of the first rows so a wrong guess is seen at once.
+- Study files (.plstudy): records, symbols and figures in one file for a colleague.
+
+Library: schema 4 (studies, records, symbols, figures).
+
 ## 0.8.0 (23 Nov 2026): organise, verify, find places
 
 Evidence (ideas from Sherloq, c2pa.net)

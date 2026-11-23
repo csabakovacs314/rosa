@@ -37,6 +37,7 @@
           <SolidColorBrush x:Key="WarnBarBrush" Color="#FFF4CE" />
           <SolidColorBrush x:Key="WarnBarBorderBrush" Color="#E8C96A" />
           <SolidColorBrush x:Key="ErrorCardBrush" Color="#FDE7E9" />
+          <SolidColorBrush x:Key="ErrorTextBrush" Color="#B3261E" />
           <SolidColorBrush x:Key="ErrorCardBorderBrush" Color="#E8A5AA" />
           <SolidColorBrush x:Key="DropOverlayBrush" Color="#CCE5EEF8" />
           <SolidColorBrush x:Key="ScrimBrush" Color="#66000000" />
@@ -61,6 +62,7 @@
           <SolidColorBrush x:Key="WarnBarBrush" Color="#443514" />
           <SolidColorBrush x:Key="WarnBarBorderBrush" Color="#7A6223" />
           <SolidColorBrush x:Key="ErrorCardBrush" Color="#4A2427" />
+          <SolidColorBrush x:Key="ErrorTextBrush" Color="#FFB4AB" />
           <SolidColorBrush x:Key="ErrorCardBorderBrush" Color="#7A3B3B" />
           <SolidColorBrush x:Key="DropOverlayBrush" Color="#CC1F3A57" />
           <SolidColorBrush x:Key="ScrimBrush" Color="#99000000" />

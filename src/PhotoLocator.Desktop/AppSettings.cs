@@ -47,6 +47,14 @@ public sealed class AppSettings
     public string? LibraryPath { get; set; }
     public List<string> RecentLibraries { get; set; } = new();
 
+    /// <summary>Maps for papers: "Off" (the simple photo checker), "Studio", "Wizard" or "Study".</summary>
+    public string FigureLayout { get; set; } = "Off";
+
+    public long? FigureStudyId { get; set; }
+
+    /// <summary>Width in km of the map in the photo details.</summary>
+    public double DetailsMapKm { get; set; } = 2;
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string DefaultPath => Path.Combine(AppPaths.DataFolder, "settings.json");
