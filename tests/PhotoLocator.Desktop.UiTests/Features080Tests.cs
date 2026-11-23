@@ -359,7 +359,8 @@ public class Features080Tests
         var (w, vm, repo, _) = await Library();
         vm.OpenSettingsCommand.Execute(null);
         Ui.Pump(10);
-        Assert.Contains("Not installed", vm.AiStatusText);
+        // either state is fine: the PC that builds may have the AI pack installed
+        Assert.True(vm.AiStatusText.StartsWith("Not installed", StringComparison.Ordinal) || vm.AiStatusText.StartsWith("Installed in", StringComparison.Ordinal), vm.AiStatusText);
         Assert.Equal(repo.DatabasePath, vm.LibraryPathText);
         Ui.Shot(w, "61-settings.png");
     }
