@@ -182,6 +182,12 @@ public sealed class MapController
     /// <summary>True once the map knows its size on screen (before that, positions on screen mean nothing).</summary>
     public bool HasViewport => _map.Navigator.Viewport is { Width: > 0, Height: > 0, Resolution: > 0 };
 
+    /// <summary>The control has a size on screen (zooming before that is lost).</summary>
+    private bool HasSize => _map.Navigator.Viewport is { Width: > 0, Height: > 0 };
+
+    /// <summary>A zoom asked for before the map had a size; done as soon as it has one.</summary>
+    private Action? _pendingZoom;
+
     /// <summary>Number of track points and proposed positions drawn (for tests).</summary>
     public int TrackPointCount { get; private set; }
     public int PreviewCount { get; private set; }
@@ -274,6 +280,16 @@ public sealed class MapController
 
     private void OnViewportChanged()
     {
+        if (HasSize && _pendingZoom is { } zoom)
+        {
+            _pendingZoom = null;
+            zoom();
+        }
+        else if (HasSize && _map.Navigator.Viewport.Resolution <= 0)
+        {
+            ZoomToAll(0);
+        }
+
         // Moves asked for before the map had its size on screen are done now
         if (HasViewport && _pendingGoTo is { } g)
         {
@@ -618,6 +634,12 @@ public sealed class MapController
 
     public void ZoomToAll(long duration = 300)
     {
+        if (!HasSize)
+        {
+            _pendingZoom = () => ZoomToAll(0);
+            return;
+        }
+
         var points = _vm.Photos.Where(p => p.HasLocation)
             .Select(p => ToPoint(p.Record.Longitude!.Value, p.Record.Latitude!.Value))
             .ToList();
@@ -643,6 +665,12 @@ public sealed class MapController
 
     public void ShowPhoto(long id, long duration = 300)
     {
+        if (!HasSize)
+        {
+            _pendingZoom = () => ShowPhoto(id, 0);
+            return;
+        }
+
         var p = _vm.AllPhotos.FirstOrDefault(x => x.Id == id);
         if (p is { HasLocation: true })
         {
