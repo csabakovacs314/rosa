@@ -7,7 +7,7 @@ namespace PhotoLocator.Core.Storage;
 /// <summary>SQLite library. One file, works the same on Windows and Android.</summary>
 public sealed class PhotoRepository
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private const string IsoLocal = "yyyy-MM-dd'T'HH:mm:ss";
     private const string IsoUtc = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
@@ -54,6 +54,30 @@ public sealed class PhotoRepository
             return;
         }
 
+        if (version < 1)
+        {
+            CreateV1(c);
+        }
+
+        if (version < 2)
+        {
+            // 0.5.0: perceptual hash (similar photos) and where the file came from
+            using var tx2 = c.BeginTransaction();
+            using var alter = c.CreateCommand();
+            alter.Transaction = tx2;
+            alter.CommandText = """
+                ALTER TABLE photos ADD COLUMN phash INTEGER;
+                ALTER TABLE photos ADD COLUMN source_kind INTEGER NOT NULL DEFAULT 4;
+                CREATE INDEX IF NOT EXISTS ix_photos_folder ON photos(file_path);
+                PRAGMA user_version = 2;
+                """;
+            alter.ExecuteNonQuery();
+            tx2.Commit();
+        }
+    }
+
+    internal static void CreateV1(SqliteConnection c)
+    {
         using var tx = c.BeginTransaction();
         using var cmd = c.CreateCommand();
         cmd.Transaction = tx;
@@ -117,11 +141,11 @@ public sealed class PhotoRepository
                 INSERT INTO photos (sha256, file_path, file_name, file_size, mime_type, file_type, width, height, read_error,
                     taken_local, tz_offset, modified_local, camera_make, camera_model, lens_model, software, creator_tool,
                     lat, lon, altitude_m, accuracy_m, direction_deg, gps_time_utc, location_source, place, country_code,
-                    verdict, fail_count, warn_count, engine_version, checked_utc, imported_utc, reviewed, notes)
+                    verdict, fail_count, warn_count, engine_version, checked_utc, imported_utc, reviewed, notes, phash, source_kind)
                 VALUES ($sha, $path, $name, $size, $mime, $ftype, $w, $h, $err,
                     $taken, $tz, $mod, $make, $model, $lens, $sw, $tool,
                     $lat, $lon, $alt, $acc, $dir, $gps, $src, $place, $cc,
-                    $verdict, $fails, $warns, $engine, $checked, $imported, $reviewed, $notes);
+                    $verdict, $fails, $warns, $engine, $checked, $imported, $reviewed, $notes, $phash, $skind);
                 SELECT last_insert_rowid();
                 """;
             AddPhotoParameters(cmd, p);
@@ -149,7 +173,7 @@ public sealed class PhotoRepository
                     creator_tool = $tool, lat = $lat, lon = $lon, altitude_m = $alt, accuracy_m = $acc, direction_deg = $dir,
                     gps_time_utc = $gps, location_source = $src, place = $place, country_code = $cc, verdict = $verdict,
                     fail_count = $fails, warn_count = $warns, engine_version = $engine, checked_utc = $checked,
-                    imported_utc = $imported, reviewed = $reviewed, notes = $notes
+                    imported_utc = $imported, reviewed = $reviewed, notes = $notes, phash = $phash, source_kind = $skind
                 WHERE id = $id;
                 """;
             AddPhotoParameters(cmd, p);
@@ -209,6 +233,8 @@ public sealed class PhotoRepository
         cmd.Parameters.AddWithValue("$imported", p.ImportedUtc.ToString(IsoUtc, CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$reviewed", p.Reviewed ? 1 : 0);
         cmd.Parameters.AddWithValue("$notes", Db(p.Notes));
+        cmd.Parameters.AddWithValue("$phash", Db(p.PerceptualHash));
+        cmd.Parameters.AddWithValue("$skind", (int)p.Source);
     }
 
     private static void WriteChecks(SqliteConnection c, SqliteTransaction tx, PhotoRecord p)
@@ -345,6 +371,84 @@ public sealed class PhotoRepository
         return n;
     }
 
+    /// <summary>Puts removed photos back with their old ids, checks and metadata (undo of Remove).</summary>
+    public void Restore(IEnumerable<PhotoRecord> photos)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        foreach (var p in photos)
+        {
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = """
+                    INSERT OR IGNORE INTO photos (id, sha256, file_path, file_name, file_size, mime_type, file_type, width, height, read_error,
+                        taken_local, tz_offset, modified_local, camera_make, camera_model, lens_model, software, creator_tool,
+                        lat, lon, altitude_m, accuracy_m, direction_deg, gps_time_utc, location_source, place, country_code,
+                        verdict, fail_count, warn_count, engine_version, checked_utc, imported_utc, reviewed, notes, phash, source_kind)
+                    VALUES ($id, $sha, $path, $name, $size, $mime, $ftype, $w, $h, $err,
+                        $taken, $tz, $mod, $make, $model, $lens, $sw, $tool,
+                        $lat, $lon, $alt, $acc, $dir, $gps, $src, $place, $cc,
+                        $verdict, $fails, $warns, $engine, $checked, $imported, $reviewed, $notes, $phash, $skind);
+                    """;
+                AddPhotoParameters(cmd, p);
+                cmd.Parameters.AddWithValue("$id", p.Id);
+                if (cmd.ExecuteNonQuery() == 0)
+                {
+                    continue; // the same file was added again meanwhile
+                }
+            }
+
+            WriteChecks(c, tx, p);
+            WriteRawTags(c, tx, p);
+        }
+
+        tx.Commit();
+    }
+
+    /// <summary>Sets or clears a photo's position (placed by hand or from a location history) and its place name.</summary>
+    public void UpdateLocation(long photoId, double? lat, double? lon, LocationSource source, string? place, string? countryCode, double? accuracyM = null)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+            UPDATE photos SET lat = $lat, lon = $lon, location_source = $src, place = $place, country_code = $cc, accuracy_m = $acc,
+                altitude_m = CASE WHEN $lat IS NULL THEN NULL ELSE altitude_m END,
+                direction_deg = CASE WHEN $lat IS NULL THEN NULL ELSE direction_deg END
+            WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$lat", Db(lat));
+        cmd.Parameters.AddWithValue("$lon", Db(lon));
+        cmd.Parameters.AddWithValue("$src", (int)source);
+        cmd.Parameters.AddWithValue("$place", Db(place));
+        cmd.Parameters.AddWithValue("$cc", Db(countryCode));
+        cmd.Parameters.AddWithValue("$acc", Db(accuracyM));
+        cmd.Parameters.AddWithValue("$id", photoId);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void UpdatePlace(long photoId, string? place, string? countryCode)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE photos SET place = $place, country_code = $cc WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$place", Db(place));
+        cmd.Parameters.AddWithValue("$cc", Db(countryCode));
+        cmd.Parameters.AddWithValue("$id", photoId);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void UpdateHashAndSource(long photoId, long? phash, SourceKind source)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE photos SET phash = $h, source_kind = $k WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$h", Db(phash));
+        cmd.Parameters.AddWithValue("$k", (int)source);
+        cmd.Parameters.AddWithValue("$id", photoId);
+        cmd.ExecuteNonQuery();
+    }
+
     public long StartImport(string source)
     {
         using var c = Open();
@@ -423,6 +527,8 @@ public sealed class PhotoRepository
             ImportedUtc = U("imported_utc") ?? DateTime.UtcNow,
             Reviewed = r.GetInt32(O("reviewed")) != 0,
             Notes = S("notes"),
+            PerceptualHash = r.IsDBNull(O("phash")) ? null : r.GetInt64(O("phash")),
+            Source = (SourceKind)r.GetInt32(O("source_kind")),
         };
     }
 

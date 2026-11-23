@@ -33,7 +33,7 @@ public sealed class ExcelExporter
     {
         LocationSource.Exif => "GPS in photo (EXIF)",
         LocationSource.Xmp => "GPS in photo (XMP)",
-        LocationSource.Gpx => "Matched from GPX track",
+        LocationSource.Gpx => "Matched from location history",
         LocationSource.Manual => "Placed by hand",
         _ => "No location",
     };
@@ -65,13 +65,13 @@ public sealed class ExcelExporter
             headers.AddRange(new[]
             {
                 "Latitude", "Longitude", "Altitude (m)", "Accuracy (m)", "Direction (deg)", "GPS time (UTC)",
-                "Location source", "Map link",
+                "Location source", "Place (nearest town)", "Country", "Map link",
             });
         }
 
         headers.AddRange(new[]
         {
-            "Check result", "Failed checks", "Warnings", "Reviewed", "Width", "Height", "File size (bytes)",
+            "Check result", "Failed checks", "Warnings", "Reviewed", "Probable source", "Width", "Height", "File size (bytes)",
             "SHA-256", "Imported (UTC)",
         });
 
@@ -101,6 +101,8 @@ public sealed class ExcelExporter
                 SetNumber(ws.Cell(row, c++), p.DirectionDeg, "0.0");
                 SetDate(ws.Cell(row, c++), p.GpsTimeUtc);
                 ws.Cell(row, c++).Value = SourceText(p.LocationSource);
+                ws.Cell(row, c++).Value = p.Place ?? "";
+                ws.Cell(row, c++).Value = p.CountryCode ?? "";
                 var link = ws.Cell(row, c++);
                 if (p.Latitude is { } lat && p.Longitude is { } lon)
                 {
@@ -113,6 +115,7 @@ public sealed class ExcelExporter
             ws.Cell(row, c++).Value = p.FailCount;
             ws.Cell(row, c++).Value = p.WarnCount;
             ws.Cell(row, c++).Value = p.Reviewed ? "Yes" : "No";
+            ws.Cell(row, c++).Value = SourceClassifier.Text(p.Source);
             SetNumber(ws.Cell(row, c++), p.Width, "0");
             SetNumber(ws.Cell(row, c++), p.Height, "0");
             ws.Cell(row, c++).Value = p.FileSize;

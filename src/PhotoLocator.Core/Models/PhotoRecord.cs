@@ -90,6 +90,15 @@ public sealed class PhotoRecord
     public bool Reviewed { get; set; }
     public string? Notes { get; set; }
 
+    /// <summary>64-bit difference hash of the picture, to find copies and edited versions (0.5.0).</summary>
+    public long? PerceptualHash { get; set; }
+
+    /// <summary>Where the file most likely came from (camera, messenger, screenshot, web).</summary>
+    public SourceKind Source { get; set; } = SourceKind.Unknown;
+
+    /// <summary>Folder that holds the file.</summary>
+    public string Folder => System.IO.Path.GetDirectoryName(FilePath) ?? "";
+
     // Loaded on demand / filled during extraction
     public List<CheckOutcome> Checks { get; set; } = new();
     public List<RawTag> RawTags { get; set; } = new();

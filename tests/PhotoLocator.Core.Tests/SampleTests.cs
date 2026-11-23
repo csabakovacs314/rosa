@@ -324,7 +324,8 @@ public class LibraryTests
         var latCol = ws.Row(1).CellsUsed().First(c => c.GetString() == "Latitude").Address.ColumnNumber;
         var dublin = ws.RowsUsed().First(r => r.Cell(1).GetString() == "phone_dublin.jpg");
         Assert.Equal(53.34981, dublin.Cell(latCol).GetDouble(), 5);
-        Assert.True(dublin.Cell(latCol + 7).HasHyperlink);
+        Assert.True(dublin.Cell(ws.Row(1).CellsUsed().First(c => c.GetString() == "Map link").Address.ColumnNumber).HasHyperlink);
+        Assert.Equal("Dublin, Ireland", dublin.Cell(ws.Row(1).CellsUsed().First(c => c.GetString() == "Place (nearest town)").Address.ColumnNumber).GetString());
         Assert.Equal(Samples.PhotoCount * Samples.CheckCount + 1, wb.Worksheet("Checks").LastRowUsed()!.RowNumber());
         Assert.True(wb.TryGetWorksheet("Summary", out _));
     }

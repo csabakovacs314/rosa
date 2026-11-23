@@ -2,6 +2,8 @@ using System.Diagnostics;
 using PhotoLocator.Core.Checks;
 using PhotoLocator.Core.Metadata;
 using PhotoLocator.Core.Models;
+using PhotoLocator.Core.Places;
+using PhotoLocator.Core.Similar;
 using PhotoLocator.Core.Storage;
 using PhotoLocator.Core.Util;
 
@@ -23,15 +25,17 @@ public sealed class ImportService
 {
     private readonly PhotoRepository _repository;
     private readonly IPixelAnalyzer? _analyzer;
+    private readonly IImageHasher? _hasher;
     private readonly int _parallelism;
     private readonly PhotoMetadataReader _reader = new();
     private readonly AuthenticityEngine _engine = new();
     private readonly object _dbLock = new();
 
-    public ImportService(PhotoRepository repository, IPixelAnalyzer? analyzer = null, int parallelism = 0)
+    public ImportService(PhotoRepository repository, IPixelAnalyzer? analyzer = null, int parallelism = 0, IImageHasher? hasher = null)
     {
         _repository = repository;
         _analyzer = analyzer;
+        _hasher = hasher;
         _parallelism = parallelism > 0 ? parallelism : Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
     }
 
@@ -46,8 +50,95 @@ public sealed class ImportService
         }
 
         _engine.Apply(rec);
+        Enrich(rec);
         return rec;
     }
+
+    /// <summary>Place name (offline), source label and perceptual hash.</summary>
+    private void Enrich(PhotoRecord rec)
+    {
+        if (rec.HasLocation && rec.Place == null)
+        {
+            SetPlace(rec);
+        }
+
+        rec.Source = SourceClassifier.Classify(rec);
+        if (_hasher != null && rec.ReadError == null)
+        {
+            try
+            {
+                rec.PerceptualHash = _hasher.Hash(rec);
+            }
+            catch (Exception)
+            {
+                rec.PerceptualHash = null; // an unreadable picture simply has no similar photos
+            }
+        }
+    }
+
+    public static void SetPlace(PhotoRecord rec)
+    {
+        if (rec.Latitude is { } lat && rec.Longitude is { } lon && PlaceIndex.Shared.Nearest(lat, lon) is { } place)
+        {
+            rec.Place = place.Display;
+            rec.CountryCode = place.CountryCode;
+        }
+        else
+        {
+            rec.Place = null;
+            rec.CountryCode = null;
+        }
+    }
+
+    /// <summary>
+    /// Brings photos added by an older version up to date without running the checks again: place names,
+    /// source labels and perceptual hashes. Returns how many photos changed.
+    /// </summary>
+    public Task<int> UpgradeAsync(IReadOnlyList<PhotoRecord> photos, IProgress<ImportProgress>? progress = null, CancellationToken ct = default) =>
+        Task.Run(async () =>
+        {
+            var todo = photos.Where(p => (p.HasLocation && p.Place == null) || (p.PerceptualHash == null && _hasher != null && p.ReadError == null)).ToList();
+            var changed = 0;
+            var done = 0;
+            await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism = _parallelism, CancellationToken = ct }, (p, _) =>
+            {
+                try
+                {
+                    if (p.HasLocation && p.Place == null)
+                    {
+                        SetPlace(p);
+                        lock (_dbLock)
+                        {
+                            _repository.UpdatePlace(p.Id, p.Place, p.CountryCode);
+                        }
+                    }
+
+                    if (p.PerceptualHash == null && _hasher != null && File.Exists(p.FilePath))
+                    {
+                        var fresh = _reader.Read(p.FilePath);
+                        p.Jpeg = fresh.Jpeg;
+                        p.Source = SourceClassifier.Classify(p);
+                        p.PerceptualHash = _hasher.Hash(p);
+                        p.Jpeg = null;
+                        lock (_dbLock)
+                        {
+                            _repository.UpdateHashAndSource(p.Id, p.PerceptualHash, p.Source);
+                        }
+                    }
+
+                    Interlocked.Increment(ref changed);
+                }
+                catch (Exception)
+                {
+                    // leave the photo as it was; it is tried again next start
+                }
+
+                var d = Interlocked.Increment(ref done);
+                progress?.Report(new ImportProgress(d, todo.Count, p.FileName, changed, 0, 0));
+                return ValueTask.CompletedTask;
+            }).ConfigureAwait(false);
+            return changed;
+        }, CancellationToken.None);
 
     public Task<ImportSummary> ImportAsync(
         IReadOnlyCollection<string> paths, IProgress<ImportProgress>? progress = null, CancellationToken ct = default) =>
@@ -158,6 +249,17 @@ public sealed class ImportService
                                 rec.ImportedUtc = old.ImportedUtc;
                                 rec.Reviewed = old.Reviewed;
                                 rec.Notes = old.Notes;
+                                if (!rec.HasLocation && old.LocationSource is LocationSource.Manual or LocationSource.Gpx)
+                                {
+                                    // keep a position that was set by hand or from a location history
+                                    rec.Latitude = old.Latitude;
+                                    rec.Longitude = old.Longitude;
+                                    rec.AccuracyM = old.AccuracyM;
+                                    rec.LocationSource = old.LocationSource;
+                                    rec.Place = old.Place;
+                                    rec.CountryCode = old.CountryCode;
+                                }
+
                                 lock (_dbLock)
                                 {
                                     _repository.Update(rec);
