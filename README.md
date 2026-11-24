@@ -1,4 +1,4 @@
-# ROSA 0.12.0
+# ROSA 0.12.1
 
 **ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
 The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
@@ -188,6 +188,7 @@ geotagging tools such as GeoSetter and digiKam (film strip, clock offset, track 
 Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py. Plain base map for figures: Natural Earth 1:10m (public domain), bundled.
 Lato Italic added (SIL Open Font License) for species names on figures.
 Plant recognition: Pl@ntNet API (my.plantnet.org), with each user's own key; pictures are sent only when the user asks.
+"Powered by Pl@ntNet" logos (light and dark) from Pl@ntNet's terms of use, shown as Pl@ntNet asks.
 Map data © OpenStreetMap contributors (ODbL); street tiles from tile.openstreetmap.org under the OSM tile usage policy
 (light personal use, cached). Terrain: OpenTopoMap (CC BY-SA). Satellite: Sentinel-2 cloudless 2020 by EOX IT Services
 (CC BY-NC-SA 4.0, contains modified Copernicus Sentinel data), for non-commercial use only.

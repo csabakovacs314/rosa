@@ -260,6 +260,10 @@ public class Features0120Tests
             Assert.DoesNotContain(vm.SpeciesNav, n => n.Filter == LibraryFilter.SpeciesWaiting);
             ShowSpeciesCard(w);
             Ui.Shot(w, "121-species-set.png");
+            Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            Ui.Pump(5);
+            Ui.Shot(w, "124-species-set-dark.png");
+            Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
 
             // asked once only
             await vm.IdentifyCommand.ExecuteAsync(null);
@@ -420,6 +424,11 @@ public class Features0120Tests
             vm.OpenSettingsCommand.Execute(null);
             Ui.Pump(5);
             Assert.Contains("Plant recognition (Pl@ntNet)", Texts(w));
+            // the official "Powered by Pl@ntNet" logo, light or dark with the theme
+            var logo = w.GetVisualDescendants().OfType<Border>().First(b => b.IsEffectivelyVisible && b.Background is Avalonia.Media.ImageBrush);
+            Assert.Equal(131, logo.Bounds.Width, 0);
+            Assert.NotNull(((Avalonia.Media.ImageBrush)logo.Background!).Source);
+            Ui.Shot(w, "123-plantnet-logo-settings.png");
             vm.CloseSettingsCommand.Execute(null);
         }
         finally

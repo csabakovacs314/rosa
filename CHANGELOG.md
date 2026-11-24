@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 (24 Nov 2026): the official "Powered by Pl@ntNet" logo
+
+- The official logo from Pl@ntNet's terms of use (light version on the light theme, dark version on the dark theme)
+  in the Species card of the photo details and in Settings, Plant recognition; it opens my.plantnet.org.
+- About uses Pl@ntNet's suggested acknowledgement: the image-based plant species identification service used is
+  based on the Pl@ntNet recognition API, regularly updated and accessible through https://my.plantnet.org/.
+
 ## 0.12.0 (24 Nov 2026): a species on every photo, and plant recognition with Pl@ntNet
 
 - Species field on each photo (library schema 6): in the photo details, first card. Searches the GBIF plant list as you

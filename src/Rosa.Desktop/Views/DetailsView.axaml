@@ -218,8 +218,10 @@
                     <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
                                Text="Suggestions only: check the plant yourself before you use a name. Percent is Pl@ntNet's own score, not a probability of being right." />
                   </StackPanel>
-                  <Button Classes="cmd" Content="Plant recognition powered by Pl@ntNet" Command="{Binding OpenPlantNetCommand}" HorizontalAlignment="Left"
-                          FontSize="12" MinHeight="28" Padding="8,0" ToolTip.Tip="Opens my.plantnet.org in the browser" />
+                  <Button Padding="2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left" Command="{Binding OpenPlantNetCommand}"
+                          AutomationProperties.Name="Powered by Pl@ntNet, opens my.plantnet.org" ToolTip.Tip="Plant recognition powered by Pl@ntNet (opens my.plantnet.org)">
+                    <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" />
+                  </Button>
                 </StackPanel>
               </Border>
 

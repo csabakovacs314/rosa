@@ -111,7 +111,9 @@ public sealed partial class MainViewModel
         $"Checks version {Core.Checks.AuthenticityEngine.Version}. " + Core.Species.SpeciesIndex.Credits + " " +
         "Place names: GeoNames (CC BY 4.0). Maps: OpenStreetMap contributors (ODbL), OpenTopoMap (CC BY-SA), " +
         "Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0, contains modified Copernicus data). Icons: Material Design Icons (Apache 2.0). " +
-        "Plant recognition: powered by Pl@ntNet (my.plantnet.org), with your own key. PDF: QuestPDF (Community licence). Images: ImageMagick. Metadata: MetadataExtractor. " +
+        "Plant recognition: the image-based plant species identification service used is based on the Pl@ntNet recognition API, " +
+        "regularly updated and accessible through the site https://my.plantnet.org/ (used with your own key). " +
+        "PDF: QuestPDF (Community licence). Images: ImageMagick. Metadata: MetadataExtractor. " +
         "Content Credentials: c2pa-rs and c2pa.net (MIT / Apache 2.0) with the C2PA trust list. AI pack: OpenAI CLIP and GeoCLIP (MIT) on ONNX Runtime (MIT). " +
         "Ideas from Sherloq (forensic views), Immich (search by content, albums, stacks) and geotagging tools (film strip, clock offset).";
 

@@ -181,6 +181,10 @@
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
                          Text="Only a smaller copy is sent, with no location, date or camera data. Nothing is sent until you press Identify. The key stays in your settings on this PC." />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding PlantNetRemainingText}" IsVisible="{Binding HasPlantNetRemaining}" />
+              <Button Padding="2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left" Command="{Binding OpenPlantNetCommand}"
+                      AutomationProperties.Name="Powered by Pl@ntNet, opens my.plantnet.org" ToolTip.Tip="Plant recognition powered by Pl@ntNet (opens my.plantnet.org)">
+                <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" />
+              </Button>
             </StackPanel>
 
             <StackPanel Spacing="6">

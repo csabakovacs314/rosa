@@ -19,6 +19,8 @@
       <!-- Colours per theme. Text pairs are 4.5:1 or better (WCAG 1.4.3), borders of controls 3:1 (1.4.11). -->
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
+          <!-- official "Powered by Pl@ntNet" logo (my.plantnet.org terms of use), light version on light pages -->
+          <ImageBrush x:Key="PlantNetLogoBrush" Source="avares://Rosa/Assets/powered-by-plantnet-light.png" Stretch="Uniform" />
           <SolidColorBrush x:Key="PageBrush" Color="#F3F3F3" />
           <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="ControlSurfaceBrush" Color="#FFFFFF" />
@@ -44,6 +46,7 @@
           <SolidColorBrush x:Key="BarBrush" Color="#8AAFD6" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
+          <ImageBrush x:Key="PlantNetLogoBrush" Source="avares://Rosa/Assets/powered-by-plantnet-dark.png" Stretch="Uniform" />
           <SolidColorBrush x:Key="PageBrush" Color="#202020" />
           <SolidColorBrush x:Key="SurfaceBrush" Color="#2B2B2B" />
           <SolidColorBrush x:Key="ControlSurfaceBrush" Color="#333333" />
