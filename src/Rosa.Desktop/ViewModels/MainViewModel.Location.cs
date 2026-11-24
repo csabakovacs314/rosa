@@ -166,6 +166,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenMatch()
     {
+        LeaveHome();
         Match.Open(MatchCandidates(), _all.Where(p => p.HasLocation).ToList());
         IsMapView = true; // the track and the proposed positions are drawn on the map beside the panel
     }

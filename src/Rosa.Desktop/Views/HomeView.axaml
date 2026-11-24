@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             x:Class="Rosa.Desktop.Views.HomeView"
+             x:DataType="vm:MainViewModel">
+  <!-- Home (0.13.0, layout B): the work as five steps; the numbers say what is left. One accent button: the next step. -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="1200" Margin="24,28,24,32" Spacing="20">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="h1" FontSize="26" FontWeight="SemiBold" Text="From photos to a map, step by step" TextWrapping="Wrap" />
+        <TextBlock Classes="body2" FontSize="14" Text="{Binding HomeSubtitle}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <ItemsControl x:Name="StepList" ItemsSource="{Binding HomeSteps}" AutomationProperties.Name="Steps from photos to a map">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid x:Name="StepGrid" Columns="5" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HomeStep">
+            <Border Classes="card" Margin="0,0,12,12" Padding="16" AutomationProperties.Name="{Binding AccessibleName}">
+              <DockPanel>
+                <Button DockPanel.Dock="Bottom" Content="{Binding Button}" Command="{Binding Command}" Classes="cmd" Classes.accent="{Binding IsPrimary}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="40" Margin="0,12,0,0"
+                        AutomationProperties.Name="{Binding ButtonName}" />
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Panel Width="28" Height="28">
+                      <Ellipse Fill="#0F4C5C" IsVisible="{Binding IsNotDone}" />
+                      <TextBlock Text="{Binding NumberText}" Foreground="White" FontWeight="SemiBold" FontSize="14"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsNotDone}" />
+                      <Ellipse Fill="#2E6B2E" IsVisible="{Binding IsDone}" />
+                      <PathIcon Data="{StaticResource IconCheck}" Width="14" Height="14" Foreground="White" IsVisible="{Binding IsDone}" />
+                    </Panel>
+                    <PathIcon Data="{Binding Icon}" Width="22" Height="22" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding State}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Detail}" Classes="body2" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Border Classes="card" Padding="16" Margin="0,-12,12,0">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <Border Width="44" Height="44" CornerRadius="8" Background="{DynamicResource SelectedBrush}" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource IconMap}" Width="22" Height="22" Foreground="{DynamicResource AccentTextBrush}" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding ContinueTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding HasContinue}" />
+            <TextBlock Text="{Binding ContinueDetail}" Classes="body2" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasContinue}" />
+            <TextBlock Text="All your photos, with filters, the map and the details of each photo" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                       IsVisible="{Binding !HasContinue}" />
+          </StackPanel>
+          <WrapPanel Grid.Column="2" ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+            <Button Classes="cmd" Content="Open the study" Command="{Binding ContinueStudyCommand}" IsVisible="{Binding HasContinue}" MinHeight="40" />
+            <Button Classes="cmd" Content="Open the library" Command="{Binding GoToLibraryCommand}" MinHeight="40" />
+          </WrapPanel>
+        </Grid>
+      </Border>
+
+      <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                 Text="Come back here with Home at the top left or Alt+Home. Settings decides whether ROSA opens here or in the library." />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

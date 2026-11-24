@@ -82,6 +82,16 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <!-- View tabs (List / Map): large, high-contrast, selected = solid accent with white text (6.0:1) -->
+  <!-- Home in the command bar: on Home it is marked, not filled, so the one accent button stays Add photos (H8) -->
+  <Style Selector="ToggleButton.home:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.home:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
   <Style Selector="ToggleButton.viewtab">
     <Setter Property="MinHeight" Value="40" />
     <Setter Property="MinWidth" Value="96" />

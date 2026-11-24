@@ -15,6 +15,7 @@
         DragDrop.AllowDrop="True">
 
   <Window.KeyBindings>
+    <KeyBinding Gesture="Alt+Home" Command="{Binding GoHomeCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding AddPhotosCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+O" Command="{Binding AddFolderCommand}" />
     <KeyBinding Gesture="Ctrl+E" Command="{Binding ExportCommand}" />
@@ -59,10 +60,17 @@
             BorderThickness="0,0,0,1" Padding="16,8">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Classes="cmd" Command="{Binding ToggleNavCommand}" IsVisible="{Binding IsCompact}"
+          <Button Classes="cmd" Command="{Binding ToggleNavCommand}" IsVisible="{Binding ShowNavToggle}"
                   ToolTip.Tip="Show or hide the filters" AutomationProperties.Name="Filters">
             <PathIcon Data="{StaticResource IconFilter}" />
           </Button>
+          <ToggleButton x:Name="HomeButton" Classes="cmd home" IsChecked="{Binding ShowHome, Mode=OneWay}" Command="{Binding GoHomeCommand}"
+                        AutomationProperties.Name="Home" ToolTip.Tip="Home: the steps from photos to a map (Alt+Home)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconHome}" />
+              <TextBlock Text="Home" VerticalAlignment="Center" IsVisible="{Binding !IsCompact}" />
+            </StackPanel>
+          </ToggleButton>
           <Button x:Name="AddPhotosButton" Classes="cmd accent" Command="{Binding AddPhotosCommand}" ToolTip.Tip="Add photos (Ctrl+O)">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <PathIcon Data="{StaticResource IconAdd}" />
@@ -233,6 +241,9 @@
           </StackPanel>
         </Border>
       </Grid>
+
+      <!-- Home: the start page (0.13.0) -->
+      <views:HomeView x:Name="Home" IsVisible="{Binding ShowHome}" />
 
       <views:InspectorView IsVisible="{Binding IsInspectorOpen}" />
       <Panel IsVisible="{Binding IsFiguresOpen}">

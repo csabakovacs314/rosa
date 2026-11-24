@@ -268,7 +268,7 @@ public sealed partial class MainViewModel : ObservableObject
     // ----- Inspector (concept D) -----
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(InspectorPositionText), nameof(ShowEmptyState))]
+    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(InspectorPositionText), nameof(ShowEmptyState), nameof(ShowHome), nameof(ShowNavToggle))]
     [NotifyCanExecuteChangedFor(nameof(NextPhotoCommand), nameof(PreviousPhotoCommand), nameof(CloseInspectorCommand))]
     private bool _isInspectorOpen;
 
@@ -293,7 +293,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(n);
         }
     }
-    public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen && !IsFiguresOpen;
+    public bool ShowLibraryContent => LibraryCount > 0 && !IsInspectorOpen && !IsFiguresOpen && !IsHomeOpen;
 
     public string InspectorPositionText =>
         SelectedPhoto != null && Photos.IndexOf(SelectedPhoto) is >= 0 and var i ? $"{i + 1} of {Photos.Count}" : "";
@@ -320,7 +320,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasMultiSelection => SelectedItems.Count > 1;
     public bool ShowSingleDetails => SelectedPhoto != null && SelectedItems.Count <= 1;
     public bool HasMessage => !string.IsNullOrEmpty(Message);
-    public bool ShowEmptyState => LibraryCount == 0 && !IsFiguresOpen;
+    public bool ShowEmptyState => LibraryCount == 0 && !IsFiguresOpen && !IsHomeOpen;
     public bool ShowLibrary => LibraryCount > 0;
     public string ListTitle => SelectedNav?.Title ?? "All photos";
     public string ListCountText => Photos.Count == 1 ? "1 photo" : $"{Photos.Count} photos";
@@ -445,6 +445,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value)
     {
+        if (!string.IsNullOrWhiteSpace(value) && IsHomeOpen)
+        {
+            // a search started on Home looks in all photos, not in the list that was open last
+            if (SelectedNav != NavItems[0])
+            {
+                SelectedNav = NavItems[0];
+            }
+
+            LeaveHome();
+        }
+
         if (SearchByContent)
         {
             _ = RunContentSearchAsync();
@@ -574,6 +585,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void UpdateCounts()
     {
+        if (IsHomeOpen)
+        {
+            RefreshHome();
+        }
+
         foreach (var nav in NavItems)
         {
             nav.Count = _all.Count(p => PassesFilter(p, nav.Filter) && !Hidden(p, nav.Filter));
@@ -1292,6 +1308,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ShowSelectedOnMap()
     {
+        LeaveHome();
         if (SelectedPhoto is { HasLocation: true } p)
         {
             IsMapView = true;
@@ -1302,16 +1319,22 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ShowList()
     {
+        LeaveHome();
         IsMapView = false;
         IsGridView = false;
     }
 
     [RelayCommand]
-    private void ShowGrid() => IsGridView = true;
+    private void ShowGrid()
+    {
+        LeaveHome();
+        IsGridView = true;
+    }
 
     [RelayCommand]
     private void ShowMap()
     {
+        LeaveHome();
         var first = !IsMapView;
         IsMapView = true;
         if (first)

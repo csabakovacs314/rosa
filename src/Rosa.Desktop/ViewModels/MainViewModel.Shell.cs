@@ -44,6 +44,9 @@ public sealed partial class MainViewModel
     {
         RefreshSpeciesLists();
         InitPlantNetFloras();
+#pragma warning disable MVVMTK0034 // set without running the change handler: Load() fills Home's numbers
+        _isHomeOpen = Settings.StartOnHome;
+#pragma warning restore MVVMTK0034
 #pragma warning disable MVVMTK0034 // default organ without running the change handler
         _selectedOrgan = PlantOrgans[0];
 #pragma warning restore MVVMTK0034
@@ -85,8 +88,11 @@ public sealed partial class MainViewModel
 
     /// <summary>Below about 1060 px the filters fold away behind a button.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowNav))]
+    [NotifyPropertyChangedFor(nameof(ShowNav), nameof(ShowNavToggle))]
     private bool _isCompact;
+
+    /// <summary>The filters button of a narrow window: only where there are filters (not on Home).</summary>
+    public bool ShowNavToggle => IsCompact && !ShowHome;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowNav))]

@@ -1,4 +1,4 @@
-# ROSA 0.12.2
+# ROSA 0.13.0
 
 **ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
 The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
@@ -34,6 +34,12 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 - `publish\installer\ROSA-Setup-x.y.z.exe` (only when Inno Setup 6 is installed)
 
 To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species.py` (sources in its header).
+
+## Home (0.13.0)
+
+ROSA opens on Home: five step cards from photos to a map (add, check, find locations, name the species, map and
+export), each with what is left in numbers and one button, and a card to continue the last study. Home at the top
+left and Alt+Home bring it back from anywhere. Settings, Appearance: "Open ROSA on Home" (off: the library).
 
 ## Species of a photo and plant recognition (0.12.0)
 

@@ -33,6 +33,7 @@ public sealed partial class MainViewModel
 
     private List<PaletteCommand> AllCommands() => _palette ??= new List<PaletteCommand>
     {
+        new("Home: the steps from photos to a map", "View", "Alt+Home", GoHomeCommand),
         new("Add photos", "Add", "Ctrl+O", AddPhotosCommand),
         new("Add folder", "Add", "Ctrl+Shift+O", AddFolderCommand),
         new("Show list", "View", "Ctrl+1", ShowListCommand),

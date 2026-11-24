@@ -339,7 +339,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    internal void SetSpecies(IReadOnlyList<PhotoItemViewModel> targets, string? name, SpeciesSource source, double? score)
+    public void SetSpecies(IReadOnlyList<PhotoItemViewModel> targets, string? name, SpeciesSource source, double? score)
     {
         if (targets.Count == 0)
         {

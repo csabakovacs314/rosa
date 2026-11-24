@@ -22,6 +22,7 @@
                 </ComboBox>
               </StackPanel>
               <CheckBox IsChecked="{Binding HideScreenshots}" Content="Hide screenshots and graphics in every list except their own" />
+              <CheckBox IsChecked="{Binding StartOnHome}" Content="Open ROSA on Home (the steps from photos to a map); off: open the library" />
             </StackPanel>
 
             <StackPanel Spacing="6">

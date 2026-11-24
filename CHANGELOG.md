@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.13.0 (24 Nov 2026): Home, the start page
+
+- Home (layout B of the five start-page plans): the work as five step cards, from photos to a map. Each card says what
+  is left in numbers and has one button: 1 Add photos (in the library), 2 Check them (need attention: Review N),
+  3 Find locations (without a location, screenshots left out), 4 Name the species (Pl@ntNet suggestions to review,
+  or photos named and species), 5 Map and export (studies with records: Make a map). A finished step gets a check
+  mark instead of its number; the first step with work left gets the one accent button.
+- "Continue: <study>" card for the study last opened in Maps for papers (records, figures, species), with
+  Open the study and Open the library.
+- ROSA opens on Home. Home at the top left of the command bar, and Alt+Home, bring it back from anywhere: Maps for
+  papers (saved first), the inspector, the viewer and Settings close. Home is in the command palette too.
+- Leaving Home: any step, Open the library, a search (it then looks in all photos), the list, grid or map view
+  commands, Find locations. "Back to photos" in Maps for papers goes to the photos, as before.
+- Settings, Appearance: "Open ROSA on Home"; off opens the library as before 0.13.
+- An empty library opens on Home with step 1 as the accent; leaving it shows the first-run card.
+- Five cards in a row on a wide window, three, two or one on narrower ones; the filters button of a narrow window is
+  hidden on Home (there are no filters there).
+- Tests: Home at start with the counts and one accent step, every step's destination, Alt+Home and Home from Figures,
+  the inspector and Settings, search from Home, done steps, Continue, the empty library, narrow windows, the
+  setting; Home is part of the accessibility audit. Library tests start in the library as before.
+
 ## 0.12.2 (24 Nov 2026): dragging the map of a figure
 
 - Fixed: dragging the map in Maps for papers moved it only part of the way (about 40 %, more or less depending on

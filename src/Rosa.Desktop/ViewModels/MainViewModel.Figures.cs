@@ -51,13 +51,14 @@ public sealed partial class MainViewModel
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(ShowEmptyState))]
+    [NotifyPropertyChangedFor(nameof(ShowLibraryContent), nameof(ShowEmptyState), nameof(ShowHome), nameof(ShowNavToggle))]
     private bool _isFiguresOpen;
 
     [RelayCommand]
     private void OpenFigures()
     {
         IsInspectorOpen = false;
+        LeaveHome(); // "Back to photos" goes to the photos; Home has its own button
         Figures.Open();
         IsFiguresOpen = true;
         if (Figures.IsWizardLayout)

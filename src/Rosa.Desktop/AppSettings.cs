@@ -64,6 +64,12 @@ public sealed class AppSettings
     /// <summary>The user's own Pl@ntNet API key for plant recognition (free plan: 500 identifications a day).</summary>
     public string? PlantNetKey { get; set; }
 
+    /// <summary>0.13.0: open on Home (the five steps) instead of the library.</summary>
+    public bool StartOnHome { get; set; } = DefaultStartOnHome;
+
+    /// <summary>Tests of the library start in the library, as before 0.13.0.</summary>
+    public static bool DefaultStartOnHome { get; set; } = true;
+
     // 0.12.0: plant recognition
     /// <summary>True once the user agreed to send copies of pictures to Pl@ntNet (asked before the first upload).</summary>
     public bool PlantNetConsented { get; set; }

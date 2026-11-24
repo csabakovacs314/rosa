@@ -183,6 +183,9 @@ public class Features0110Tests
             missing.AddRange(Unnamed(w).Select(m => $"{screen}: {m}"));
         }
 
+        vm.GoHomeCommand.Execute(null);
+        Check("home");
+        vm.GoToLibraryCommand.Execute(null);
         Check("library");
         vm.ShowGridCommand.Execute(null);
         Check("grid");
