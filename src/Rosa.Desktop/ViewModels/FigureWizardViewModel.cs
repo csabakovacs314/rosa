@@ -239,11 +239,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
 
     private int AddTable(IEnumerable<ImportedRow> rows, string source)
     {
-        var add = rows.Where(r => r.Latitude != null).Select(r => new StudyRecord
-        {
-            Group = r.Group, Latitude = r.Latitude!.Value, Longitude = r.Longitude!.Value, Date = r.Date, Note = r.Note,
-            Source = "Table: " + source, OriginalPosition = r.OriginalPosition, UncertaintyM = r.UncertaintyM,
-        }).ToList();
+        var add = rows.Where(r => r.Latitude != null).Select(r => r.ToRecord(source)).ToList();
         _tableRecords.AddRange(add);
         if (SourceIndex == 0 && _startPhotos.Count == 0)
         {

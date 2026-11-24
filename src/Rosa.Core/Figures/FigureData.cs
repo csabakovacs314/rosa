@@ -5,7 +5,8 @@ namespace Rosa.Core.Figures;
 
 /// <summary>One point as drawn: its number matches the row of the table exported with the figure.</summary>
 public sealed record FigurePoint(int Number, string Group, double Latitude, double Longitude, DateTime? Date, string? Note,
-    string Source, string? OriginalPosition, double? UncertaintyM, long RecordId);
+    string Source, string? OriginalPosition, double? UncertaintyM, long RecordId,
+    string? Recorder = null, string? Determiner = null, string? Abundance = null, string? Habitat = null);
 
 /// <summary>A filled grid square of a presence map.</summary>
 public sealed record FigureSquare(string Group, (double Lat, double Lon)[] Corners, int Records);
@@ -29,6 +30,7 @@ public static class FigureData
                     Id = r.Id, StudyId = r.StudyId, PhotoId = r.PhotoId, Group = r.Group, Latitude = p.Lat, Longitude = p.Lon,
                     Date = p.Taken ?? r.Date, Note = r.Note, Source = r.Source, OriginalPosition = r.OriginalPosition,
                     UncertaintyM = r.UncertaintyM, Visible = r.Visible,
+                    Recorder = r.Recorder, Determiner = r.Determiner, Abundance = r.Abundance, Habitat = r.Habitat,
                 });
             }
             else
@@ -59,7 +61,8 @@ public static class FigureData
         {
             var (lat, lon) = Blur(r.Latitude, r.Longitude, spec.BlurKm);
             return new FigurePoint(++n, r.Group, lat, lon, r.Date, r.Note, r.Source, r.OriginalPosition,
-                spec.BlurKm > 0 ? spec.BlurKm * 1000 / Math.Sqrt(2) : r.UncertaintyM, r.Id);
+                spec.BlurKm > 0 ? spec.BlurKm * 1000 / Math.Sqrt(2) : r.UncertaintyM, r.Id,
+                r.Recorder, r.Determiner, r.Abundance, r.Habitat);
         }).ToList();
     }
 
@@ -201,16 +204,41 @@ public static class FigureData
 /// </summary>
 public static class DarwinCore
 {
-    public static string Csv(IEnumerable<FigurePoint> points, string datasetName)
+    /// <summary>
+    /// The records as Darwin Core. With the species list: the accepted name, GBIF taxon id and family, and
+    /// establishmentMeans / degreeOfEstablishment when a list has the species for the record's country.
+    /// </summary>
+    public static string Csv(IEnumerable<FigurePoint> points, string datasetName, Species.SpeciesIndex? species = null)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("occurrenceID,basisOfRecord,scientificName,eventDate,decimalLatitude,decimalLongitude,geodeticDatum,coordinateUncertaintyInMeters,verbatimCoordinates,occurrenceRemarks,datasetName,associatedMedia");
+        sb.AppendLine("occurrenceID,basisOfRecord,scientificName,acceptedNameUsage,taxonID,family,eventDate,decimalLatitude,decimalLongitude,geodeticDatum," +
+                      "coordinateUncertaintyInMeters,verbatimCoordinates,countryCode,recordedBy,identifiedBy,organismQuantity,habitat," +
+                      "establishmentMeans,degreeOfEstablishment,occurrenceRemarks,datasetName,associatedMedia");
+        var checks = new Dictionary<string, Species.NameCheck>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in points)
         {
             var basis = p.Source.StartsWith("Photo", StringComparison.Ordinal) ? "MachineObservation" : "HumanObservation";
-            sb.Append(CultureInfo.InvariantCulture, $"{Esc(datasetName)}-{p.Number},{basis},{Esc(p.Group)},{p.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)},");
+            var country = Species.SpeciesIndex.CountryOf(p.Latitude, p.Longitude) ?? "";
+            Species.NameCheck? check = null;
+            IReadOnlyList<Species.SpeciesStatus> status = Array.Empty<Species.SpeciesStatus>();
+            if (species is { IsReady: true })
+            {
+                if (!checks.TryGetValue(p.Group, out check))
+                {
+                    checks[p.Group] = check = species.Check(p.Group);
+                }
+
+                status = species.StatusFor(p.Group, country);
+            }
+
+            var accepted = check?.Accepted;
+            sb.Append(CultureInfo.InvariantCulture, $"{Esc(datasetName)}-{p.Number},{basis},{Esc(p.Group)},");
+            sb.Append(CultureInfo.InvariantCulture, $"{Esc(accepted?.WithAuthor ?? "")},{(accepted != null ? "https://www.gbif.org/species/" + accepted.Id.ToString(CultureInfo.InvariantCulture) : "")},{Esc(accepted?.Family ?? "")},");
+            sb.Append(CultureInfo.InvariantCulture, $"{p.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)},");
             sb.Append(CultureInfo.InvariantCulture, $"{p.Latitude:0.######},{p.Longitude:0.######},WGS84,{(p.UncertaintyM is { } u ? Math.Round(u).ToString(CultureInfo.InvariantCulture) : "")},");
-            sb.Append(CultureInfo.InvariantCulture, $"{Esc(p.OriginalPosition ?? "")},{Esc(p.Note ?? "")},{Esc(datasetName)},");
+            sb.Append(CultureInfo.InvariantCulture, $"{Esc(p.OriginalPosition ?? "")},{country},{Esc(p.Recorder ?? "")},{Esc(p.Determiner ?? "")},{Esc(p.Abundance ?? "")},{Esc(p.Habitat ?? "")},");
+            sb.Append(status.Count > 0 ? "introduced," : ",").Append(status.Any(s => s.Invasive) ? "invasive," : ",");
+            sb.Append(CultureInfo.InvariantCulture, $"{Esc(p.Note ?? "")},{Esc(datasetName)},");
             sb.AppendLine(p.Source.StartsWith("Photo", StringComparison.Ordinal) ? Esc(p.Source[(p.Source.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim()) : "");
         }
 

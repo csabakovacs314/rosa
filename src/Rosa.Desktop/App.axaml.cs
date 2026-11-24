@@ -21,6 +21,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var repo = new PhotoRepository(AppPaths.DatabasePath);
+            Core.Species.SpeciesIndex.Shared = new Core.Species.SpeciesIndex(AppPaths.DataFolder);
             var settings = AppSettings.Load();
             var window = new MainWindow();
             window.ApplySettings(settings);
@@ -56,8 +57,14 @@ public partial class App : Application
                     vm.StartTourCommand.Execute(null);
                 }
 
+                if (!settings.ResearchUseConfirmed && LibraryUpgrade.Last == null && paths.Count == 0)
+                {
+                    vm.ShowResearchNotice();
+                }
+
                 vm.CatchUpWatchedFolders();
                 _ = vm.UpgradeLibraryAsync();
+                _ = vm.PrepareSpeciesAsync();
             };
 
             // A later start (Send to, a second double-click) hands its files to this window

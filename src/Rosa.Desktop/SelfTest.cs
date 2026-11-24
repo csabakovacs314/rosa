@@ -144,6 +144,22 @@ public static class SelfTest
                     $"Irish grid reference W 7570 6870 lands near {Core.Places.PlaceIndex.Shared.Nearest(cobh!.Latitude, cobh.Longitude)?.Name}");
             }
 
+            // 0.10.0: species names (GBIF backbone) and invasive lists (GRIIS, EU Union list), from the data inside the exe
+            {
+                var t0 = sw.Elapsed;
+                var species = new Core.Species.SpeciesIndex(Path.Combine(work, "species"));
+                species.EnsureReadyAsync().GetAwaiter().GetResult();
+                var balsam = species.Check("Impatiens glandulifera");
+                var knotweed = species.Check("Fallopia japonica");
+                var status = species.StatusFor("Impatiens glandulifera", "IE");
+                Check(balsam.Match == Core.Species.NameMatch.Accepted && balsam.Accepted?.Family == "Balsaminaceae",
+                    $"plant name list ready in {(sw.Elapsed - t0).TotalSeconds:0} s: Impatiens glandulifera accepted ({balsam.Accepted?.Family})");
+                Check(knotweed.Match == Core.Species.NameMatch.Synonym && knotweed.Accepted?.Display == "Reynoutria japonica", "Fallopia japonica is a synonym of Reynoutria japonica");
+                Check(status.Any(x => x.IsEuList) && status.Any(x => x.ListCode == "G" && x.Invasive), "Himalayan balsam is invasive in Ireland (GRIIS) and on the EU Union list");
+                Check(species.StatusFor("Rhododendron ponticum", "ES").Count == 0, "Rhododendron ponticum is not listed in Spain, where it is native");
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            }
+
             var rendered = 0;
             foreach (var p in photos)
             {

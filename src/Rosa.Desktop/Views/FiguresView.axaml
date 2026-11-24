@@ -39,15 +39,40 @@
                 </ItemsControl>
                 <TextBlock Text="Name (changes it on every record)" FontWeight="SemiBold" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                  <TextBox Text="{Binding NewName}" Watermark="{Binding Name}" AutomationProperties.Name="New name" />
+                  <AutoCompleteBox Text="{Binding NewName}" Watermark="{Binding Name}" AutomationProperties.Name="New name"
+                                   AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" />
                   <Button Grid.Column="1" Classes="cmd" Content="Rename" Command="{Binding RenameCommand}" />
                 </Grid>
               </StackPanel>
             </Flyout>
           </Button.Flyout>
         </Button>
-        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3" Margin="0,4">
           <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontStyle="{Binding IsItalic, Converter={x:Static views:Conv.ItalicIf}}" />
+          <!-- 0.10.0: the name against the plant list (GBIF), icon + text (rule V1) -->
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding HasNameStatus}" ToolTip.Tip="{Binding NameTooltip}">
+            <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding !NameNeedsAttention}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+            <PathIcon Data="{StaticResource IconAlert}" Width="12" Height="12" IsVisible="{Binding NameNeedsAttention}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+            <TextBlock Grid.Column="1" Text="{Binding NameStatus}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+          </Grid>
+          <Button Classes="cmd" Content="{Binding BetterNameText}" Command="{Binding UseBetterNameCommand}" IsVisible="{Binding HasBetterName}"
+                  FontSize="12" MinHeight="28" Padding="8,0" HorizontalAlignment="Left"
+                  ToolTip.Tip="{Binding BetterNameTooltip}" AutomationProperties.HelpText="{Binding BetterNameTooltip}" />
+          <!-- invasive or introduced in the records' countries: the list is named in the text, details in the tooltip -->
+          <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                  HorizontalAlignment="Left" IsVisible="{Binding IsInvasive}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" />
+              <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" />
+            </StackPanel>
+          </Border>
+          <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                  HorizontalAlignment="Left" IsVisible="{Binding IsIntroducedOnly}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <PathIcon Data="{StaticResource IconInfo}" Width="12" Height="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+              <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+          </Border>
         </StackPanel>
         <TextBlock Grid.Column="3" Text="{Binding Count}" Classes="secondary" VerticalAlignment="Center" />
       </Grid>
@@ -165,7 +190,8 @@
                       ToolTip.Tip="A colleague's records: degrees, grid references (W 7570 6870), ITM or Irish Grid" />
               <ToggleButton Classes="cmd" IsChecked="{Binding IsAddingPoints}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                             Content="Add points by clicking the map" ToolTip.Tip="Records without a photo: click where each one was found" />
-              <ComboBox IsEditable="True" Text="{Binding NewPointGroup}" ItemsSource="{Binding GroupNames}" PlaceholderText="Species of new points" HorizontalAlignment="Stretch"
+              <AutoCompleteBox Text="{Binding NewPointGroup}" Watermark="Species of new points" HorizontalAlignment="Stretch"
+                               AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="2" FilterMode="None"
                                IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="Species of new points" />
             </StackPanel>
           </Border>
@@ -279,7 +305,8 @@
               </Button>
               <Button Classes="cmd" Content="Import a table..." Command="{Binding ImportTableCommand}" />
               <ToggleButton Classes="cmd" Content="Add points on the map" IsChecked="{Binding IsAddingPoints}" />
-              <ComboBox IsEditable="True" Text="{Binding NewPointGroup}" ItemsSource="{Binding GroupNames}" PlaceholderText="Species of new points" HorizontalAlignment="Stretch" Width="200"
+              <AutoCompleteBox Text="{Binding NewPointGroup}" Watermark="Species of new points" Width="220"
+                               AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="2" FilterMode="None"
                                IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="Species of new points" />
               <ToggleButton Classes="cmd" Content="Move the selected record" IsChecked="{Binding IsMovingRecord}" IsEnabled="{Binding SelectedRecord, Converter={x:Static ObjectConverters.IsNotNull}}" />
               <Button Classes="cmd" Content="Remove..." Command="{Binding DeleteSelectedRecordsCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
@@ -291,9 +318,14 @@
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="No." Binding="{Binding NumberText}" IsReadOnly="True" Width="50" SortMemberPath="Number" />
                 <DataGridCheckBoxColumn x:DataType="vm:RecordItem" Header="Show" Binding="{Binding Visible}" Width="60" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Species" Binding="{Binding Group}" Width="1.4*" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Listed as" Binding="{Binding StatusText}" IsReadOnly="True" Width="1.1*" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Date" Binding="{Binding DateText}" Width="100" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Grid reference" Binding="{Binding GridRefText}" IsReadOnly="True" Width="*" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Nearest place" Binding="{Binding PlaceText}" IsReadOnly="True" Width="*" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Abundance" Binding="{Binding Abundance}" Width="90" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Habitat" Binding="{Binding Habitat}" Width="*" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Recorder" Binding="{Binding Recorder}" Width="*" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Determiner" Binding="{Binding Determiner}" Width="*" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Note" Binding="{Binding Note}" Width="*" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Came from" Binding="{Binding Source}" IsReadOnly="True" Width="*" />
               </DataGrid.Columns>

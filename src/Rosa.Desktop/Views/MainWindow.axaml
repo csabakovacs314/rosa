@@ -657,7 +657,7 @@
                                   Command="{Binding SetMapLayerCommand}" CommandParameter="Terrain" ToolTip.Tip="Hills and paths (OpenTopoMap)" />
                     <ToggleButton Classes="mapbtn" Content="Satellite" IsChecked="{Binding IsSatelliteLayer, Mode=OneWay}"
                                   Command="{Binding SetMapLayerCommand}" CommandParameter="Satellite"
-                                  ToolTip.Tip="Satellite pictures, 10 m detail (Sentinel-2 cloudless by EOX, for personal use)" />
+                                  ToolTip.Tip="Satellite pictures, 10 m detail (Sentinel-2 cloudless by EOX, non-commercial use only)" />
                   </StackPanel>
                 </Border>
                 <ToggleButton Classes="mapbtn" HorizontalAlignment="Right" IsChecked="{Binding ShowRoute}"

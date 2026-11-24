@@ -51,6 +51,10 @@ public sealed partial class TableImportViewModel : ObservableObject
     [ObservableProperty] private int _northColumn;
     [ObservableProperty] private int _dateColumn;
     [ObservableProperty] private int _noteColumn;
+    [ObservableProperty] private int _recorderColumn;
+    [ObservableProperty] private int _determinerColumn;
+    [ObservableProperty] private int _abundanceColumn;
+    [ObservableProperty] private int _habitatColumn;
     [ObservableProperty] private int _coordinateIndex;
 
     public IReadOnlyList<string> CoordinateNames { get; } = new[]
@@ -73,6 +77,10 @@ public sealed partial class TableImportViewModel : ObservableObject
     partial void OnNorthColumnChanged(int value) => Reread();
     partial void OnDateColumnChanged(int value) => Reread();
     partial void OnNoteColumnChanged(int value) => Reread();
+    partial void OnRecorderColumnChanged(int value) => Reread();
+    partial void OnDeterminerColumnChanged(int value) => Reread();
+    partial void OnAbundanceColumnChanged(int value) => Reread();
+    partial void OnHabitatColumnChanged(int value) => Reread();
     partial void OnCoordinateIndexChanged(int value) => Reread();
 
     public void Load(string path)
@@ -113,6 +121,10 @@ public sealed partial class TableImportViewModel : ObservableObject
         NorthColumn = m.Northing + 1;
         DateColumn = m.Date + 1;
         NoteColumn = m.Note + 1;
+        RecorderColumn = m.Recorder + 1;
+        DeterminerColumn = m.Determiner + 1;
+        AbundanceColumn = m.Abundance + 1;
+        HabitatColumn = m.Habitat + 1;
         CoordinateIndex = 0;
         _loading = false;
         Reread();
@@ -123,6 +135,7 @@ public sealed partial class TableImportViewModel : ObservableObject
     {
         Group = GroupColumn - 1, Latitude = LatColumn - 1, Longitude = LonColumn - 1, GridRef = RefColumn - 1, Easting = EastColumn - 1,
         Northing = NorthColumn - 1, Date = DateColumn - 1, Note = NoteColumn - 1, Coordinates = (CoordinateKind)CoordinateIndex,
+        Recorder = RecorderColumn - 1, Determiner = DeterminerColumn - 1, Abundance = AbundanceColumn - 1, Habitat = HabitatColumn - 1,
     };
 
     private IReadOnlyList<ImportedRow> _rows = Array.Empty<ImportedRow>();

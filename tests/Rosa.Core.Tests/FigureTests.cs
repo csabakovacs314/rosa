@@ -257,8 +257,10 @@ public class FigureDataTests
         var csv = DarwinCore.Csv(pts, "Cork Harbour");
         var lines = csv.Trim().Split('\n');
         Assert.Equal(5, lines.Length);
-        Assert.StartsWith("occurrenceID,basisOfRecord,scientificName,eventDate,decimalLatitude", lines[0]);
-        Assert.Contains("Cork Harbour-1,HumanObservation,Reynoutria japonica,2024-06-12,51.86,-8.31,WGS84", lines[1]);
+        Assert.StartsWith("occurrenceID,basisOfRecord,scientificName,acceptedNameUsage,taxonID,family,eventDate,decimalLatitude", lines[0]);
+        // without the species list the name columns stay empty; the country comes from the nearest town
+        Assert.Contains("Cork Harbour-1,HumanObservation,Reynoutria japonica,,,,2024-06-12,51.86,-8.31,WGS84", lines[1]);
+        Assert.Contains(",IE,", lines[1]);
         var caption = FigureData.DefaultCaption(pts, new FigureSpec(), "Base map: Natural Earth.");
         Assert.Equal("Records of 3 species, 2024 to 2026 (n = 4). Base map: Natural Earth.", caption);
         Assert.True(GroupStyle.LooksScientific("Reynoutria japonica"));

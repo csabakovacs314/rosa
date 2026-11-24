@@ -79,6 +79,15 @@ public sealed class StudyRecord
 
     public double? UncertaintyM { get; set; }
     public bool Visible { get; set; } = true;
+
+    // 0.10.0, Darwin Core recordedBy, identifiedBy, organismQuantity, habitat
+    public string? Recorder { get; set; }
+    public string? Determiner { get; set; }
+
+    /// <summary>As written: "12 plants", "3 m²", "DAFOR: frequent", "present".</summary>
+    public string? Abundance { get; set; }
+
+    public string? Habitat { get; set; }
 }
 
 /// <summary>A figure: what to show and how it looks. Kept as JSON so new options never need a schema change.</summary>

@@ -112,9 +112,17 @@ public sealed class MapController
     /// <summary>The background map: Street (OpenStreetMap), Terrain (OpenTopoMap) or Satellite (EOX Sentinel-2 cloudless).</summary>
     public string BaseLayer => _layerName;
 
-    public void SetBaseLayer(string name)
+    /// <summary>Set from Settings: the user's own MapTiler key (their account, their terms), or null for OpenStreetMap.</summary>
+    public static string? MapTilerKey { get; set; }
+
+    /// <summary>The street map's tile address: MapTiler with the user's key, else OpenStreetMap's own tile servers.</summary>
+    public static string StreetTileUrl => MapTilerKey is { Length: > 0 } key
+        ? "https://api.maptiler.com/maps/streets-v4/256/{z}/{x}/{y}.png?key=" + Uri.EscapeDataString(key.Trim())
+        : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+    public void SetBaseLayer(string name, bool force = false)
     {
-        if (name == _layerName)
+        if (name == _layerName && !force)
         {
             return;
         }
@@ -132,8 +140,8 @@ public sealed class MapController
                 persistentCache: new FileCache(Path.Combine(AppPaths.TileCacheFolder, "s2"), "jpg", TimeSpan.FromDays(90)),
                 configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", UserAgent)),
             _ => new HttpTileSource(new GlobalSphericalMercator(),
-                "https://tile.openstreetmap.org/{z}/{x}/{y}.png", name: "OpenStreetMap",
-                persistentCache: new FileCache(AppPaths.TileCacheFolder, "png", TimeSpan.FromDays(30)),
+                StreetTileUrl, name: MapTilerKey is { Length: > 0 } ? "MapTiler" : "OpenStreetMap",
+                persistentCache: new FileCache(MapTilerKey is { Length: > 0 } ? Path.Combine(AppPaths.TileCacheFolder, "maptiler") : AppPaths.TileCacheFolder, "png", TimeSpan.FromDays(30)),
                 configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", UserAgent)),
         };
         var layer = new TileLayer(source) { Name = "Base" };
@@ -157,6 +165,9 @@ public sealed class MapController
                 break;
             case nameof(MainViewModel.MapLayer):
                 SetBaseLayer(_vm.MapLayer);
+                break;
+            case nameof(MainViewModel.MapTilerKey):
+                SetBaseLayer(_vm.MapLayer, force: true);
                 break;
             case nameof(MainViewModel.ShowRoute):
                 RefreshRoute();

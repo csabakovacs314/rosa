@@ -1,30 +1,54 @@
-# Photo Location Identifier (PhotoLocator) 0.9.0
+# ROSA 0.10.0
 
-Windows app (Android later) that reads where and when photos were taken, checks them for signs
-of editing, keeps everything in a local database, shows the photos on a map and exports to Excel.
+**ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
+The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
+users, botanists. Always written ROSA in capitals, so it is never read as the genus in a figure caption.
 
-Idea by Csaba Kovacs. Phase 3.
+Windows app (Android later) that reads where and when photos were taken, checks them for signs of editing, keeps
+everything in a local database, shows the photos on a map, makes maps for papers, checks species names and flags
+introduced and invasive species for the country of each record.
+
+Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `PhotoLocator-Setup-0.9.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. Uninstall from Windows Settings > Apps.
-- `app\PhotoLocator.exe` is the same app as a portable exe (no install, no .NET needed).
+- `ROSA-Setup-0.10.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
+  Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from Windows Settings > Apps.
+- `app\Rosa.exe` is the same app as a portable exe (no install, no .NET needed).
+- First start after 0.9.x: the library moves from `%LOCALAPPDATA%\PhotoLocator` to `%LOCALAPPDATA%\ROSA`. It is
+  copied and checked (same number of photos, SQLite integrity check) before ROSA uses it; the old folder stays as a
+  backup with a note in it. Map tiles, thumbnails and the AI pack are moved, not copied.
+- First start of 0.10.0: ROSA prepares the plant name list (about 10 to 20 seconds, once, in the background; about
+  170 MB next to the library).
 - First start: drag the `samples` folder onto the window to try it with the 21 synthetic photos. A short tour explains the window (F1 shows it again).
-- Optional AI pack (folder `PhotoLocator-AI-pack`, about 650 MB): Settings > AI pack > Install. Adds search by
-  content ("beach at sunset") and a guess of where a photo without GPS was taken. Runs offline on this PC.
+- Optional AI pack (folder `ROSA-AI-pack`, called `PhotoLocator-AI-pack` before 0.10.0, about 650 MB): Settings >
+  AI pack > Install. Adds search by content ("beach at sunset") and a guess of where a photo without GPS was taken. Runs offline on this PC.
 - Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a
-  `data` folder beside the exe instead of `%LOCALAPPDATA%\PhotoLocator`.
+  `data` folder beside the exe instead of `%LOCALAPPDATA%\ROSA`.
 
 ## Build it yourself
 
 Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
-- `publish\portable\PhotoLocator.exe` (self-contained, about 90 MB)
-- `publish\small\PhotoLocator.exe` (needs the .NET 10 runtime)
-- `publish\installer\PhotoLocator-Setup-x.y.z.exe` (only when Inno Setup 6 is installed)
+- `publish\portable\Rosa.exe` (self-contained)
+- `publish\small\Rosa.exe` (needs the .NET 10 runtime)
+- `publish\installer\ROSA-Setup-x.y.z.exe` (only when Inno Setup 6 is installed)
 
-To open in Visual Studio or Rider: `PhotoLocator.sln`.
+To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species.py` (sources in its header).
 
-## What it does in 0.9.0
+## Species names and invasive lists (0.10.0)
+
+- Plant names: GBIF Backbone Taxonomy (about 1.75 million plant names and synonyms, CC BY 4.0), offline.
+  Each species of a study shows whether its name is accepted (with the family), a synonym (one click gives the
+  accepted name) or not in the list (with the closest names). Typing a species suggests names.
+- Introduced and invasive species: GRIIS country checklists (196 countries, version of April 2025, CC BY 4.0) and
+  the EU list of invasive alien species of Union concern (114 species, up to Regulation 2025/1422) for EU countries.
+  The country of a record comes from its nearest town. A species missing from a list is "not listed", never "not invasive".
+  Island and regional GRIIS lists (Galápagos, Canary Islands, Madeira, Azores and similar) are not used yet.
+- Record fields: recorder, determiner, abundance and habitat, imported from tables and exported to Excel and Darwin Core
+  (recordedBy, identifiedBy, organismQuantity, habitat, plus acceptedNameUsage, taxonID, family, countryCode,
+  establishmentMeans and degreeOfEstablishment).
+
+## What it does in 0.10.0
 
 | Area | Status |
 |---|---|
@@ -57,6 +81,10 @@ To open in Visual Studio or Rider: `PhotoLocator.sln`.
 | Species symbols (shape and colour), legend with counts, scale bar, north arrow, locator map, numbers and a matching table | Done (0.9.0) |
 | One map per year or per species, presence in 1, 2 or 10 km grid squares, rounded positions for sensitive sites | Done (0.9.0) |
 | Colleagues' tables (CSV, Excel): degrees, DMS, Irish and British grid references, tetrads, ITM; Darwin Core export; study files to share | Done (0.9.0) |
+| Species names checked against the GBIF plant list, synonyms and typos, autocomplete | Done (0.10.0) |
+| Introduced and invasive species for the record's country (GRIIS, EU Union list), in the study, the table and exports | Done (0.10.0) |
+| Recorder, determiner, abundance and habitat for each record | Done (0.10.0) |
+| Free for research and non-profit use; your own MapTiler and Pl@ntNet keys in Settings | Done (0.10.0) |
 | Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
 | Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |
@@ -91,10 +119,10 @@ faked without a trace. Measured detection and false alarm rates, and their limit
 ## Command line
 
 ```
-PhotoLocator.exe --self-test [samples folder] [report.txt]   quick release check (import, checks, previews, Excel)
-PhotoLocator.exe --evaluate <folder> [report.md]             detection rates on a labelled folder (orig_01.jpg, edit-crop_01.jpg, ...)
-PhotoLocator.exe --evaluate-library [library.db] [report.md] pixel checks on your own photos, labelled by their metadata (counts only)
-PhotoLocator.exe <files or folders>                          start and add them (also: drop them onto the exe)
+Rosa.exe         --self-test [samples folder] [report.txt]   quick release check (import, checks, previews, Excel)
+Rosa.exe         --evaluate <folder> [report.md]             detection rates on a labelled folder (orig_01.jpg, edit-crop_01.jpg, ...)
+Rosa.exe         --evaluate-library [library.db] [report.md] pixel checks on your own photos, labelled by their metadata (counts only)
+Rosa.exe         <files or folders>                          start and add them (also: drop them onto the exe)
 ```
 
 ## Real-photo test checklist
@@ -109,8 +137,8 @@ The sample photos are synthetic. Please try real ones:
 ## Project layout
 
 ```
-src/PhotoLocator.Core       metadata, checks, SQLite, import, Excel export (no UI, reused on Android)
-src/PhotoLocator.Desktop    Avalonia 11 Windows app, Mapsui map
+src/Rosa.Core               metadata, checks, SQLite, import, Excel export (no UI, reused on Android)
+src/Rosa.Desktop            Avalonia 11 Windows app, Mapsui map
 tests/                      xUnit tests (core) and headless UI tests (c2pa/ holds three c2pa-rs test images, MIT/Apache-2.0)
 installer/                  Inno Setup script
 samples/                    21 synthetic sample photos (made by tools/make_samples.py)

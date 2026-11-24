@@ -53,6 +53,23 @@ public sealed partial class PhotoRepository
         tx.Commit();
     }
 
+    /// <summary>0.10.0: who recorded and identified a record, how much was there and where it grew (Darwin Core terms).</summary>
+    private static void MigrateV5(SqliteConnection c)
+    {
+        using var tx = c.BeginTransaction();
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            ALTER TABLE study_records ADD COLUMN recorder TEXT;
+            ALTER TABLE study_records ADD COLUMN determiner TEXT;
+            ALTER TABLE study_records ADD COLUMN abundance TEXT;
+            ALTER TABLE study_records ADD COLUMN habitat TEXT;
+            PRAGMA user_version = 5;
+            """;
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+    }
+
     // ----- Studies -----
 
     public List<Study> GetStudies()
@@ -160,7 +177,8 @@ public sealed partial class PhotoRepository
         using var c = Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
-            SELECT id, study_id, photo_id, grp, lat, lon, date, note, source, original_position, uncertainty_m, visible
+            SELECT id, study_id, photo_id, grp, lat, lon, date, note, source, original_position, uncertainty_m, visible,
+                   recorder, determiner, abundance, habitat
             FROM study_records WHERE study_id = $id ORDER BY id
             """;
         cmd.Parameters.AddWithValue("$id", studyId);
@@ -182,6 +200,10 @@ public sealed partial class PhotoRepository
                 OriginalPosition = r.IsDBNull(9) ? null : r.GetString(9),
                 UncertaintyM = r.IsDBNull(10) ? null : r.GetDouble(10),
                 Visible = r.GetInt32(11) != 0,
+                Recorder = r.IsDBNull(12) ? null : r.GetString(12),
+                Determiner = r.IsDBNull(13) ? null : r.GetString(13),
+                Abundance = r.IsDBNull(14) ? null : r.GetString(14),
+                Habitat = r.IsDBNull(15) ? null : r.GetString(15),
             });
         }
 
@@ -198,12 +220,14 @@ public sealed partial class PhotoRepository
             cmd.Transaction = tx;
             cmd.CommandText = rec.Id == 0
                 ? """
-                  INSERT INTO study_records(study_id, photo_id, grp, lat, lon, date, note, source, original_position, uncertainty_m, visible)
-                  VALUES ($s, $p, $g, $la, $lo, $d, $n, $src, $op, $u, $v); SELECT last_insert_rowid();
+                  INSERT INTO study_records(study_id, photo_id, grp, lat, lon, date, note, source, original_position, uncertainty_m, visible,
+                      recorder, determiner, abundance, habitat)
+                  VALUES ($s, $p, $g, $la, $lo, $d, $n, $src, $op, $u, $v, $rec, $det, $ab, $hab); SELECT last_insert_rowid();
                   """
                 : """
                   UPDATE study_records SET photo_id = $p, grp = $g, lat = $la, lon = $lo, date = $d, note = $n, source = $src,
-                      original_position = $op, uncertainty_m = $u, visible = $v WHERE id = $id; SELECT $id;
+                      original_position = $op, uncertainty_m = $u, visible = $v,
+                      recorder = $rec, determiner = $det, abundance = $ab, habitat = $hab WHERE id = $id; SELECT $id;
                   """;
             cmd.Parameters.AddWithValue("$id", rec.Id);
             cmd.Parameters.AddWithValue("$s", rec.StudyId);
@@ -217,6 +241,10 @@ public sealed partial class PhotoRepository
             cmd.Parameters.AddWithValue("$op", (object?)rec.OriginalPosition ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$u", rec.UncertaintyM is { } u ? u : DBNull.Value);
             cmd.Parameters.AddWithValue("$v", rec.Visible ? 1 : 0);
+            cmd.Parameters.AddWithValue("$rec", (object?)rec.Recorder ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$det", (object?)rec.Determiner ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$ab", (object?)rec.Abundance ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$hab", (object?)rec.Habitat ?? DBNull.Value);
             rec.Id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
         }
 

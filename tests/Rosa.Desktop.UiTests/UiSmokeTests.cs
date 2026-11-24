@@ -83,16 +83,35 @@ internal static class Ui
     {
         // An explicit layout pass each round: in the headless test host a visibility change sometimes waits for a
         // layout pass that never comes (seen on a busy 8-core PC, never in the app itself, which has a real render timer).
-        if (WaitFor(() =>
-            {
-                w.UpdateLayout();
-                return w.Map is { HasViewport: true };
-            }, 20000))
+        bool Ready()
+        {
+            w.UpdateLayout();
+            return w.Map is { HasViewport: true };
+        }
+
+        if (WaitFor(Ready, 8000))
         {
             return;
         }
 
+        // 0.10.0: on the PC the map control sometimes stays 0x0 although it is visible, because the headless host
+        // never measures it again. Invalidate the map and its parents and nudge the window size, then wait again.
         var view = Avalonia.Controls.NameScopeExtensions.Find<Avalonia.Controls.Control>(w, "MapView");
+        for (var c = view as Avalonia.Visual; c != null; c = Avalonia.VisualTree.VisualExtensions.GetVisualParent(c))
+        {
+            (c as Avalonia.Layout.Layoutable)?.InvalidateMeasure();
+        }
+
+        var width = w.Width;
+        w.Width = width + 1;
+        w.UpdateLayout();
+        w.Width = width;
+        Console.WriteLine("MAPNUDGE: the map had no size after 8 s; layout forced again");
+        if (WaitFor(Ready, 12000))
+        {
+            return;
+        }
+
         var chain = new System.Text.StringBuilder();
         for (var c = view as Avalonia.Visual; c != null && c != w; c = Avalonia.VisualTree.VisualExtensions.GetVisualParent(c))
         {

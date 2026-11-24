@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rosa.Core.Figures;
 using Rosa.Core.Places;
+using Rosa.Core.Species;
 using Rosa.Desktop.Figures;
 using SkiaSharp;
 
@@ -180,6 +181,69 @@ public sealed partial class GroupItem : ObservableObject
     [RelayCommand]
     private void Rename() => _owner.RenameGroup(this, NewName);
 
+    // ----- 0.10.0: name check against the plant list, introduced and invasive lists for the records' countries -----
+
+    public NameCheck? Check { get; private set; }
+    public IReadOnlyList<SpeciesStatus> Statuses { get; private set; } = Array.Empty<SpeciesStatus>();
+
+    public string NameStatus => Check?.Summary ?? "";
+    public bool HasNameStatus => NameStatus.Length > 0;
+
+    /// <summary>Synonyms and names not in the list are shown as needing a look (rule V1: icon + text, not colour alone).</summary>
+    public bool NameNeedsAttention => Check?.Match is NameMatch.NotFound or NameMatch.Synonym;
+
+    public string? BetterName => Check switch
+    {
+        { Match: NameMatch.Synonym, Accepted: { } a } => a.Display,
+        { Match: NameMatch.NotFound, Suggestions.Count: > 0 } c => c.Suggestions[0],
+        _ => null,
+    };
+
+    public bool HasBetterName => BetterName != null;
+
+    /// <summary>Short, so it fits the narrow panel; the name itself is in the line above and in the tooltip.</summary>
+    public string BetterNameText => Check?.Match == NameMatch.Synonym ? "Use the accepted name" : "Use the suggested name";
+
+    public string BetterNameTooltip => $"Renames this species to {BetterName} on every record of the study (rename it back to undo)";
+
+    public string NameTooltip => Check switch
+    {
+        { Match: NameMatch.Accepted or NameMatch.Synonym, Accepted: { } a } =>
+            $"{a.WithAuthor}{(a.Family is { } f ? ", " + f : "")}. GBIF taxon {a.Id}. Source: GBIF Backbone Taxonomy.",
+        { Match: NameMatch.NotFound } =>
+            "Not a plant name in the GBIF Backbone Taxonomy: a typo, a common name, an animal or fungus, or a very new name. The records keep the name as you wrote it.",
+        _ => "",
+    };
+
+    public bool IsListed => Statuses.Count > 0;
+    public bool IsInvasive => Statuses.Any(s => s.Invasive);
+    public bool IsIntroducedOnly => IsListed && !IsInvasive;
+    public string StatusText => SpeciesIndex.ShortStatus(Statuses);
+
+    public string StatusTooltip => IsListed
+        ? string.Join(Environment.NewLine, Statuses.Select(s => s.Text(PlaceIndex.Shared.CountryName))) + Environment.NewLine +
+          "The country comes from the nearest town of each record."
+        : "";
+
+    [RelayCommand]
+    private void UseBetterName()
+    {
+        if (BetterName is { } b)
+        {
+            _owner.RenameGroup(this, b);
+        }
+    }
+
+    /// <summary>Autocomplete for the new name (the flyout is outside the page, so it asks the group).</summary>
+    public Func<string?, CancellationToken, Task<IEnumerable<object>>> SpeciesPopulator => _owner.SpeciesPopulator;
+
+    internal void SetSpecies(NameCheck? check, IReadOnlyList<SpeciesStatus> statuses)
+    {
+        Check = check;
+        Statuses = statuses;
+        OnPropertyChanged(string.Empty);
+    }
+
     public IReadOnlyList<MarkerShape> Shapes { get; } = Enum.GetValues<MarkerShape>();
 
     public IReadOnlyList<string> Colours { get; } = GroupDefaults.Cycle.Select(c => c.Colour).Concat(new[] { "#7F7F7F", "#B3261E" }).Distinct().ToList();
@@ -264,6 +328,58 @@ public sealed partial class RecordItem : ObservableObject
         }
     }
 
+    private string? Text(string? current, string? value, Action<string?> set)
+    {
+        var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (v != current)
+        {
+            set(v);
+            _owner.RecordEdited(this, groupsChanged: false);
+        }
+
+        return v;
+    }
+
+    public string Recorder
+    {
+        get => Record.Recorder ?? "";
+        set => Text(Record.Recorder, value, v => Record.Recorder = Resolved.Recorder = v);
+    }
+
+    public string Determiner
+    {
+        get => Record.Determiner ?? "";
+        set => Text(Record.Determiner, value, v => Record.Determiner = Resolved.Determiner = v);
+    }
+
+    public string Abundance
+    {
+        get => Record.Abundance ?? "";
+        set => Text(Record.Abundance, value, v => Record.Abundance = Resolved.Abundance = v);
+    }
+
+    public string Habitat
+    {
+        get => Record.Habitat ?? "";
+        set => Text(Record.Habitat, value, v => Record.Habitat = Resolved.Habitat = v);
+    }
+
+    /// <summary>"Invasive (EU list, GRIIS)" for the country this record is in; empty when not listed or the lists are not ready.</summary>
+    public string StatusText
+    {
+        get
+        {
+            if (SpeciesIndex.Shared is not { IsReady: true } ix)
+            {
+                return "";
+            }
+
+            return SpeciesIndex.ShortStatus(ix.StatusFor(Record.Group, SpeciesIndex.CountryOf(Resolved.Latitude, Resolved.Longitude)));
+        }
+    }
+
+    internal void SpeciesChanged() => OnPropertyChanged(nameof(StatusText));
+
     public string PositionText => string.Create(CultureInfo.InvariantCulture, $"{Resolved.Latitude:0.00000}, {Resolved.Longitude:0.00000}");
     public string GridRefText => Record.OriginalPosition ?? GridRef.Format(Resolved.Latitude, Resolved.Longitude, 8) ?? "";
     public string PlaceText => PlaceIndex.Shared.Nearest(Resolved.Latitude, Resolved.Longitude)?.Display ?? "";
@@ -275,6 +391,7 @@ public sealed partial class RecordItem : ObservableObject
         OnPropertyChanged(nameof(PositionText));
         OnPropertyChanged(nameof(GridRefText));
         OnPropertyChanged(nameof(PlaceText));
+        OnPropertyChanged(nameof(StatusText));
     }
 }
 
@@ -783,7 +900,9 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         {
             if (counts.TryGetValue(_styles[i].Name, out var n))
             {
-                Groups.Add(new GroupItem(this, _styles[i], i, n));
+                var item = new GroupItem(this, _styles[i], i, n);
+                CheckSpecies(item);
+                Groups.Add(item);
             }
         }
 
@@ -793,6 +912,57 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
             NewPointGroup = Groups[0].Name;
         }
     }
+
+    /// <summary>The name check and the lists for every country this species was recorded in.</summary>
+    private void CheckSpecies(GroupItem item)
+    {
+        if (SpeciesIndex.Shared is not { } ix)
+        {
+            return;
+        }
+
+        if (!ix.IsReady)
+        {
+            item.SetSpecies(ix.Check(item.Name), Array.Empty<SpeciesStatus>());
+            return;
+        }
+
+        var countries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < _records.Count && i < _resolved.Count; i++)
+        {
+            if (string.Equals(_records[i].Group, item.Name, StringComparison.OrdinalIgnoreCase) &&
+                SpeciesIndex.CountryOf(_resolved[i].Latitude, _resolved[i].Longitude) is { } cc)
+            {
+                countries.Add(cc);
+            }
+        }
+
+        var statuses = countries.SelectMany(c => ix.StatusFor(item.Name, c))
+            .GroupBy(s => (s.ListCode, s.Region)).Select(g => g.First())
+            .OrderBy(s => s.IsEuList ? 0 : 1).ThenBy(s => s.Region).ToList();
+        item.SetSpecies(ix.Check(item.Name), statuses);
+    }
+
+    /// <summary>Called when the plant list has been prepared (first start) to show names and lists.</summary>
+    public void SpeciesReady()
+    {
+        RefreshGroups();
+        foreach (var r in Records)
+        {
+            r.SpeciesChanged();
+        }
+    }
+
+    /// <summary>Autocomplete for species names: the study's own names first, then plant names from the list.</summary>
+    public Func<string?, CancellationToken, Task<IEnumerable<object>>> SpeciesPopulator => async (text, ct) =>
+    {
+        var typed = text?.Trim() ?? "";
+        var own = GroupNames.Where(g => g.StartsWith(typed, StringComparison.OrdinalIgnoreCase)).ToList();
+        IReadOnlyList<string> plants = SpeciesIndex.Shared is { IsReady: true } ix
+            ? await Task.Run(() => ix.Suggest(typed), ct).ConfigureAwait(false)
+            : Array.Empty<string>();
+        return own.Concat(plants).Distinct(StringComparer.OrdinalIgnoreCase).Take(15).Cast<object>().ToList();
+    };
 
     internal void SetGroupVisible(GroupItem g, bool visible)
     {
@@ -1092,18 +1262,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
             return 0;
         }
 
-        var add = rows.Where(r => r.Latitude != null).Select(r => new StudyRecord
-        {
-            StudyId = s.Id,
-            Group = r.Group,
-            Latitude = r.Latitude!.Value,
-            Longitude = r.Longitude!.Value,
-            Date = r.Date,
-            Note = r.Note,
-            Source = "Table: " + source,
-            OriginalPosition = r.OriginalPosition,
-            UncertaintyM = r.UncertaintyM,
-        }).ToList();
+        var add = rows.Where(r => r.Latitude != null).Select(r => r.ToRecord(source, s.Id)).ToList();
         _main.Repository.SaveRecords(add);
         Reload();
         return add.Count;

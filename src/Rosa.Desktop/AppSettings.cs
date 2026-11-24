@@ -55,6 +55,15 @@ public sealed class AppSettings
     /// <summary>Width in km of the map in the photo details.</summary>
     public double DetailsMapKm { get; set; } = 2;
 
+    // 0.10.0: free for research and non-profit use (honour system, nothing is sent anywhere)
+    public bool ResearchUseConfirmed { get; set; }
+
+    /// <summary>The user's own MapTiler key: the street map then comes from MapTiler instead of OpenStreetMap's servers.</summary>
+    public string? MapTilerKey { get; set; }
+
+    /// <summary>The user's own Pl@ntNet API key, kept for plant recognition from photos (a later version).</summary>
+    public string? PlantNetKey { get; set; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string DefaultPath => Path.Combine(AppPaths.DataFolder, "settings.json");

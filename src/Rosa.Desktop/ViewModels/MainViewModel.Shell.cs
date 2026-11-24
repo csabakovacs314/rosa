@@ -42,6 +42,7 @@ public sealed partial class MainViewModel
 
     private void InitShell()
     {
+        Map.MapController.MapTilerKey = Settings.MapTilerKey;
 #pragma warning disable MVVMTK0034 // set without running the change handler: the window applies the theme itself at start
         _selectedTheme = ThemeOptions.FirstOrDefault(t => t.Key == Settings.Theme) ?? ThemeOptions[0];
 #pragma warning restore MVVMTK0034
@@ -101,12 +102,72 @@ public sealed partial class MainViewModel
     public bool HasWatchedFolders => WatchedFolders.Count > 0;
 
     public string AboutText =>
-        $"ROSA {AppPaths.Version}. Idea by Csaba Kovacs. Checks version {Core.Checks.AuthenticityEngine.Version}. " +
+        $"ROSA {AppPaths.Version} (Reads Origin, Spots Alterations). Idea by Csaba Kovacs. Free for research, teaching and non-profit use. " +
+        $"Checks version {Core.Checks.AuthenticityEngine.Version}. " + Core.Species.SpeciesIndex.Credits + " " +
         "Place names: GeoNames (CC BY 4.0). Maps: OpenStreetMap contributors (ODbL), OpenTopoMap (CC BY-SA), " +
         "Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0, contains modified Copernicus data). Icons: Material Design Icons (Apache 2.0). " +
         "PDF: QuestPDF (Community licence). Images: ImageMagick. Metadata: MetadataExtractor. " +
         "Content Credentials: c2pa-rs and c2pa.net (MIT / Apache 2.0) with the C2PA trust list. AI pack: OpenAI CLIP and GeoCLIP (MIT) on ONNX Runtime (MIT). " +
         "Ideas from Sherloq (forensic views), Immich (search by content, albums, stacks) and geotagging tools (film strip, clock offset).";
+
+    // ----- 0.10.0: licence (honour system) and the user's own keys for online services -----
+
+    public bool ResearchUseConfirmed
+    {
+        get => Settings.ResearchUseConfirmed;
+        set
+        {
+            if (value != Settings.ResearchUseConfirmed)
+            {
+                Settings.ResearchUseConfirmed = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string MapTilerKey
+    {
+        get => Settings.MapTilerKey ?? "";
+        set
+        {
+            var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (v != Settings.MapTilerKey)
+            {
+                Settings.MapTilerKey = v;
+                Map.MapController.MapTilerKey = v;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(AttributionText));
+                OnPropertyChanged(nameof(AttributionUrl));
+            }
+        }
+    }
+
+    public string PlantNetKey
+    {
+        get => Settings.PlantNetKey ?? "";
+        set
+        {
+            var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (v != Settings.PlantNetKey)
+            {
+                Settings.PlantNetKey = v;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Shown at start until confirmed: no dialog in the way, no data sent anywhere (rule H3: the user stays in control).</summary>
+    public void ShowResearchNotice() =>
+        ShowMessage("ROSA is free for research, teaching and non-profit work",
+            "Using it for paid or commercial work will need a paid plan in a later version. Nothing is checked or sent: this is on trust.",
+            warning: false, "I use it for research or non-profit work", ConfirmResearchUseCommand);
+
+    [RelayCommand]
+    private void ConfirmResearchUse()
+    {
+        ResearchUseConfirmed = true;
+        ShowInfo("Thank you", "You can read this again in Settings, Licence and online services.");
+    }
 
     [RelayCommand]
     private void OpenSettings() => IsSettingsOpen = true;
@@ -289,5 +350,42 @@ public sealed partial class MainViewModel
 
             StartAnalysis(); // text and picture analysis after the upgrade, in the background
         }
+    }
+
+    /// <summary>
+    /// First start of 0.10.0: unpacks the plant name list and the invasive species lists (about 20 seconds, once).
+    /// The app works meanwhile; species names are checked as soon as it is done.
+    /// </summary>
+    public async Task PrepareSpeciesAsync()
+    {
+        if (Core.Species.SpeciesIndex.Shared is not { } ix)
+        {
+            return;
+        }
+
+        if (!ix.IsReady)
+        {
+            var keep = StatusText;
+            StatusText = "Preparing the plant name list and invasive species lists (first start of this version only)...";
+            try
+            {
+                await ix.EnsureReadyAsync();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                ShowMessage("The plant name list could not be prepared", ex.Message + " Species names are not checked in this session.", warning: true);
+                return;
+            }
+            finally
+            {
+                if (StatusText.StartsWith("Preparing the plant", StringComparison.Ordinal))
+                {
+                    StatusText = keep;
+                    UpdateCounts();
+                }
+            }
+        }
+
+        Figures.SpeciesReady();
     }
 }

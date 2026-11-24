@@ -204,14 +204,14 @@ public sealed partial class MainViewModel
     {
         "Terrain" => "© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC BY-SA)",
         "Satellite" => "Sentinel-2 cloudless 2020 by EOX (Copernicus data)",
-        _ => "© OpenStreetMap contributors",
+        _ => Map.MapController.MapTilerKey is { Length: > 0 } ? "© MapTiler © OpenStreetMap contributors" : "© OpenStreetMap contributors",
     };
 
     public string AttributionUrl => MapLayer switch
     {
         "Terrain" => "https://opentopomap.org/about",
         "Satellite" => "https://s2maps.eu",
-        _ => "https://www.openstreetmap.org/copyright",
+        _ => Map.MapController.MapTilerKey is { Length: > 0 } ? "https://www.maptiler.com/copyright/" : "https://www.openstreetmap.org/copyright",
     };
 
     /// <summary>Lines from photo to photo in the order they were taken, one line per day.</summary>

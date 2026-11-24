@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using ClosedXML.Excel;
 using Rosa.Core.Figures;
 using Rosa.Core.Places;
+using Rosa.Core.Species;
 
 namespace Rosa.Desktop.Figures;
 
@@ -37,13 +38,19 @@ public static class FigureExport
     {
         if (Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase))
         {
-            File.WriteAllText(path, DarwinCore.Csv(points, Path.GetFileNameWithoutExtension(path)), new System.Text.UTF8Encoding(true));
+            File.WriteAllText(path, DarwinCore.Csv(points, Path.GetFileNameWithoutExtension(path), SpeciesIndex.Shared), new System.Text.UTF8Encoding(true));
             return;
         }
 
         using var wb = new XLWorkbook();
         var ws = wb.AddWorksheet("Records");
-        var headers = new[] { "No.", "Species or group", "Date", "Latitude", "Longitude", "Grid reference", "Nearest place", "Note", "Came from" };
+        var headers = new[]
+        {
+            "No.", "Species or group", "Date", "Latitude", "Longitude", "Grid reference", "Nearest place", "Note", "Came from",
+            "Recorder", "Determiner", "Abundance", "Habitat", "Accepted name", "Family", "Listed as introduced or invasive (for the record's country)",
+        };
+        var species = SpeciesIndex.Shared is { IsReady: true } ix ? ix : null;
+        var checks = new Dictionary<string, NameCheck>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < headers.Length; i++)
         {
             ws.Cell(1, i + 1).Value = headers[i];
@@ -66,6 +73,23 @@ public static class FigureExport
             ws.Cell(row, 7).Value = PlaceIndex.Shared.Nearest(p.Latitude, p.Longitude)?.Display ?? "";
             ws.Cell(row, 8).Value = p.Note ?? "";
             ws.Cell(row, 9).Value = p.Source;
+            ws.Cell(row, 10).Value = p.Recorder ?? "";
+            ws.Cell(row, 11).Value = p.Determiner ?? "";
+            ws.Cell(row, 12).Value = p.Abundance ?? "";
+            ws.Cell(row, 13).Value = p.Habitat ?? "";
+            if (species != null)
+            {
+                if (!checks.TryGetValue(p.Group, out var check))
+                {
+                    checks[p.Group] = check = species.Check(p.Group);
+                }
+
+                ws.Cell(row, 14).Value = check.Accepted?.WithAuthor ?? "";
+                ws.Cell(row, 15).Value = check.Accepted?.Family ?? "";
+                var status = species.StatusFor(p.Group, SpeciesIndex.CountryOf(p.Latitude, p.Longitude));
+                ws.Cell(row, 16).Value = string.Join("; ", status.Select(st => st.Text(PlaceIndex.Shared.CountryName)));
+            }
+
             row++;
         }
 
@@ -75,6 +99,12 @@ public static class FigureExport
         ws.Columns().AdjustToContents(1, Math.Min(row, 200));
         ws.Cell(row + 1, 1).Value = caption;
         ws.Cell(row + 1, 1).Style.Font.Italic = true;
+        if (species != null)
+        {
+            ws.Cell(row + 2, 1).Value = "Names and lists: " + SpeciesIndex.Credits + " A species missing from a list is not listed there; it is not proven non-invasive.";
+            ws.Cell(row + 2, 1).Style.Font.FontSize = 9;
+        }
+
         wb.SaveAs(path);
     }
 

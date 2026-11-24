@@ -297,6 +297,22 @@ public sealed class SpeciesIndex
 
     private const string Cols = "id, name, author, rank, family";
 
+    /// <summary>The country a record is in, from the nearest town in the offline place list (within 300 km).</summary>
+    public static string? CountryOf(double lat, double lon) => Places.PlaceIndex.Shared.Nearest(lat, lon, 300)?.CountryCode;
+
+    /// <summary>One short line for a table: "Invasive (EU list, GRIIS)", "Introduced (GRIIS)" or "" when not listed.</summary>
+    public static string ShortStatus(IReadOnlyList<SpeciesStatus> list)
+    {
+        if (list.Count == 0)
+        {
+            return "";
+        }
+
+        var invasive = list.Where(s => s.Invasive).ToList();
+        var names = (invasive.Count > 0 ? invasive : list).Select(s => s.IsEuList ? "EU list" : "GRIIS").Distinct();
+        return $"{(invasive.Count > 0 ? "Invasive" : "Introduced")} ({string.Join(", ", names)})";
+    }
+
     /// <summary>Checks a typed name: accepted, synonym (and of what), or not found with close names.</summary>
     public NameCheck Check(string? input)
     {

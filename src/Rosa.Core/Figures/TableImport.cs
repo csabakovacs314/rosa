@@ -26,11 +26,25 @@ public sealed class ColumnMap
     public int Northing { get; set; } = -1;
     public int Date { get; set; } = -1;
     public int Note { get; set; } = -1;
+    public int Recorder { get; set; } = -1;
+    public int Determiner { get; set; } = -1;
+    public int Abundance { get; set; } = -1;
+    public int Habitat { get; set; } = -1;
     public CoordinateKind Coordinates { get; set; } = CoordinateKind.Auto;
 }
 
 public sealed record ImportedRow(int RowNumber, string Group, double? Latitude, double? Longitude, DateTime? Date, string? Note,
-    string? OriginalPosition, double? UncertaintyM, string? Problem);
+    string? OriginalPosition, double? UncertaintyM, string? Problem,
+    string? Recorder = null, string? Determiner = null, string? Abundance = null, string? Habitat = null)
+{
+    /// <summary>Copies the row into a record of a study.</summary>
+    public StudyRecord ToRecord(string source, long studyId = 0) => new()
+    {
+        StudyId = studyId, Group = Group, Latitude = Latitude ?? 0, Longitude = Longitude ?? 0, Date = Date, Note = Note,
+        Source = "Table: " + source, OriginalPosition = OriginalPosition, UncertaintyM = UncertaintyM,
+        Recorder = Recorder, Determiner = Determiner, Abundance = Abundance, Habitat = Habitat,
+    };
+}
 
 /// <summary>A colleague's table (CSV, TSV or Excel): reads it, guesses the columns, turns every row into a record.</summary>
 public sealed class TableImport
@@ -163,7 +177,11 @@ public sealed class TableImport
     private static readonly string[] EastNames = { "easting", "east", "itm easting", "itm_e", "e", "x_itm", "itm x" };
     private static readonly string[] NorthNames = { "northing", "north", "itm northing", "itm_n", "n", "y_itm", "itm y" };
     private static readonly string[] DateNames = { "date", "eventdate", "event date", "date recorded", "recorded", "survey date", "observation date", "year" };
-    private static readonly string[] NoteNames = { "note", "notes", "comment", "comments", "remarks", "habitat", "site", "site name", "locality" };
+    private static readonly string[] NoteNames = { "note", "notes", "comment", "comments", "remarks", "site", "site name", "locality" };
+    private static readonly string[] RecorderNames = { "recorder", "recorded by", "recordedby", "observer", "collector", "surveyor", "recorders" };
+    private static readonly string[] DeterminerNames = { "determiner", "identified by", "identifiedby", "determined by", "det.", "det", "verifier" };
+    private static readonly string[] AbundanceNames = { "abundance", "count", "quantity", "organismquantity", "number", "individuals", "cover", "dafor", "domin" };
+    private static readonly string[] HabitatNames = { "habitat", "habitat type", "vegetation", "biotope" };
 
     public ColumnMap Guess()
     {
@@ -200,6 +218,10 @@ public sealed class TableImport
         map.Easting = Find(EastNames, map.Latitude, map.Longitude);
         map.Northing = Find(NorthNames, map.Latitude, map.Longitude, map.Easting);
         map.Note = Find(NoteNames, map.Group, map.GridRef);
+        map.Recorder = Find(RecorderNames, map.Group);
+        map.Determiner = Find(DeterminerNames, map.Group, map.Recorder);
+        map.Abundance = Find(AbundanceNames, map.Group, map.Latitude, map.Longitude, map.Easting, map.Northing);
+        map.Habitat = Find(HabitatNames, map.Group, map.Note);
 
         // a "location" column that holds no grid references is a place name: a note, not a position
         if (map.GridRef >= 0 && !Rows.Take(20).Any(r => GridRef.Parse(r[map.GridRef]) != null))
@@ -239,8 +261,9 @@ public sealed class TableImport
             var note = Cell(map.Note);
             var (lat, lon, original, unc, problem) = Position(map, Cell);
             var date = ParseDate(Cell(map.Date));
+            string? Opt(int c) => Cell(c) is { Length: > 0 } v ? v : null;
             list.Add(new ImportedRow(i + 2, group.Length > 0 ? group : "Unnamed", lat, lon, date, note.Length > 0 ? note : null, original, unc,
-                lat == null ? problem ?? "No position" : null));
+                lat == null ? problem ?? "No position" : null, Opt(map.Recorder), Opt(map.Determiner), Opt(map.Abundance), Opt(map.Habitat)));
         }
 
         return list;

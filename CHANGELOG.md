@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.10.0 (24 Nov 2026): ROSA, species names and invasive species
+
+Photo Location Identifier is now **ROSA** (Reads Origin, Spots Alterations), with a new icon: a five-petal wild rose
+whose coral top petal points north like a compass needle. Free for research, teaching and non-profit use.
+
+- New name everywhere: window, Rosa.exe, installer (ROSA-Setup-0.10.0.exe), captions ("Map made with ROSA"), study
+  files (.rosastudy; .plstudy files from 0.9.x still open).
+- Upgrade from 0.9.x: the installer replaces the old program, its folder and shortcuts (one entry in Windows Settings).
+  At its first start ROSA copies the library and settings from %LOCALAPPDATA%\PhotoLocator to %LOCALAPPDATA%\ROSA,
+  checks the copy (same number of photos, SQLite integrity check) and only then moves map tiles, thumbnails and the
+  AI pack. The old folder stays as a backup with "MOVED TO ROSA.txt" in it. If the old app is still open, or the
+  copy fails, ROSA uses the old folder for that run and says so.
+- Species names: every species of a study is checked against the GBIF plant list (1.75 million names and synonyms,
+  offline): accepted (with family), synonym (button: use the accepted name) or not in the list (button: use the
+  suggested name). Typing a species name suggests names from the study and from the list.
+- Invasive species: a badge on each species (icon and text, red for invasive, yellow for introduced) and a "Listed as"
+  column in the records table, for the country of each record: GRIIS country checklists (196 countries, April 2025)
+  and, in EU countries, the EU list of invasive alien species of Union concern (114 species). Synonyms find the lists
+  of the accepted name ("Fallopia japonica" finds the EU entry for Reynoutria japonica). Missing from a list means
+  "not listed", never "not invasive".
+- Record fields: recorder, determiner, abundance and habitat; guessed from table headers on import, editable in the
+  records table, in the Excel table and in Darwin Core (recordedBy, identifiedBy, organismQuantity, habitat), which also
+  gets acceptedNameUsage, taxonID (GBIF), family, countryCode, establishmentMeans and degreeOfEstablishment.
+- Settings, Licence and online services: confirm research or non-profit use (asked once in the message bar, on
+  trust, nothing sent); your own MapTiler key for the street map; your own Pl@ntNet key, kept for plant recognition
+  in a later version. About lists the data sources and their licences.
+- Fixed: file pickers with several types ("csv;xlsx") showed no matching files.
+- Tests: Rosa.Core.Tests and Rosa.Desktop.UiTests (renamed), with new tests for the library move, species names and
+  lists, record fields, exports and settings; self-test checks the species data. The headless map wait now forces a
+  layout pass when the map stays without a size (the 0x0 failure seen on the PC).
+- Not yet: the national impact lists of Ireland (NBDC) and other countries, island lists of GRIIS, marking invasive
+  species in the figure legend, the Narrator and high-contrast pass on the real build.
+
 ## 0.9.1 (23 Nov 2026): maps for papers always on, photos from the library or this PC
 
 - The Figures tab (Ctrl+4) is always there; nothing to switch on. Photo checking is unchanged: Figures only opens when

@@ -13,7 +13,7 @@
             <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
           </Border>
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="The columns were guessed. Change any that are wrong: the nearest town below shows at once whether the positions are right." />
-          <Grid ColumnDefinitions="Auto,*,24,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+          <Grid ColumnDefinitions="Auto,*,24,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
             <TextBlock Text="Species or group" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding GroupColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Species column" />
             <TextBlock Grid.Column="3" Text="Date" VerticalAlignment="Center" />
@@ -30,8 +30,16 @@
             <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding EastColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Easting column" />
             <TextBlock Grid.Row="3" Grid.Column="3" Text="Northing" VerticalAlignment="Center" />
             <ComboBox Grid.Row="3" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NorthColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Northing column" />
-            <TextBlock Grid.Row="4" Text="Positions are in" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Coordinate system" />
+            <TextBlock Grid.Row="4" Text="Recorder" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding RecorderColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Recorder column" />
+            <TextBlock Grid.Row="4" Grid.Column="3" Text="Determiner" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding DeterminerColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Determiner column" ToolTip.Tip="Who identified the species" />
+            <TextBlock Grid.Row="5" Text="Abundance" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding AbundanceColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Abundance column" ToolTip.Tip="How many or how much: a count, an area, a DAFOR or Domin value" />
+            <TextBlock Grid.Row="5" Grid.Column="3" Text="Habitat" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="5" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding HabitatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Habitat column" />
+            <TextBlock Grid.Row="6" Text="Positions are in" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Coordinate system" />
           </Grid>
           <Border Classes="card" Padding="0">
             <StackPanel>
