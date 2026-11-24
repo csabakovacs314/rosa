@@ -212,6 +212,8 @@ public sealed partial class GroupItem : ObservableObject
             $"{a.WithAuthor}{(a.Family is { } f ? ", " + f : "")}. GBIF taxon {a.Id}. Source: GBIF Backbone Taxonomy.",
         { Match: NameMatch.NotFound } =>
             "Not a plant name in the GBIF Backbone Taxonomy: a typo, a common name, an animal or fungus, or a very new name. The records keep the name as you wrote it.",
+        { Match: NameMatch.OtherOrganism } =>
+            "Only plant names are checked. This name is on the invasive species lists as an animal, fungus or alga, so its lists are shown.",
         _ => "",
     };
 
@@ -222,7 +224,7 @@ public sealed partial class GroupItem : ObservableObject
 
     public string StatusTooltip => IsListed
         ? string.Join(Environment.NewLine, Statuses.Select(s => s.Text(PlaceIndex.Shared.CountryName))) + Environment.NewLine +
-          "The country comes from the nearest town of each record."
+          "The country comes from the nearest town of each record; island areas (Canaries, Madeira, Galápagos...) from where it is."
         : "";
 
     [RelayCommand]
@@ -374,7 +376,7 @@ public sealed partial class RecordItem : ObservableObject
                 return "";
             }
 
-            return SpeciesIndex.ShortStatus(ix.StatusFor(Record.Group, SpeciesIndex.CountryOf(Resolved.Latitude, Resolved.Longitude)));
+            return SpeciesIndex.ShortStatus(ix.StatusAt(Record.Group, Resolved.Latitude, Resolved.Longitude));
         }
     }
 
@@ -927,25 +929,24 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
             return;
         }
 
-        var countries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // every list area of every record of this species: countries, the EU, island areas, the island of Ireland
+        var regions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < _records.Count && i < _resolved.Count; i++)
         {
-            if (string.Equals(_records[i].Group, item.Name, StringComparison.OrdinalIgnoreCase) &&
-                SpeciesIndex.CountryOf(_resolved[i].Latitude, _resolved[i].Longitude) is { } cc)
+            if (string.Equals(_records[i].Group, item.Name, StringComparison.OrdinalIgnoreCase))
             {
-                countries.Add(cc);
+                regions.UnionWith(SpeciesIndex.RegionsOf(_resolved[i].Latitude, _resolved[i].Longitude));
             }
         }
 
-        var statuses = countries.SelectMany(c => ix.StatusFor(item.Name, c))
-            .GroupBy(s => (s.ListCode, s.Region)).Select(g => g.First())
-            .OrderBy(s => s.IsEuList ? 0 : 1).ThenBy(s => s.Region).ToList();
+        var statuses = ix.StatusIn(item.Name, regions.ToList());
         item.SetSpecies(ix.Check(item.Name), statuses);
     }
 
     /// <summary>Called when the plant list has been prepared (first start) to show names and lists.</summary>
     public void SpeciesReady()
     {
+        SpeciesIndex.Shared?.RematchUserLists();
         RefreshGroups();
         foreach (var r in Records)
         {
@@ -1376,12 +1377,52 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
 
     // ----- Drawing -----
 
-    private FigureInput? BuildInput() => CurrentSpec is { } s ? new FigureInput { Spec = s, Points = _points, Groups = _styles } : null;
+    private FigureInput? BuildInput()
+    {
+        if (CurrentSpec is not { } s)
+        {
+            return null;
+        }
+
+        var (marks, note) = InvasiveMarks(s);
+        return new FigureInput { Spec = s, Points = _points, Groups = _styles, Marks = marks, MarkNote = note };
+    }
+
+    /// <summary>
+    /// 0.11.0: with "Mark invasive species" on, an asterisk after each species that a list has as invasive where its
+    /// records are, and a footnote naming the lists and areas ("* Invasive in Ireland: EU list, GRIIS, Ireland 2013").
+    /// </summary>
+    internal (IReadOnlyDictionary<string, string>? Marks, string? Note) InvasiveMarks(FigureSpec s)
+    {
+        if (!s.MarkInvasive || SpeciesIndex.Shared is not { IsReady: true })
+        {
+            return (null, null);
+        }
+
+        var marked = Groups.Where(g => g.IsInvasive).ToList();
+        if (marked.Count == 0)
+        {
+            return (null, null);
+        }
+
+        // short enough for a legend: the places once ("Ireland", not also "the island of Ireland"), at most two lists named
+        var lists = marked.SelectMany(g => g.Statuses).Where(x => x.Invasive).ToList();
+        var areas = lists.Where(x => !x.IsEuList)
+            .Select(x => x.Region == "IE-ISLAND" ? "Ireland" : SpeciesIndex.RegionName(x.Region, PlaceIndex.Shared.CountryName))
+            .Distinct().ToList();
+        var where = areas.Count == 0 ? "the EU" : string.Join(", ", areas.Take(2)) + (areas.Count > 2 ? " and other places" : "");
+        var names = lists.Select(x => x.ShortName).Distinct().ToList();
+        var listText = string.Join(", ", names.Take(2)) + (names.Count > 2 ? $" and {names.Count - 2} more" : "");
+        var note = $"* Invasive in {where} ({listText})";
+        return (marked.ToDictionary(g => g.Name, _ => "*", StringComparer.OrdinalIgnoreCase), note);
+    }
 
     /// <summary>The figure as it will be exported (tests and the wizard use it).</summary>
     public FigureInput? CurrentInput => BuildInput();
 
-    public string DefaultCaption => CurrentSpec is { } s ? FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) : "";
+    public string DefaultCaption => CurrentSpec is { } s
+        ? FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "")
+        : "";
 
     public string CaptionText => string.IsNullOrWhiteSpace(CurrentSpec?.Caption) ? DefaultCaption : CurrentSpec!.Caption!;
 

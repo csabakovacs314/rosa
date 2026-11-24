@@ -86,7 +86,7 @@ public static class FigureExport
 
                 ws.Cell(row, 14).Value = check.Accepted?.WithAuthor ?? "";
                 ws.Cell(row, 15).Value = check.Accepted?.Family ?? "";
-                var status = species.StatusFor(p.Group, SpeciesIndex.CountryOf(p.Latitude, p.Longitude));
+                var status = species.StatusAt(p.Group, p.Latitude, p.Longitude);
                 ws.Cell(row, 16).Value = string.Join("; ", status.Select(st => st.Text(PlaceIndex.Shared.CountryName)));
             }
 

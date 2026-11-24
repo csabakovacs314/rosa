@@ -165,6 +165,9 @@ public sealed class FigureSpec
     public Corner LegendCorner { get; set; } = Corner.TopLeft;
     public string? LegendTitle { get; set; }
     public bool LegendCounts { get; set; } = true;
+
+    /// <summary>0.11.0: an asterisk after invasive species in the legend, with a footnote naming the lists.</summary>
+    public bool MarkInvasive { get; set; }
     public bool ScaleBar { get; set; } = true;
     public Corner ScaleCorner { get; set; } = Corner.BottomLeft;
     public bool NorthArrow { get; set; } = true;

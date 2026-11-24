@@ -9,14 +9,17 @@ Inputs (downloaded by hand into a work folder given as the first argument):
                     https://download.geonames.org/export/dump/countryInfo.txt
   eu_union_list.tsv the 114 invasive alien species of Union concern (name, kingdom, year listed),
                     EU Implementing Regulation 2016/1141 as amended up to (EU) 2025/1422
+  ireland_risk_2013.tsv  Invasive Species Ireland risk prioritisation (2013): high impact and watch list species
+                    (the last two are in tools/data)
 
 Outputs in src/Rosa.Core/Species:
   plantnames.gz  one line per plant name (species and below), accepted names and synonyms:
                  id, accepted id (empty when accepted), rank letter (S, U subspecies, V variety, F form),
                  canonical name, authorship, family (accepted names only)
   invasive.gz    one line per name, country and list: lowercase canonical name, GBIF accepted id (0 if not a plant
-                 in the backbone), kingdom letter, ISO country code (or EU), status (I invasive, A alien/introduced),
-                 list code (G GRIIS, E EU Union list), year
+                 in the backbone), kingdom letter, ISO country code, EU, an island area (IC, PT-30, EC-W...) or
+                 IE-ISLAND, status (I invasive, A alien/introduced, W watch list), list code (G GRIIS, E EU Union
+                 list, N national list), year, category ("High impact", "Watch list" or empty)
 """
 import collections
 import csv
@@ -131,12 +134,35 @@ names.update({
     "saint vincent and the grenadines": "VC", "st. vincent and the grenadines": "VC", "saint lucia": "LC",
     "st. lucia": "LC", "palestine": "PS", "state of palestine": "PS", "holy see": "VA", "myanmar": "MM",
 })
-WIKIDATA = {"Q974": "CD", "Q836": "MM"}
+WIKIDATA = {"Q974": "CD", "Q836": "MM", "Q1011": "CV"}
+
+# 0.11.0: GRIIS lists for islands and other areas below country level get their own area code (ROSA finds them by
+# a box around the islands), and GeoNames ids that GRIIS mis-coded go to the right country.
+AREAS = {
+    "3658931": "EC-W",   # Galápagos Islands (Ecuador)
+    "2520308": "IC",     # Canary Islands (Spain)
+    "2266877": "PT-30",  # Madeira (Portugal)
+    "3411865": "PT-20",  # Azores (Portugal)
+    "5887479": "SH-AC",  # Ascension (GeoNames id points to a Canadian place; the locality says Ascension Islands)
+    "3370684": "SH-TA",  # Tristan da Cunha, Gough, Inaccessible, Nightingale
+    "YE-SU": "YE-SU",    # Socotra (Yemen)
+    "4597040": "SC",     # Seychelles islands (id points to South Carolina; every locality is in the Seychelles)
+    "6254925": "KY",     # Cayman Islands (id points to Kentucky; localities Grand Cayman, Cayman Brac, Little Cayman)
+    "3573512": "AI",     # Anguilla
+    "3513314": "BQ", "7609816": "BQ", "3513232": "BQ",  # Saba, Bonaire, Sint Eustatius
+    "6255152": "AQ",     # Antarctica
+    "2081551": "FM", "2082282": "FM",  # Pohnpei and Chuuk (Micronesia)
+}
+LOCALITY_AREAS = {"dongonab bay-marsa waiai": "SD"}
 
 
 def country_of(value, locality):
     v = value.strip().rstrip("/")
     tail = v.rsplit("/", 1)[-1]
+    if tail in AREAS:
+        return AREAS[tail]
+    if locality.strip().lower() in LOCALITY_AREAS:
+        return LOCALITY_AREAS[locality.strip().lower()]
     if tail in iso:
         return tail
     if tail in WIKIDATA:
@@ -195,7 +221,7 @@ for oid, p in places.items():
         st = "I" if cc in p["I"] else "A"
         prev = status.get((k, cc, "G"))
         if prev is None or (prev[1] == "A" and st == "I"):
-            status[(k, cc, "G")] = (kl, st, "2025")
+            status[(k, cc, "G")] = (kl, st, "2025", "")
 
 # ---- EU Union list ----
 eu_missing = []
@@ -205,15 +231,28 @@ with open(os.path.join(work, "eu_union_list.tsv"), encoding="utf-8") as f:
             continue
         name, kingdom, year = line.rstrip("\n").split("\t")
         k = key(name)
-        status[(k, "EU", "E")] = ("P" if kingdom == "plant" else "A", "I", year)
+        status[(k, "EU", "E")] = ("P" if kingdom == "plant" else "A", "I", year, "")
         if kingdom == "plant" and k not in by_key:
             eu_missing.append(name)
 print("EU plants not found in GBIF:", eu_missing)
 
+# ---- Ireland: Invasive Species Ireland risk prioritisation (2013), island of Ireland ----
+ie_missing = []
+with open(os.path.join(work, "ireland_risk_2013.tsv"), encoding="utf-8") as f:
+    for line in f:
+        if not line.strip() or line.startswith("#"):
+            continue
+        name, category, _score = line.rstrip("\n").split("\t")
+        k = key(name)
+        status[(k, "IE-ISLAND", "N")] = ("P" if k in by_key else "O", "W" if category == "Watch list" else "I", "2013", category)
+        if k not in by_key:
+            ie_missing.append(name)
+print("Irish list names that are not plants in GBIF (animals, fungi, algae):", len(ie_missing))
+
 out_lines = []
-for (k, cc, lst), (kl, st, year) in sorted(status.items()):
+for (k, cc, lst), (kl, st, year, category) in sorted(status.items()):
     acc = by_key.get(k, "0") if kl == "P" else "0"
-    out_lines.append(f"{k}\t{acc}\t{kl}\t{cc}\t{st}\t{lst}\t{year}")
+    out_lines.append(f"{k}\t{acc}\t{kl}\t{cc}\t{st}\t{lst}\t{year}\t{category}")
 with gzip.open(os.path.join(out, "invasive.gz"), "wt", encoding="utf-8", compresslevel=9) as f:
     f.write("\n".join(out_lines))
 print("status lines", len(out_lines), collections.Counter((l.split("\t")[5], l.split("\t")[4]) for l in out_lines))

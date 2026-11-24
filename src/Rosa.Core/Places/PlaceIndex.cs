@@ -146,6 +146,9 @@ public sealed class PlaceIndex
             .ToList();
     }
 
+    /// <summary>ISO code and English name of every country in the place list.</summary>
+    public IReadOnlyDictionary<string, string> Countries => _countries;
+
     public string CountryName(string? code) => code != null && _countries.TryGetValue(code, out var c) ? c : code ?? "Unknown";
 
     /// <summary>The biggest places inside a box, largest first (town labels on a figure map).</summary>

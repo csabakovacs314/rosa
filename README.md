@@ -1,4 +1,4 @@
-# ROSA 0.10.0
+# ROSA 0.11.0
 
 **ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
 The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
@@ -12,7 +12,7 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `ROSA-Setup-0.10.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
+- `ROSA-Setup-0.11.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
   Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from Windows Settings > Apps.
 - `app\Rosa.exe` is the same app as a portable exe (no install, no .NET needed).
 - First start after 0.9.x: the library moves from `%LOCALAPPDATA%\PhotoLocator` to `%LOCALAPPDATA%\ROSA`. It is
@@ -35,7 +35,7 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 
 To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species.py` (sources in its header).
 
-## Species names and invasive lists (0.10.0)
+## Species names and invasive lists (0.10.0, 0.11.0)
 
 - Plant names: GBIF Backbone Taxonomy (about 1.75 million plant names and synonyms, CC BY 4.0), offline.
   Each species of a study shows whether its name is accepted (with the family), a synonym (one click gives the
@@ -43,7 +43,11 @@ To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species
 - Introduced and invasive species: GRIIS country checklists (196 countries, version of April 2025, CC BY 4.0) and
   the EU list of invasive alien species of Union concern (114 species, up to Regulation 2025/1422) for EU countries.
   The country of a record comes from its nearest town. A species missing from a list is "not listed", never "not invasive".
-  Island and regional GRIIS lists (Galápagos, Canary Islands, Madeira, Azores and similar) are not used yet.
+- Island areas (0.11.0): GRIIS lists for the Canary Islands, Madeira, the Azores, the Galápagos Islands, Socotra,
+  Ascension and Tristan da Cunha, found by where the record is.
+- Island of Ireland (0.11.0): high impact and watch list species of the Invasive Species Ireland risk prioritisation (2013).
+- Your own lists (0.11.0): Settings, Species lists, Add a list from a file (Excel, CSV or text; an impact column is read).
+- Figures (0.11.0): "Mark invasive species (*) with a footnote" adds an asterisk in the legend and a note in the caption.
 - Record fields: recorder, determiner, abundance and habitat, imported from tables and exported to Excel and Darwin Core
   (recordedBy, identifiedBy, organismQuantity, habitat, plus acceptedNameUsage, taxonID, family, countryCode,
   establishmentMeans and degreeOfEstablishment).
@@ -85,6 +89,9 @@ To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species
 | Introduced and invasive species for the record's country (GRIIS, EU Union list), in the study, the table and exports | Done (0.10.0) |
 | Recorder, determiner, abundance and habitat for each record | Done (0.10.0) |
 | Free for research and non-profit use; your own MapTiler and Pl@ntNet keys in Settings | Done (0.10.0) |
+| Your own species lists, GRIIS island areas, Ireland's 2013 high impact and watch lists | Done (0.11.0) |
+| Invasive species marked in the figure legend, with a footnote and caption note | Done (0.11.0) |
+| Automated accessibility checks: names on every control, contrast in light and dark | Done (0.11.0) |
 | Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
 | Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |

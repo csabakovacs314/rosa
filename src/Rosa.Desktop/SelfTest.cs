@@ -157,6 +157,12 @@ public static class SelfTest
                 Check(knotweed.Match == Core.Species.NameMatch.Synonym && knotweed.Accepted?.Display == "Reynoutria japonica", "Fallopia japonica is a synonym of Reynoutria japonica");
                 Check(status.Any(x => x.IsEuList) && status.Any(x => x.ListCode == "G" && x.Invasive), "Himalayan balsam is invasive in Ireland (GRIIS) and on the EU Union list");
                 Check(species.StatusFor("Rhododendron ponticum", "ES").Count == 0, "Rhododendron ponticum is not listed in Spain, where it is native");
+                Check(species.StatusAt("Carpobrotus edulis", 28.3, -16.5).Any(x => x.Region == "IC" && x.Invasive), "Canary Islands list: Carpobrotus edulis invasive on Tenerife");
+                Check(species.StatusAt("Rhododendron ponticum", 54.597, -5.93).Any(x => x.ListCode == "N" && x.Category == "High impact"),
+                    "Ireland 2013 list: Rhododendron ponticum high impact in Belfast (island of Ireland)");
+                var own = species.AddUserList("Self-test list", "IE", new[] { ("Buddleja davidii", (string?)"medium") }, "Invasive", null);
+                Check(species.StatusFor("Buddleja davidii", "IE").Any(x => x.ListCode == "U" && x.Category == "Medium impact"), "own species list added and found");
+                species.RemoveUserList(own);
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             }
 

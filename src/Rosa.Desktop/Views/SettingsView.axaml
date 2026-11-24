@@ -110,6 +110,45 @@
             </StackPanel>
 
             <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Species lists" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding BuiltInListsText}" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
+                         Text="Add your own lists, for example a national high and medium impact list or a regional watch list. Excel, CSV or a text file: a column of species names, and if you have it a column with the impact (high, medium, low) or category (watch list, invasive, introduced)." />
+              <ItemsControl ItemsSource="{Binding SpeciesLists}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SpeciesListItem">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="cmd" Content="Remove..." Command="{Binding Remove}" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding Name, StringFormat='Remove the list {0}'}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="cmd" HorizontalAlignment="Left" Content="Add a list from a file..." Command="{Binding AddSpeciesListCommand}" IsVisible="{Binding !IsAddingList}" />
+              <Border Classes="card" IsVisible="{Binding IsAddingList}" Padding="12">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding PendingListSummary}" TextWrapping="Wrap" />
+                  <TextBlock Text="Name of the list" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding PendingListName}" AutomationProperties.Name="Name of the list" />
+                  <TextBlock Text="Where it applies" FontWeight="SemiBold" />
+                  <ComboBox ItemsSource="{Binding ListAreas}" SelectedItem="{Binding PendingListArea}" HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Where the list applies" MaxDropDownHeight="320" />
+                  <TextBlock Text="Category for names without one" FontWeight="SemiBold" />
+                  <ComboBox ItemsSource="{Binding ListCategories}" SelectedIndex="{Binding PendingListCategoryIndex}" HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Category for names without one" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="cmd accent" Content="Add the list" Command="{Binding SavePendingListCommand}" />
+                    <Button Classes="cmd" Content="Cancel" Command="{Binding CancelPendingListCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="Licence and online services" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
                          Text="ROSA is free for research, teaching and non-profit work. Paid plans for commercial work may come later. Nothing is checked or sent: this is on trust." />

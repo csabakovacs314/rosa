@@ -42,6 +42,7 @@ public sealed partial class MainViewModel
 
     private void InitShell()
     {
+        RefreshSpeciesLists();
         Map.MapController.MapTilerKey = Settings.MapTilerKey;
 #pragma warning disable MVVMTK0034 // set without running the change handler: the window applies the theme itself at start
         _selectedTheme = ThemeOptions.FirstOrDefault(t => t.Key == Settings.Theme) ?? ThemeOptions[0];
@@ -386,6 +387,7 @@ public sealed partial class MainViewModel
             }
         }
 
+        RefreshSpeciesLists();
         Figures.SpeciesReady();
     }
 }

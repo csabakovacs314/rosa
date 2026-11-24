@@ -62,7 +62,7 @@ public class Features0100Tests
         Assert.Equal(NameMatch.Accepted, balsam.Check!.Match);
         Assert.Contains("Balsaminaceae", balsam.NameStatus);
         Assert.True(balsam.IsInvasive);
-        Assert.Equal("Invasive (EU list, GRIIS)", balsam.StatusText);
+        Assert.Equal("Invasive (EU list, Ireland 2013, GRIIS)", balsam.StatusText);
         Assert.Contains("Ireland", balsam.StatusTooltip);
 
         // a synonym: the lists of the accepted name apply, and one click gives the accepted name

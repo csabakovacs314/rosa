@@ -48,6 +48,8 @@
         <TextBlock Classes="label" Text="On the map" Margin="0,0,0,6" />
         <CheckBox IsChecked="{Binding Legend}" Content="Legend" />
         <CheckBox IsChecked="{Binding LegendCounts}" Content="Number of records in the legend" Margin="24,0,0,0" IsEnabled="{Binding Legend}" />
+        <CheckBox IsChecked="{Binding MarkInvasive}" Content="Mark invasive species (*) with a footnote" Margin="24,0,0,0" IsEnabled="{Binding Legend}"
+                  ToolTip.Tip="An asterisk after each species that the EU list, GRIIS, the Irish lists or your own lists have as invasive where its records are. The footnote and the caption name the lists." />
         <TextBox Text="{Binding LegendTitle}" Watermark="Legend title (empty: Records, 2024 to 2026)" Margin="24,2,0,6" IsEnabled="{Binding Legend}"
                  AutomationProperties.Name="Legend title" />
         <CheckBox IsChecked="{Binding ScaleBar}" Content="Scale bar" />

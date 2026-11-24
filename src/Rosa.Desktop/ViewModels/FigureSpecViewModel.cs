@@ -142,6 +142,7 @@ public sealed class FigureSpecViewModel : ObservableObject
 
     public bool Legend { get => Spec.Legend; set => Set(Spec.Legend, value, (s, v) => s.Legend = v); }
     public bool LegendCounts { get => Spec.LegendCounts; set => Set(Spec.LegendCounts, value, (s, v) => s.LegendCounts = v); }
+    public bool MarkInvasive { get => Spec.MarkInvasive; set => Set(Spec.MarkInvasive, value, (s, v) => s.MarkInvasive = v); }
 
     public string LegendTitle
     {

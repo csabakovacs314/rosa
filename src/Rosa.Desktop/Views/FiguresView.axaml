@@ -61,17 +61,17 @@
           <!-- invasive or introduced in the records' countries: the list is named in the text, details in the tooltip -->
           <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
                   HorizontalAlignment="Left" IsVisible="{Binding IsInvasive}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" />
-              <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+              <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+              <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
+            </Grid>
           </Border>
           <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
                   HorizontalAlignment="Left" IsVisible="{Binding IsIntroducedOnly}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <PathIcon Data="{StaticResource IconInfo}" Width="12" Height="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-              <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+              <PathIcon Data="{StaticResource IconInfo}" Width="12" Height="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+              <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+            </Grid>
           </Border>
         </StackPanel>
         <TextBlock Grid.Column="3" Text="{Binding Count}" Classes="secondary" VerticalAlignment="Center" />

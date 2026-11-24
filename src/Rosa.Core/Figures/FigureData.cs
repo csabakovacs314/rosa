@@ -228,7 +228,7 @@ public static class DarwinCore
                     checks[p.Group] = check = species.Check(p.Group);
                 }
 
-                status = species.StatusFor(p.Group, country);
+                status = species.StatusAt(p.Group, p.Latitude, p.Longitude);
             }
 
             var accepted = check?.Accepted;

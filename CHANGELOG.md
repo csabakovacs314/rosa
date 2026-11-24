@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.11.0 (24 Nov 2026): your own species lists, island lists, Ireland's lists, invasive marks in the legend
+
+- Your own species lists: Settings, Species lists, Add a list from a file. Excel, CSV or a text file with one name per
+  line; an impact or category column is read too ("high", "medium", "low", "watch list", "introduced"). Choose where
+  it applies (everywhere, a country, an island area or the island of Ireland) and the category for names without one.
+  ROSA shows what it read before adding. Lists are kept in species-lists.json next to the library and survive updates;
+  Remove takes a list out again (the file you added it from is not touched). Synonyms find a list through the accepted name.
+- Island of Ireland: the high impact species (47) and the watch list (49 high-risk species not yet recorded) of the
+  Invasive Species Ireland risk analysis and prioritisation (2013), for Ireland and Northern Ireland. Watch-list species
+  get a red "Watch list" badge. Medium impact species are not named in that report: add them as your own list.
+- GRIIS island and area lists: the Canary Islands, Madeira, the Azores, the Galápagos Islands, Socotra, Ascension and
+  Tristan da Cunha are found by where a record is. GRIIS lists with wrong place codes now go to the right country
+  (Seychelles, Cayman Islands, Cabo Verde, Anguilla, Caribbean Netherlands, Micronesia, Antarctica). Left out: about
+  880 lines with unusable place codes, down from about 9,200.
+- Figures: "Mark invasive species (*) with a footnote" in Look, under Legend. An asterisk after each species a list has
+  as invasive where its records are, and a short footnote ("* Invasive in Ireland (EU list, Ireland 2013 and 2 more)");
+  the caption says the same.
+- Animals, fungi and algae on the invasive lists (zander, Asian hornet, crayfish plague) show as "Not a plant: on the
+  invasive species lists" instead of a possible typo.
+- Badges wrap in the narrow species panel instead of being cut off.
+- Accessibility: new automated checks on every screen (library, grid, map, details, Settings, Figures studio and study):
+  all 368 controls have a name a screen reader says (WCAG 4.1.2), and text and badge colours have at least 4.5:1
+  contrast and borders 3:1 in light and dark (WCAG 1.4.3, 1.4.11). A pass with Narrator itself is still to do by hand.
+- Tests: new core tests (island areas, Irish lists, watch list, list files and categories, own lists) and UI tests
+  (adding a list in Settings, legend marks, accessibility audit, contrast); self-test checks the Canary and Irish lists
+  and an own list.
+
 ## 0.10.0 (24 Nov 2026): ROSA, species names and invasive species
 
 Photo Location Identifier is now **ROSA** (Reads Origin, Spots Alterations), with a new icon: a five-petal wild rose

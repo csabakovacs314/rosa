@@ -18,6 +18,17 @@ public sealed class FigureInput
 
     /// <summary>Accuracy circle radius for the locator map, in metres.</summary>
     public double? LocatorAccuracyM { get; init; }
+
+    /// <summary>0.11.0: a mark after some species names in the legend ("*" for invasive), keyed by species name.</summary>
+    public IReadOnlyDictionary<string, string>? Marks { get; init; }
+
+    /// <summary>The footnote that explains the marks ("* invasive in Ireland: EU list, GRIIS").</summary>
+    public string? MarkNote { get; init; }
+
+    public string? MarkOf(string group) =>
+        Marks != null && Marks.TryGetValue(group, out var m) ? m : null;
+
+    public bool HasMarks => Marks is { Count: > 0 } && !string.IsNullOrEmpty(MarkNote);
 }
 
 /// <summary>One map of the figure: where it sits on the page and how positions map onto it.</summary>
@@ -136,7 +147,7 @@ public static class FigureRenderer
         float band = 0;
         if (multi && (s.Legend || s.ScaleBar))
         {
-            band = BandHeight(groups, s, w);
+            band = BandHeight(input, groups, s, w);
         }
 
         var cols = panels.Count switch { 1 => 1, 2 => 2, 3 => 3, 4 => 2, _ => 3 };
@@ -448,7 +459,8 @@ public static class FigureRenderer
 
     // ----- Legend -----
 
-    private static string Label(GroupStyle g, int n, FigureSpec s) => s.LegendCounts ? $"{g.Name} (n = {n})" : g.Name;
+    private static string Label(GroupStyle g, int n, FigureSpec s, string? mark = null) =>
+        (s.LegendCounts ? $"{g.Name} (n = {n})" : g.Name) + (mark != null ? " " + mark : "");
 
     private static (float W, float H) LegendSize(FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups)
     {
@@ -463,11 +475,20 @@ public static class FigureRenderer
         {
             var name = g.Style.IsItalic ? itf.MeasureText(g.Style.Name) : rf.MeasureText(g.Style.Name);
             var count = s.LegendCounts ? rf.MeasureText($" (n = {g.Count})") : 0;
-            w = Math.Max(w, (float)s.MarkerSizePt + 5 + name + count);
+            var mark = input.MarkOf(g.Style.Name) is { } m ? rf.MeasureText(" " + m) : 0;
+            w = Math.Max(w, (float)s.MarkerSizePt + 5 + name + count + mark);
         }
 
         var line = Math.Max(font * 1.35f, (float)s.MarkerSizePt + 3);
-        return (w + 12, font * 1.5f + groups.Count * line + 8);
+        var note = 0f;
+        if (input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
+        {
+            using var nf = new SKFont(Regular.Value, font * 0.85f);
+            w = Math.Max(w, nf.MeasureText(input.MarkNote!));
+            note = font * 1.3f;
+        }
+
+        return (w + 12, font * 1.5f + groups.Count * line + note + 8);
     }
 
     private static void DrawLegendBox(SKCanvas c, FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups, SKRect box)
@@ -485,12 +506,18 @@ public static class FigureRenderer
         var y = box.Top + font * 1.5f + 4;
         foreach (var g in groups)
         {
-            DrawLegendEntry(c, g, s, box.Left + 6, y + line / 2, font);
+            DrawLegendEntry(c, g, s, box.Left + 6, y + line / 2, font, input.MarkOf(g.Style.Name));
             y += line;
+        }
+
+        if (input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
+        {
+            using var nf = new SKFont(Regular.Value, font * 0.85f);
+            c.DrawText(input.MarkNote!, box.Left + 6, y + font * 0.95f, SKTextAlign.Left, nf, ink);
         }
     }
 
-    private static float DrawLegendEntry(SKCanvas c, (GroupStyle Style, int Index, int Count) g, FigureSpec s, float x, float midY, float font)
+    private static float DrawLegendEntry(SKCanvas c, (GroupStyle Style, int Index, int Count) g, FigureSpec s, float x, float midY, float font, string? mark = null)
     {
         var ms = (float)s.MarkerSizePt;
         var fill = FillOf(g.Style, g.Index, s.BlackAndWhite);
@@ -521,10 +548,16 @@ public static class FigureRenderer
             nw += rf.MeasureText(count);
         }
 
+        if (mark != null)
+        {
+            c.DrawText(" " + mark, tx + nw, baseY, SKTextAlign.Left, rf, ink);
+            nw += rf.MeasureText(" " + mark);
+        }
+
         return ms + 5 + nw;
     }
 
-    private static float BandHeight(List<(GroupStyle Style, int Index, int Count)> groups, FigureSpec s, float w)
+    private static float BandHeight(FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups, FigureSpec s, float w)
     {
         var font = (float)s.FontSizePt;
         using var rf = new SKFont(Regular.Value, font);
@@ -533,7 +566,7 @@ public static class FigureRenderer
         var avail = w - (s.ScaleBar ? 130 : 0);
         foreach (var g in groups)
         {
-            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(Label(g.Style, g.Count, s)) + 14;
+            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(Label(g.Style, g.Count, s, input.MarkOf(g.Style.Name))) + 14;
             if (x + ew > avail && x > 0)
             {
                 rows++;
@@ -541,6 +574,11 @@ public static class FigureRenderer
             }
 
             x += ew;
+        }
+
+        if (s.Legend && input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
+        {
+            rows++; // the footnote under the entries
         }
 
         var line = Math.Max(font * 1.4f, (float)s.MarkerSizePt + 3);
@@ -559,15 +597,23 @@ public static class FigureRenderer
         {
             foreach (var g in groups)
             {
-                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(Label(g.Style, g.Count, s)) + 14;
+                var mark = input.MarkOf(g.Style.Name);
+                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(Label(g.Style, g.Count, s, mark)) + 14;
                 if (x + ew > band.Left + avail && x > band.Left)
                 {
                     x = band.Left;
                     y += line;
                 }
 
-                DrawLegendEntry(c, g, s, x, y, font);
+                DrawLegendEntry(c, g, s, x, y, font, mark);
                 x += ew;
+            }
+
+            if (input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
+            {
+                using var nf = new SKFont(Regular.Value, font * 0.85f);
+                using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
+                c.DrawText(input.MarkNote!, band.Left, y + line / 2 + font * 0.95f, SKTextAlign.Left, nf, ink);
             }
 
             layout.Items["legend"] = new SKRect(band.Left, band.Top, band.Left + avail, band.Bottom);
