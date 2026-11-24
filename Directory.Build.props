@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
-    <Version>0.9.1</Version>
+    <Version>0.10.0</Version>
     <Authors>Csaba Kovacs</Authors>
-    <Product>Photo Location Identifier</Product>
+    <Product>ROSA</Product>
     <Copyright>Idea by Csaba Kovacs</Copyright>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Rosa.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MetadataExtractor" Version="2.9.3" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rosa.Core.Tests" />
+    <InternalsVisibleTo Include="Rosa.Desktop" />
+    <InternalsVisibleTo Include="Rosa.Desktop.UiTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- GeoNames places with 1,000+ inhabitants, CC BY 4.0, https://www.geonames.org (made by tools/make_places.py) -->
+    <EmbeddedResource Include="Places\places.tsv.gz" LogicalName="Rosa.Core.Places.places.tsv.gz" />
+    <EmbeddedResource Include="Places\countries.tsv" LogicalName="Rosa.Core.Places.countries.tsv" />
+    <!-- Natural Earth 1:10m land, islands, lakes, rivers and borders, public domain (made by tools/make_basemap.py) -->
+    <!-- no dots in the name before .gz: Windows MSBuild reads "x.bin.gz" as a resource for the language "bin" and moves it out -->
+    <EmbeddedResource Include="Figures\naturalearth10m.gz" LogicalName="Rosa.Core.Figures.naturalearth10m.gz" WithCulture="false" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,4 @@
-"""Packs Natural Earth 1:10m layers (public domain) into src/PhotoLocator.Core/Figures/naturalearth10m.gz.
+"""Packs Natural Earth 1:10m layers (public domain) into src/Rosa.Core/Figures/naturalearth10m.gz.
 
 Download the GeoJSON files from https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
 (ne_10m_land, ne_10m_minor_islands, ne_10m_lakes, ne_10m_rivers_lake_centerlines,

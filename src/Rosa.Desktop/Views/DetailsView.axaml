@@ -1,0 +1,391 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             xmlns:core="using:Rosa.Core.Models"
+             xmlns:views="using:Rosa.Desktop.Views"
+             x:Class="Rosa.Desktop.Views.DetailsView"
+             x:DataType="vm:MainViewModel">
+  <StackPanel Spacing="12">
+
+              <StackPanel Spacing="2">
+                <SelectableTextBlock Classes="h2" Text="{Binding SelectedPhoto.FileName}" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.SubtitleText}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Border x:Name="PreviewBorder" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" Height="220" Cursor="Hand"
+                      ToolTip.Tip="Double-click for the large viewer (F11). Drag it onto the map to place the photo.">
+                <Panel>
+                  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding !SelectedPhoto.HasPreview}">
+                    <PathIcon Data="{StaticResource IconImage}" Width="28" Height="28" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding SelectedPhoto.PreviewText}" FontSize="12" Classes="body2" TextWrapping="Wrap"
+                               TextAlignment="Center" MaxWidth="280" />
+                  </StackPanel>
+                  <Image Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform"
+                         AutomationProperties.Name="{Binding SelectedPhoto.FileName, StringFormat='Preview of {0}'}" />
+                </Panel>
+              </Border>
+
+              <!-- Where it was taken: a real map, big enough to recognise the place -->
+              <Border x:Name="DetailsMapBorder" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" Height="210"
+                      IsVisible="{Binding SelectedPhoto.HasLocation, FallbackValue=False}">
+                <Panel>
+                  <Image Source="{Binding DetailsMap}" Stretch="UniformToFill" AutomationProperties.Name="{Binding SelectedPhoto.PlaceText, StringFormat='Map of where the photo was taken: {0}'}" />
+                  <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Spacing="4">
+                    <Button Classes="icon" Background="White" Width="32" Height="32" Command="{Binding DetailsMapZoomInCommand}" AutomationProperties.Name="Zoom the small map in" ToolTip.Tip="Closer">
+                      <PathIcon Data="{StaticResource IconAdd}" Foreground="#FF1B1B1B" />
+                    </Button>
+                    <Button Classes="icon" Background="White" Width="32" Height="32" Command="{Binding DetailsMapZoomOutCommand}" AutomationProperties.Name="Zoom the small map out" ToolTip.Tip="Further">
+                      <PathIcon Data="{StaticResource IconMinus}" Foreground="#FF1B1B1B" />
+                    </Button>
+                  </StackPanel>
+                  <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2" CornerRadius="3" Background="#E6FFFFFF">
+                    <TextBlock Text="{Binding DetailsMapText}" FontSize="11" Foreground="#FF1B1B1B" />
+                  </Border>
+                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Classes="cmd" MinHeight="28" Padding="10,0" Background="White"
+                          Command="{Binding ShowDetailsOnMapCommand}" ToolTip.Tip="Open the large map at this photo">
+                    <TextBlock Text="Larger map" Foreground="#FF1B1B1B" />
+                  </Button>
+                </Panel>
+              </Border>
+              <WrapPanel>
+                <Button Classes="cmd accent" Margin="0,0,8,8" Command="{Binding OpenInspectorCommand}"
+                        ToolTip.Tip="Look at the evidence: all checks, error level, embedded preview and similar files (Ctrl+I, or double-click)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconShield}" />
+                    <TextBlock Text="Inspect" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="cmd" Margin="0,0,8,8" Command="{Binding OpenPhotoCommand}"
+                        ToolTip.Tip="Open the photo in your default viewer (Ctrl+Enter)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconOpen}" />
+                    <TextBlock Text="Open" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="cmd" Margin="0,0,8,8" Command="{Binding ShowInFolderCommand}" ToolTip.Tip="Show the file in File Explorer">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconFolder}" />
+                    <TextBlock Text="Folder" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="cmd" Margin="0,0,8,8" AutomationProperties.Name="More actions" ToolTip.Tip="More actions">
+                  <PathIcon Data="{StaticResource IconMore}" />
+                  <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                      <MenuItem Header="PDF report" Command="{Binding PdfReportCommand}" InputGesture="Ctrl+P" />
+                      <MenuItem Header="Large viewer" Command="{Binding OpenViewerCommand}" InputGesture="F11" />
+                      <MenuItem Header="Make a map for a paper..." Command="{Binding MakeMapOfSelectionCommand}" />
+                      <MenuItem Header="Evidence package (zip)..." Command="{Binding EvidencePackageCommand}" />
+                      <MenuItem Header="Save a copy without location..." Command="{Binding PrivacyCopyCommand}" />
+                      <MenuItem Header="Save a copy with the location written in..." Command="{Binding LocationCopyCommand}" />
+                      <MenuItem Header="Rename the file by pattern..." Command="{Binding OpenRenameCommand}" InputGesture="F2" />
+                      <MenuItem Header="Copy SHA-256" Command="{Binding CopyHashCommand}" />
+                      <Separator />
+                      <MenuItem Header="Remove from library" Command="{Binding RemoveFromLibraryCommand}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+              </WrapPanel>
+
+              <Border Classes="card" Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" IsVisible="{Binding SelectedPhoto.HasReadError}">
+                <TextBlock Text="{Binding SelectedPhoto.ReadErrorText}" TextWrapping="Wrap" />
+              </Border>
+
+    <TabControl x:Name="DetailTabs" Padding="0,8,0,0">
+      <TabItem Header="Summary" AutomationProperties.Name="Summary">
+        <StackPanel Spacing="12">
+<!-- Verdict -->
+              <Border Classes="card" Background="{Binding SelectedPhoto.VerdictTone.Background}" BorderThickness="0">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{Binding SelectedPhoto.VerdictTone.Icon}" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+                    <TextBlock Text="{Binding SelectedPhoto.VerdictText}" FontWeight="SemiBold" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding SelectedPhoto.VerdictSummary}" TextWrapping="Wrap" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+                </StackPanel>
+              </Border>
+
+              
+<!-- Similar files -->
+              <Border Classes="card" IsVisible="{Binding SelectedPhoto.HasSimilar}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding SelectedPhoto.SimilarText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="cmd" Content="Compare" Command="{Binding ShowSimilarCommand}" Margin="8,0,0,0"
+                          ToolTip.Tip="See them side by side: an edited copy and its original often sit in the same library" />
+                </Grid>
+              </Border>
+
+              
+<!-- Location -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="Location" />
+                  <StackPanel Spacing="8" IsVisible="{Binding SelectedPhoto.HasLocation}">
+                    <TextBlock Text="{Binding SelectedPhoto.PlaceText}" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="{Binding SelectedPhoto.HasPlaceName}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <SelectableTextBlock Classes="mono" Text="{Binding SelectedPhoto.CoordinatesText}" VerticalAlignment="Center" FontSize="14" />
+                      <Button Classes="icon" Width="32" Height="32" Command="{Binding CopyCoordinatesCommand}"
+                              AutomationProperties.Name="Copy coordinates" ToolTip.Tip="Copy coordinates (full precision)">
+                        <PathIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+                      </Button>
+                    </StackPanel>
+                    <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.LocationDetailText}" TextWrapping="Wrap" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                      <Button Classes="cmd" Command="{Binding ShowSelectedOnMapCommand}" ToolTip.Tip="Show on map (Ctrl+M)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconMap}" />
+                          <TextBlock Text="Show on map" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="cmd" Command="{Binding OpenInBrowserCommand}" ToolTip.Tip="Open this place on openstreetmap.org">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconOpen}" />
+                          <TextBlock Text="Browser" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="cmd" Content="Move" Command="{Binding PlaceOnMapCommand}" IsVisible="{Binding SelectedPhoto.CanClearLocation}"
+                              ToolTip.Tip="Set the place again with a click on the map" />
+                      <Button Classes="cmd" Content="Clear" Command="{Binding ClearLocationCommand}" IsVisible="{Binding SelectedPhoto.CanClearLocation}"
+                              ToolTip.Tip="Remove the position set in this app" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <!-- GeoCLIP guess (AI pack) -->
+                  <StackPanel Spacing="6" IsVisible="{Binding SelectedPhoto.HasGeoHints}">
+                    <TextBlock Classes="label" Text="Looks like (guessed from the picture)" />
+                    <ItemsControl ItemsSource="{Binding SelectedPhoto.GeoHints}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="core:GeoHint">
+                          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                            <TextBlock Text="{Binding Place}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1" Text="{Binding Percent, StringFormat='{}{0} %'}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
+                            <Button Grid.Column="2" Classes="cmd" Content="Use" MinHeight="28" Padding="10,0"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseHintCommand}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding Place, StringFormat='Place the photo near {0}'}"
+                                    ToolTip.Tip="Saved as estimated from the picture, with a 25 km circle" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                               Text="A guess by GeoCLIP from what the picture shows. Good for outdoor scenes, weak indoors. Never treated as a GPS position." />
+                  </StackPanel>
+                  <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding SelectedPhoto.HasNoClearHint}"
+                             Text="Analysed: the picture gives no clear hint of a place (common for indoor shots, close-ups and graphics)." />
+                  <StackPanel Spacing="8" IsVisible="{Binding SelectedPhoto.HasNoLocation}">
+                    <TextBlock TextWrapping="Wrap" Classes="body2"
+                               Text="This photo has no GPS position. Set one with a click on the map, or fill it in from a location history." />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                      <Button Classes="cmd" Command="{Binding PlaceOnMapCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconPlace}" />
+                          <TextBlock Text="Place on map" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="cmd" Content="Find locations" Command="{Binding OpenMatchCommand}"
+                              ToolTip.Tip="From a Google Timeline export, Google Takeout, a GPX file or other photos (Ctrl+L)" />
+                    </WrapPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              
+              <!-- Organise (Immich ideas) -->
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Classes="label" Text="Organise" VerticalAlignment="Center" />
+                    <ToggleButton Grid.Column="2" Classes="icon" IsChecked="{Binding SelectedPhoto.Favourite, Mode=OneWay}" Command="{Binding ToggleFavouriteCommand}"
+                                  AutomationProperties.Name="Favourite" ToolTip.Tip="Favourite (Ctrl+D)">
+                      <PathIcon Data="{StaticResource IconHeart}" />
+                    </ToggleButton>
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" Spacing="2" AutomationProperties.Name="Rating">
+                    <Button Classes="star" Command="{Binding SetRatingCommand}" CommandParameter="1" Classes.on="{Binding SelectedPhoto.Rating, Converter={x:Static views:Conv.AtLeast1}}" AutomationProperties.Name="1 star" ToolTip.Tip="1 star (click again to clear)"><PathIcon Data="{StaticResource IconStar}" /></Button>
+                    <Button Classes="star" Command="{Binding SetRatingCommand}" CommandParameter="2" Classes.on="{Binding SelectedPhoto.Rating, Converter={x:Static views:Conv.AtLeast2}}" AutomationProperties.Name="2 stars" ToolTip.Tip="2 stars"><PathIcon Data="{StaticResource IconStar}" /></Button>
+                    <Button Classes="star" Command="{Binding SetRatingCommand}" CommandParameter="3" Classes.on="{Binding SelectedPhoto.Rating, Converter={x:Static views:Conv.AtLeast3}}" AutomationProperties.Name="3 stars" ToolTip.Tip="3 stars"><PathIcon Data="{StaticResource IconStar}" /></Button>
+                    <Button Classes="star" Command="{Binding SetRatingCommand}" CommandParameter="4" Classes.on="{Binding SelectedPhoto.Rating, Converter={x:Static views:Conv.AtLeast4}}" AutomationProperties.Name="4 stars" ToolTip.Tip="4 stars"><PathIcon Data="{StaticResource IconStar}" /></Button>
+                    <Button Classes="star" Command="{Binding SetRatingCommand}" CommandParameter="5" Classes.on="{Binding SelectedPhoto.Rating, Converter={x:Static views:Conv.AtLeast5}}" AutomationProperties.Name="5 stars" ToolTip.Tip="5 stars"><PathIcon Data="{StaticResource IconStar}" /></Button>
+                  </StackPanel>
+                  <ItemsControl ItemsSource="{Binding SelectedPhoto.Tags}" IsVisible="{Binding SelectedPhoto.HasTags}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <Border Classes="badge" Background="{DynamicResource SelectedBrush}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                            <Button Classes="icon" Width="24" Height="24" Padding="0" Background="Transparent"
+                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveTagCommand}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding StringFormat='Remove tag {0}'}" ToolTip.Tip="Remove this tag">
+                              <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" />
+                            </Button>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <AutoCompleteBox Text="{Binding NewTag}" ItemsSource="{Binding AllTags}" Watermark="Add tags (comma between)" FilterMode="ContainsOrdinal"
+                                     AutomationProperties.Name="Add tags, comma between">
+                      <AutoCompleteBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" /></AutoCompleteBox.KeyBindings>
+                    </AutoCompleteBox>
+                    <Button Grid.Column="1" Classes="cmd" Content="Add" Command="{Binding AddTagCommand}" Margin="6,0,0,0" />
+                  </Grid>
+                  <Button Classes="cmd" HorizontalAlignment="Left" ToolTip.Tip="Put the photo in an album">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource IconAlbum}" />
+                      <TextBlock Text="Add to album" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel Spacing="8" Width="260">
+                          <ItemsControl ItemsSource="{Binding AlbumChoices}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:AlbumChoice">
+                                <Button Classes="cmd" Content="{Binding Name}" Command="{Binding Add}" HorizontalAlignment="Stretch" Margin="0,0,0,4" Background="Transparent" />
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <TextBox Text="{Binding NewAlbumName}" Watermark="New album name" AutomationProperties.Name="New album name" />
+                          <Button Classes="cmd accent" Content="New album" Command="{Binding NewAlbumWithSelectionCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                      </Flyout>
+                    </Button.Flyout>
+                  </Button>
+                  <TextBox Text="{Binding SelectedPhoto.Notes}" Watermark="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56"
+                           AutomationProperties.Name="Notes" LostFocus="OnNotesLostFocus" />
+                </StackPanel>
+              </Border>
+
+              <!-- Text in the picture (Windows OCR) -->
+              <Border Classes="card" IsVisible="{Binding SelectedPhoto.HasOcrText}">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="label" Text="Text in the picture" />
+                  <SelectableTextBlock Text="{Binding SelectedPhoto.OcrText}" TextWrapping="Wrap" MaxHeight="160" />
+                </StackPanel>
+              </Border>
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="Checks" AutomationProperties.Name="Checks">
+        <StackPanel Spacing="12">
+              <!-- Your verdict: measures the checks and teaches A14 -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="What you know" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <ToggleButton Classes="cmd" IsChecked="{Binding SelectedPhoto.IsLabelledOriginal, Mode=OneWay}" Command="{Binding SetLabelCommand}" CommandParameter="Original"
+                                  ToolTip.Tip="You know this photo is untouched (click again to clear)" Content="It is original" />
+                    <ToggleButton Classes="cmd" IsChecked="{Binding SelectedPhoto.IsLabelledEdited, Mode=OneWay}" Command="{Binding SetLabelCommand}" CommandParameter="Edited"
+                                  ToolTip.Tip="You know this photo was edited or cropped (click again to clear)" Content="It was edited" />
+                  </WrapPanel>
+                  <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                             Text="Your marks never change the check results. They measure how well the checks work on your photos (Settings) and teach the camera check (A14)." />
+                </StackPanel>
+              </Border>
+<!-- Checks -->
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="label" Text="Checks" />
+                  <ItemsControl ItemsSource="{Binding SelectedPhoto.Checks}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CheckItemViewModel">
+                        <Grid ColumnDefinitions="84,*,Auto" AutomationProperties.Name="{Binding AccessibleText}">
+                          <Border Classes="badge" Background="{Binding Tone.Background}" VerticalAlignment="Top" MinWidth="76">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                              <PathIcon Data="{Binding Tone.Icon}" Foreground="{Binding Tone.Foreground}" />
+                              <TextBlock Text="{Binding ResultText}" Foreground="{Binding Tone.Foreground}" />
+                            </StackPanel>
+                          </Border>
+                          <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Classes="body2" />
+                          </StackPanel>
+                          <Button Grid.Column="2" Classes="help" VerticalAlignment="Top" Margin="4,0,0,0"
+                                  AutomationProperties.Name="{Binding HelpName}" ToolTip.Tip="What does this check mean?">
+                            <PathIcon Data="{StaticResource IconHelp}" />
+                            <Button.Flyout>
+                              <Flyout Placement="LeftEdgeAlignedTop">
+                                <StackPanel MaxWidth="340" Spacing="6">
+                                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                  <TextBlock Text="{Binding HelpText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                              </Flyout>
+                            </Button.Flyout>
+                          </Button>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock FontSize="12" Classes="secondary" TextWrapping="Wrap"
+                             Text="Checks look for evidence of editing. They cannot prove a photo is original, and GPS positions can be faked without a trace." />
+                </StackPanel>
+              </Border>
+
+              
+        </StackPanel>
+      </TabItem>
+      <TabItem Header="File" AutomationProperties.Name="File">
+        <StackPanel Spacing="12">
+<!-- File -->
+              <Border Classes="card">
+                <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" >
+                  <Grid.Styles>
+                    <Style Selector="TextBlock.k"><Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" /><Setter Property="Margin" Value="0,2" /></Style>
+                    <Style Selector="SelectableTextBlock.v"><Setter Property="Margin" Value="0,2" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                  </Grid.Styles>
+                  <TextBlock Classes="k" Grid.Row="0" Text="Type" />
+                  <SelectableTextBlock Classes="v" Grid.Row="0" Grid.Column="1" Text="{Binding SelectedPhoto.FileTypeText}" />
+                  <TextBlock Classes="k" Grid.Row="1" Text="Size" />
+                  <SelectableTextBlock Classes="v" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedPhoto.SizeText}" />
+                  <TextBlock Classes="k" Grid.Row="2" Text="Source" />
+                  <SelectableTextBlock Classes="v" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPhoto.SourceText}" />
+                  <TextBlock Classes="k" Grid.Row="3" Text="Lens" />
+                  <SelectableTextBlock Classes="v" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPhoto.LensText}" />
+                  <TextBlock Classes="k" Grid.Row="4" Text="Software" />
+                  <SelectableTextBlock Classes="v" Grid.Row="4" Grid.Column="1" Text="{Binding SelectedPhoto.SoftwareText}" />
+                  <TextBlock Classes="k" Grid.Row="5" Text="Taken" />
+                  <SelectableTextBlock Classes="v" Grid.Row="5" Grid.Column="1" Text="{Binding SelectedPhoto.TakenLongText}" />
+                  <TextBlock Classes="k" Grid.Row="6" Text="SHA-256" VerticalAlignment="Center" />
+                  <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="mono" Text="{Binding SelectedPhoto.ShaShort}" VerticalAlignment="Center" />
+                    <Button Classes="icon" Width="32" Height="32" Command="{Binding CopyHashCommand}"
+                            AutomationProperties.Name="Copy SHA-256 hash" ToolTip.Tip="Copy the full SHA-256 hash">
+                      <PathIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+                    </Button>
+                  </StackPanel>
+                  <TextBlock Classes="k" Grid.Row="7" Text="File" />
+                  <SelectableTextBlock Classes="v" Grid.Row="7" Grid.Column="1" Text="{Binding SelectedPhoto.FilePath}" FontSize="12" />
+                </Grid>
+              </Border>
+
+              <WrapPanel>
+                <ToggleButton Classes="cmd" Margin="0,0,8,8" IsChecked="{Binding SelectedPhoto.Reviewed, Mode=OneWay}"
+                              Command="{Binding ToggleReviewedCommand}" ToolTip.Tip="Mark as reviewed, removes it from Needs attention (Ctrl+R)">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource IconCheck}" />
+                    <TextBlock Text="Reviewed" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+                <Button Classes="cmd" Margin="0,0,8,8" Content="Remove from library" Command="{Binding RemoveFromLibraryCommand}"
+                        ToolTip.Tip="Removes the photo from this library only. Ctrl+Z puts it back. The file on disk is not changed." />
+              </WrapPanel>
+
+              <Expander Header="All metadata" HorizontalAlignment="Stretch">
+                <ItemsControl ItemsSource="{Binding SelectedPhoto.RawTags}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="core:RawTag">
+                      <Grid ColumnDefinitions="140,*" Margin="0,2">
+                        <TextBlock Text="{Binding Tag}" Classes="secondary" TextWrapping="Wrap" FontSize="12" ToolTip.Tip="{Binding Group}" />
+                        <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </StackPanel>
+</UserControl>

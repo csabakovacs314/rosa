@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             x:Class="Rosa.Desktop.Views.MatchView"
+             x:DataType="vm:MainViewModel">
+  <!-- Dialog sheet (Microsoft dialog guidance: title says what it does, the main button names the action) -->
+  <Panel>
+    <!-- A side panel, so the track and the proposed positions stay visible on the map -->
+    <Border Classes="sheet" Width="600" Margin="12" HorizontalAlignment="Right" VerticalAlignment="Stretch" Padding="20">
+      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" DataContext="{Binding Match}" x:DataType="vm:MatchViewModel">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" FontSize="20" Text="Add locations from a location history" />
+          <TextBlock Classes="body2" TextWrapping="Wrap" Text="{Binding CandidatesText}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="10" Margin="0,16,0,0">
+          <TextBlock Classes="label" Text="Where do the positions come from?" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button x:Name="ChooseFileButton" Classes="cmd accent" Command="{Binding ChooseFileCommand}"
+                    ToolTip.Tip="GPX from a GPS or sports app, Google Takeout Records.json or Semantic Location History, or Timeline.json exported from Google Maps on your phone">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource IconFolder}" />
+                <TextBlock Text="Choose a location history file..." VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="cmd" Content="Use photos in this library that have a location" Command="{Binding UseLibraryCommand}"
+                    ToolTip.Tip="A photo without a location gets the position of a photo taken at about the same time" />
+          </WrapPanel>
+          <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                     Text="Google Maps on a phone: Settings, Location, Location services, Timeline, Export Timeline data. Nothing is uploaded; the file is only read." />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Spacing="8" Margin="0,16,0,0" IsVisible="{Binding HasSource}">
+          <TextBlock Text="{Binding SourceText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ErrorText}" TextWrapping="Wrap" Foreground="#C42B1C" IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <WrapPanel ItemSpacing="16" LineSpacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Up to" VerticalAlignment="Center" />
+              <ComboBox ItemsSource="{Binding Tolerances}" SelectedItem="{Binding SelectedTolerance}" MinWidth="130"
+                        AutomationProperties.Name="Largest time difference">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ToleranceOption"><TextBlock Text="{Binding Text}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="between photo and position" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Camera clock without a time zone:" VerticalAlignment="Center" />
+              <ComboBox ItemsSource="{Binding Zones}" SelectedItem="{Binding SelectedZone}" Width="260"
+                        AutomationProperties.Name="Time zone for photos that did not record one">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ZoneOption"><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </WrapPanel>
+          <!-- Camera clock: move every photo along the track -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding ClockOffsetText}" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+              <Button Classes="cmd" Content="-1 h" Command="{Binding ShiftClockCommand}" CommandParameter="-60" MinHeight="32" Padding="8,0" ToolTip.Tip="The camera clock was an hour behind" />
+              <Button Grid.Column="1" Classes="cmd" Content="-1 min" Command="{Binding ShiftClockCommand}" CommandParameter="-1" MinHeight="32" Padding="8,0" Margin="4,0" />
+              <Slider Grid.Column="2" Minimum="-720" Maximum="720" Value="{Binding ClockOffsetMinutes}" SmallChange="1" LargeChange="60"
+                      AutomationProperties.Name="Camera clock difference in minutes" Margin="6,0" />
+              <Button Grid.Column="3" Classes="cmd" Content="+1 min" Command="{Binding ShiftClockCommand}" CommandParameter="1" MinHeight="32" Padding="8,0" Margin="4,0" />
+              <Button Grid.Column="4" Classes="cmd" Content="+1 h" Command="{Binding ShiftClockCommand}" CommandParameter="60" MinHeight="32" Padding="8,0" ToolTip.Tip="The camera clock was an hour ahead" />
+            </Grid>
+            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                       Text="Cameras without GPS often have a wrong clock. Take a photo of a phone showing the time, or move the slider until the orange pins land where you were." />
+          </StackPanel>
+          <TextBlock Classes="secondary" FontSize="12" Text="{Binding ResultText}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Grid.Row="3" Margin="0,12,0,0" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1" IsVisible="{Binding HasProposals}">
+          <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="36,2*,104,2*,84,70" Margin="0,8,8,6">
+              <TextBlock Grid.Column="1" Classes="label" Text="Photo" />
+              <TextBlock Grid.Column="2" Classes="label" Text="Taken" />
+              <TextBlock Grid.Column="3" Classes="label" Text="Place" />
+              <TextBlock Grid.Column="4" Classes="label" Text="Time apart" />
+              <TextBlock Grid.Column="5" Classes="label" Text="Confidence" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Proposals}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProposalItem">
+                    <Grid ColumnDefinitions="36,2*,104,2*,84,70" Margin="0,2,8,2" AutomationProperties.Name="{Binding AccessibleName}">
+                      <CheckBox IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding AccessibleName}" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding SourceText}" Classes="secondary" FontSize="11" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding TimeText}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="3" Text="{Binding PlaceText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="4" Text="{Binding GapText}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="5" Text="{Binding ConfidenceText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+        <TextBlock Grid.Row="3" Margin="0,12,0,0" TextWrapping="Wrap" IsVisible="{Binding HasNoProposals}"
+                   Text="No photo was taken close enough in time to a position. Allow a larger time difference, or check the time zone." />
+
+        <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,16,0,0">
+          <Button Classes="cmd" Content="Tick all" Command="{Binding ChooseAllCommand}" IsVisible="{Binding HasProposals}" Margin="0,0,8,0" />
+          <Button Grid.Column="1" Classes="cmd" Content="Tick none" Command="{Binding ChooseNoneCommand}" IsVisible="{Binding HasProposals}" />
+          <Button Grid.Column="3" Classes="cmd accent" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" Margin="0,0,8,0" MinWidth="140" />
+          <Button Grid.Column="4" Classes="cmd" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="100" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

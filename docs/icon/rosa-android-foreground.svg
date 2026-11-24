@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><g transform="translate(22 22)"><g fill="#6FB3AA">
+<path d="M32 32 L29.5 12 L32 5 L34.5 12 Z" transform="rotate(36 32 32)"/>
+<path d="M32 32 L29.5 12 L32 5 L34.5 12 Z" transform="rotate(108 32 32)"/>
+<path d="M32 32 L29.5 12 L32 5 L34.5 12 Z" transform="rotate(180 32 32)"/>
+<path d="M32 32 L29.5 12 L32 5 L34.5 12 Z" transform="rotate(252 32 32)"/>
+<path d="M32 32 L29.5 12 L32 5 L34.5 12 Z" transform="rotate(324 32 32)"/>
+</g><g stroke="#0F4C5C" stroke-width="1" stroke-linejoin="round">
+<path d="M32 32 C22 27 18 15 25 9 C28 6.5 31 8 32 11 C33 8 36 6.5 39 9 C46 15 42 27 32 32 Z" fill="#F6D5CC" transform="rotate(72 32 32)"/>
+<path d="M32 32 C22 27 18 15 25 9 C28 6.5 31 8 32 11 C33 8 36 6.5 39 9 C46 15 42 27 32 32 Z" fill="#F6D5CC" transform="rotate(144 32 32)"/>
+<path d="M32 32 C22 27 18 15 25 9 C28 6.5 31 8 32 11 C33 8 36 6.5 39 9 C46 15 42 27 32 32 Z" fill="#F6D5CC" transform="rotate(216 32 32)"/>
+<path d="M32 32 C22 27 18 15 25 9 C28 6.5 31 8 32 11 C33 8 36 6.5 39 9 C46 15 42 27 32 32 Z" fill="#F6D5CC" transform="rotate(288 32 32)"/>
+<path d="M32 32 C22 27 18 15 25 9 C28 6.5 31 8 32 11 C33 8 36 6.5 39 9 C46 15 42 27 32 32 Z" fill="#E76F51"/>
+</g><circle cx="32" cy="32" r="5" fill="#E9B949"/><circle cx="32" cy="32" r="2" fill="#B97A12"/></g></svg>

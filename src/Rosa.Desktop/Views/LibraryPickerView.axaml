@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             x:Class="Rosa.Desktop.Views.LibraryPickerView"
+             x:DataType="vm:LibraryPickerViewModel">
+  <!-- Choose photos from the library for a figure (dialog: Esc or Cancel closes, nothing changes until Add) -->
+  <UserControl.Styles>
+    <Style Selector="ListBox#PickerList ListBoxItem">
+      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox#PickerList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ControlSurfaceBrush}" />
+    </Style>
+    <Style Selector="ListBox#PickerList ListBoxItem:selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="ListBox#PickerList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ControlSurfaceBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Panel Background="{DynamicResource ScrimBrush}">
+    <Border MaxWidth="900" Margin="32" Padding="20" VerticalAlignment="Stretch" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
+      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="10">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="Choose photos from the library" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Tick the photos to put on the figure. The ones selected in the library are ticked already. Photo files that are not in the library yet: use Add photos, Photo files from this PC." />
+        </StackPanel>
+
+        <!-- Find -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+          <TextBox x:Name="PickerSearch" Text="{Binding SearchText}" Watermark="Search file name, place, tag or folder" AutomationProperties.Name="Search the library" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding TagChoices}" SelectedItem="{Binding TagFilter}" HorizontalAlignment="Stretch" AutomationProperties.Name="Only photos with this tag" />
+          <CheckBox Grid.Column="2" IsChecked="{Binding OnlyWithLocation}" Content="Only with a location" VerticalAlignment="Center"
+                    ToolTip.Tip="Photos without a location cannot go on a map. Place them by hand in the library first." />
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Text="{Binding CountText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Grid.Column="1" Classes="cmd" Content="Tick all shown" Command="{Binding ChooseAllShownCommand}" />
+          <Button Grid.Column="2" Classes="cmd" Content="Untick all" Command="{Binding ClearChoiceCommand}" />
+        </Grid>
+
+        <!-- The photos: click or Space ticks -->
+        <Border Grid.Row="3" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6">
+          <Panel>
+            <ListBox x:Name="PickerList" ItemsSource="{Binding Shown}" SelectedItem="{Binding Focused}" SelectionMode="Single" Background="Transparent"
+                     AutomationProperties.Name="Photos in the library. Space ticks or unticks.">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PickItem">
+                  <!-- the whole row is the tick box: click anywhere on it -->
+                  <CheckBox IsChecked="{Binding IsChosen}" Focusable="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" MinWidth="0"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                  <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="10" MinHeight="52" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Width="56" Height="48" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource ControlSurfaceBrush}">
+                      <Image Source="{Binding Photo.Thumbnail}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Photo.FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Photo.PlaceText}" /><Run Text=" · " /><Run Text="{Binding DateText}" />
+                      </TextBlock>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding TagText}" Classes="secondary" FontSize="12" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                  </CheckBox>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="24"
+                       Classes="secondary" Text="No photos match. Clear the search, choose Any tag, or untick Only with a location." />
+          </Panel>
+        </Border>
+
+        <!-- Species for the studio and the study -->
+        <Grid Grid.Row="4" ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding AsksSpecies}">
+          <TextBlock Text="Species" VerticalAlignment="Center" FontWeight="SemiBold" />
+          <ComboBox Grid.Column="1" IsEditable="True" Text="{Binding Species}" ItemsSource="{Binding SpeciesChoices}" HorizontalAlignment="Stretch"
+                    PlaceholderText="Empty: the first tag of each photo" AutomationProperties.Name="Species of these photos (empty: the first tag of each photo)" />
+        </Grid>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="cmd" Content="Cancel" Command="{Binding CancelCommand}" />
+          <Button x:Name="PickerAdd" Classes="cmd accent" Content="{Binding AddText}" Command="{Binding AddCommand}" MinWidth="140" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

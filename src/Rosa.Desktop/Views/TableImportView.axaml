@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             x:Class="Rosa.Desktop.Views.TableImportView"
+             x:DataType="vm:TableImportViewModel">
+  <!-- A colleague's table: what each column is, and the first rows with the nearest town to check -->
+  <Panel Background="{DynamicResource ScrimBrush}">
+    <Border MaxWidth="860" Margin="32" Padding="20" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="760">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h1" Text="{Binding FileName, StringFormat='Import records from {0}'}" TextWrapping="Wrap" />
+          <Border Background="{DynamicResource ErrorCardBrush}" CornerRadius="4" Padding="10,8" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+          </Border>
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="The columns were guessed. Change any that are wrong: the nearest town below shows at once whether the positions are right." />
+          <Grid ColumnDefinitions="Auto,*,24,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+            <TextBlock Text="Species or group" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding GroupColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Species column" />
+            <TextBlock Grid.Column="3" Text="Date" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding DateColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Date column" />
+            <TextBlock Grid.Row="1" Text="Latitude" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding LatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Latitude column" />
+            <TextBlock Grid.Row="1" Grid.Column="3" Text="Longitude" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding LonColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Longitude column" />
+            <TextBlock Grid.Row="2" Text="Grid reference" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding RefColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Grid reference column" />
+            <TextBlock Grid.Row="2" Grid.Column="3" Text="Note" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NoteColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Note column" />
+            <TextBlock Grid.Row="3" Text="Easting" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding EastColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Easting column" />
+            <TextBlock Grid.Row="3" Grid.Column="3" Text="Northing" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NorthColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Northing column" />
+            <TextBlock Grid.Row="4" Text="Positions are in" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Coordinate system" />
+          </Grid>
+          <Border Classes="card" Padding="0">
+            <StackPanel>
+              <Grid ColumnDefinitions="50,1.4*,1.2*,1.4*,90,1.2*" Margin="10,8">
+                <TextBlock Text="Row" Classes="label" />
+                <TextBlock Grid.Column="1" Text="Species" Classes="label" />
+                <TextBlock Grid.Column="2" Text="Position" Classes="label" />
+                <TextBlock Grid.Column="3" Text="Nearest town" Classes="label" />
+                <TextBlock Grid.Column="4" Text="Date" Classes="label" />
+                <TextBlock Grid.Column="5" Text="Problem" Classes="label" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding PreviewRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ImportPreviewRow">
+                    <Grid ColumnDefinitions="50,1.4*,1.2*,1.4*,90,1.2*" Margin="10,4">
+                      <TextBlock Text="{Binding Row}" Classes="secondary" />
+                      <TextBlock Grid.Column="1" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding Position}" />
+                      <TextBlock Grid.Column="3" Text="{Binding Place}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="4" Text="{Binding Date}" />
+                      <TextBlock Grid.Column="5" Text="{Binding Problem}" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" FontSize="12" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Classes="cmd accent" Content="{Binding ReadyCount, StringFormat='Import {0} records'}" Command="{Binding ImportCommand}" />
+            <Button Classes="cmd" Content="Cancel" Command="{Binding CancelCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Panel>
+</UserControl>

@@ -1,0 +1,199 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Rosa.Desktop.ViewModels;
+
+namespace Rosa.Desktop.Views;
+
+/// <summary>Pointer and keyboard on the figure preview. The model does the work; this only translates gestures.</summary>
+public partial class FigurePreviewView : UserControl
+{
+    private Point? _down;
+    private string? _item;
+    private bool _dragging;
+    private readonly TranslateTransform _shift = new();
+
+    public FigurePreviewView()
+    {
+        InitializeComponent();
+        Picture.RenderTransform = _shift;
+        Desk.SizeChanged += (_, _) => Resize();
+        Picture.PointerPressed += OnPressed;
+        Picture.PointerMoved += OnMoved;
+        Picture.PointerReleased += OnReleased;
+        Desk.PointerWheelChanged += OnWheel;
+        Desk.KeyDown += OnKey;
+        ZoomInButton.Click += (_, _) => Zoom(1.5, null);
+        ZoomOutButton.Click += (_, _) => Zoom(1 / 1.5, null);
+        FitButton.Click += (_, _) => Fit();
+        DataContextChanged += (_, _) =>
+        {
+            if (Canvas is { } c)
+            {
+                c.Preview.Drawn += () => _shift.X = _shift.Y = 0;
+                Resize();
+            }
+        };
+    }
+
+    private IFigureCanvas? Canvas => DataContext as IFigureCanvas;
+
+    private void Resize()
+    {
+        if (Canvas is not { } c || Desk.Bounds.Width < 50)
+        {
+            return;
+        }
+
+        c.Preview.Available = new Size(Math.Max(100, Desk.Bounds.Width - 40), Math.Max(100, Desk.Bounds.Height - 40));
+        c.Preview.Scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        c.Preview.Refresh();
+    }
+
+    private void OnPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Canvas is not { } c || !e.GetCurrentPoint(Picture).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        Desk.Focus();
+        _down = e.GetPosition(Picture);
+        var pt = c.Preview.ToPt(_down.Value.X, _down.Value.Y);
+        _item = FigureCanvas.ItemAt(c, pt);
+        _dragging = false;
+        e.Pointer.Capture(Picture);
+    }
+
+    private void OnMoved(object? sender, PointerEventArgs e)
+    {
+        if (Canvas is not { } c)
+        {
+            return;
+        }
+
+        var pos = e.GetPosition(Picture);
+        if (_down is not { } d)
+        {
+            // show what can be dragged
+            var over = FigureCanvas.ItemAt(c, c.Preview.ToPt(pos.X, pos.Y));
+            Picture.Cursor = new Cursor(over != null ? StandardCursorType.Hand : StandardCursorType.SizeAll);
+            return;
+        }
+
+        var delta = pos - d;
+        if (!_dragging && Math.Abs(delta.X) + Math.Abs(delta.Y) < 4)
+        {
+            return;
+        }
+
+        _dragging = true;
+        if (_item != null && c.Preview.Layout?.Items.TryGetValue(_item, out var r) == true)
+        {
+            var k = c.Preview.DipPerPt;
+            Ghost.IsVisible = true;
+            Ghost.Width = r.Width * k;
+            Ghost.Height = r.Height * k;
+            Avalonia.Controls.Canvas.SetLeft(Ghost, r.Left * k + delta.X);
+            Avalonia.Controls.Canvas.SetTop(Ghost, r.Top * k + delta.Y);
+        }
+        else
+        {
+            _shift.X = delta.X;
+            _shift.Y = delta.Y;
+        }
+    }
+
+    private void OnReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (Canvas is not { } c || _down is not { } d)
+        {
+            return;
+        }
+
+        var pos = e.GetPosition(Picture);
+        var delta = pos - d;
+        _down = null;
+        Ghost.IsVisible = false;
+        e.Pointer.Capture(null);
+        if (!_dragging)
+        {
+            c.ClickAt(c.Preview.ToPt(pos.X, pos.Y));
+            return;
+        }
+
+        if (_item != null)
+        {
+            var k = c.Preview.DipPerPt;
+            var r = c.Preview.Layout!.Items[_item];
+            var centre = new Point(r.MidX * k + delta.X, r.MidY * k + delta.Y);
+            FigureCanvas.DropItem(c, _item, c.Preview.ToPt(centre.X, centre.Y));
+        }
+        else
+        {
+            var k = c.Preview.DipPerPt;
+            FigureCanvas.Pan(c, delta.X / k, delta.Y / k);
+        }
+
+        _item = null;
+        _dragging = false;
+    }
+
+    private void OnWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (Canvas is not { } c)
+        {
+            return;
+        }
+
+        var pos = e.GetPosition(Picture);
+        Zoom(Math.Pow(1.25, e.Delta.Y), c.Preview.ToPt(pos.X, pos.Y));
+        e.Handled = true;
+    }
+
+    private void Zoom(double factor, SkiaSharp.SKPoint? at)
+    {
+        if (Canvas is { } c)
+        {
+            FigureCanvas.ZoomAt(c, factor, at);
+        }
+    }
+
+    private void Fit()
+    {
+        switch (Canvas)
+        {
+            case FiguresViewModel f:
+                f.FitToRecordsCommand.Execute(null);
+                break;
+            case FigureWizardViewModel w:
+                w.FitToRecordsCommand.Execute(null);
+                break;
+        }
+    }
+
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        if (Canvas is not { } c)
+        {
+            return;
+        }
+
+        const double step = 30;
+        switch (e.Key)
+        {
+            case Key.Left: FigureCanvas.Pan(c, step, 0); break;
+            case Key.Right: FigureCanvas.Pan(c, -step, 0); break;
+            case Key.Up: FigureCanvas.Pan(c, 0, step); break;
+            case Key.Down: FigureCanvas.Pan(c, 0, -step); break;
+            case Key.Add or Key.OemPlus: Zoom(1.5, null); break;
+            case Key.Subtract or Key.OemMinus: Zoom(1 / 1.5, null); break;
+            case Key.D0 or Key.NumPad0: Fit(); break;
+            default: return;
+        }
+
+        e.Handled = true;
+    }
+}

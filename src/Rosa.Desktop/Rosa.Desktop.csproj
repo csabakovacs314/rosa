@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(DesktopTfm)</TargetFramework>
+    <SupportedOSPlatformVersion Condition="$(DesktopTfm.Contains('windows'))">10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>Rosa.Desktop</RootNamespace>
+    <AssemblyName>Rosa</AssemblyName>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Mapsui.Avalonia" Version="5.2.0" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.0" />
+    <PackageReference Include="Mapsui.Nts" Version="5.2.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    <PackageReference Include="ContentAuthenticity" Version="0.92.2" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="Avalonia.Controls.PanAndZoom" Version="11.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lato (SIL Open Font License, Services/Fonts/OFL.txt) for PDF reports, inside the exe so the portable single file needs nothing beside it -->
+    <EmbeddedResource Include="Services\Fonts\*.ttf" LogicalName="Rosa.Fonts.%(Filename)%(Extension)" />
+    <!-- C2PA trust list (https://github.com/c2pa-org/conformance-public/tree/main/trust-list) -->
+    <EmbeddedResource Include="Services\C2pa\C2PA-TRUST-LIST.pem" LogicalName="Rosa.C2paTrustList.pem" />
+    <!-- CLIP tokenizer files (MIT, OpenAI) for search by content; small, so they ship with the app -->
+    <EmbeddedResource Include="Services\Ai\vocab.json" LogicalName="Rosa.Clip.vocab.json" />
+    <EmbeddedResource Include="Services\Ai\merges.txt" LogicalName="Rosa.Clip.merges.txt" />
+  </ItemGroup>
+  <!-- QuestPDF would look for its font archive next to the exe; the fonts above are registered from the exe instead -->
+  <Target Name="DropQuestPdfFontArchive" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)' == 'questpdf_fonts_lato.br'" />
+      <!-- c2pa.net also ships its Linux library as content; the runtime folders already have the right one -->
+      <None Remove="@(None)" Condition="'%(Filename)%(Extension)' == 'libc2pa_c.so'" />
+      <Content Remove="@(Content)" Condition="'%(Filename)%(Extension)' == 'libc2pa_c.so'" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <ProjectReference Include="..\Rosa.Core\Rosa.Core.csproj" />
+  </ItemGroup>
+</Project>

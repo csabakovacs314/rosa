@@ -1,0 +1,97 @@
+using System.Text.Json;
+
+namespace Rosa.Desktop;
+
+/// <summary>Things the app remembers between runs (rule E4): window, view, filters, folders, theme, map layer.</summary>
+public sealed class AppSettings
+{
+    public double? WindowX { get; set; }
+    public double? WindowY { get; set; }
+    public double? WindowWidth { get; set; }
+    public double? WindowHeight { get; set; }
+    public bool Maximized { get; set; }
+    public bool MapView { get; set; }
+    public string? Filter { get; set; }
+    public string? LastExportFolder { get; set; }
+
+    // 0.5.0
+    public bool GridView { get; set; }
+
+    /// <summary>"System", "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "System";
+
+    public bool HideScreenshots { get; set; }
+
+    /// <summary>"Street", "Terrain" or "Satellite".</summary>
+    public string MapLayer { get; set; } = "Street";
+
+    public bool ShowRoute { get; set; }
+    public List<string> WatchedFolders { get; set; } = new();
+    public bool TourDone { get; set; }
+    public string? LastCopyFolder { get; set; }
+
+    // 0.8
+    public bool StackSimilar { get; set; }
+    public List<FavouritePlace> FavouritePlaces { get; set; } = new();
+    public List<string> HiddenColumns { get; set; } = new() { "Rating", "Tags", "Source", "Size", "Folder" };
+    public Dictionary<string, double> ColumnWidths { get; set; } = new();
+    public string GroupBy { get; set; } = "None";
+
+    /// <summary>Read text in pictures (Windows OCR, on this PC).</summary>
+    public bool ReadText { get; set; } = true;
+
+    /// <summary>Analyse pictures with the AI pack when it is installed (content search, location hints).</summary>
+    public bool AnalysePictures { get; set; } = true;
+
+    /// <summary>Another library than the default one (null: the default library in the data folder).</summary>
+    public string? LibraryPath { get; set; }
+    public List<string> RecentLibraries { get; set; } = new();
+
+    /// <summary>Maps for papers: "Off" (the simple photo checker), "Studio", "Wizard" or "Study".</summary>
+    public string FigureLayout { get; set; } = "Studio";
+
+    public long? FigureStudyId { get; set; }
+
+    /// <summary>Width in km of the map in the photo details.</summary>
+    public double DetailsMapKm { get; set; } = 2;
+
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+
+    public static string DefaultPath => Path.Combine(AppPaths.DataFolder, "settings.json");
+
+    public static AppSettings Load(string? path = null)
+    {
+        try
+        {
+            var p = path ?? DefaultPath;
+            return File.Exists(p) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(p)) ?? new AppSettings() : new AppSettings();
+        }
+        catch (Exception)
+        {
+            return new AppSettings(); // a broken settings file never stops the app
+        }
+    }
+
+    public void Save(string? path = null)
+    {
+        try
+        {
+            var p = path ?? DefaultPath;
+            var tmp = p + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Options));
+            File.Move(tmp, p, overwrite: true);
+        }
+        catch (Exception)
+        {
+            // settings are a convenience only
+        }
+    }
+}
+
+public sealed class FavouritePlace
+{
+    public string Name { get; set; } = "";
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double Resolution { get; set; } = 10;
+}

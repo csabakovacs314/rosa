@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             xmlns:core="using:Rosa.Core.Figures"
+             xmlns:views="using:Rosa.Desktop.Views"
+             x:Class="Rosa.Desktop.Views.FigureWizardView"
+             x:DataType="vm:FigureWizardViewModel">
+  <!-- Make a map for a document in three steps (dialog: Esc or Cancel closes, nothing is kept unless asked) -->
+  <Panel Background="{DynamicResource ScrimBrush}">
+    <Border Classes="sheet" MaxWidth="1180" Margin="32" Padding="20" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+        <!-- Layout switch: what was chosen comes along as a study -->
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <TextBlock Text="Layout" VerticalAlignment="Center" Classes="secondary" />
+          <Border Background="{DynamicResource ControlSurfaceBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="7" Padding="2">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <ToggleButton Classes="viewtab" Content="Studio" IsChecked="False" Command="{Binding SwitchLayoutCommand}" CommandParameter="Studio"
+                            ToolTip.Tip="Continue in the Studio layout (Ctrl+Shift+1). What you chose here is kept as a study." AutomationProperties.Name="Layout Studio" />
+              <ToggleButton Classes="viewtab" Content="Wizard" IsChecked="True" IsHitTestVisible="False" Focusable="False"
+                            ToolTip.Tip="This layout" AutomationProperties.Name="Layout Wizard, current" />
+              <ToggleButton Classes="viewtab" Content="Study" IsChecked="False" Command="{Binding SwitchLayoutCommand}" CommandParameter="Study"
+                            ToolTip.Tip="Continue in the Study layout (Ctrl+Shift+3). What you chose here is kept as a study." AutomationProperties.Name="Layout Study" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <!-- Steps -->
+        <WrapPanel ItemSpacing="22" LineSpacing="8" Margin="0,0,300,0">
+          <TextBlock Classes="h1" Text="Make a map for a document" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentBrush}" IsVisible="{Binding IsStep1}"><TextBlock Text="1" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <Border Width="26" Height="26" CornerRadius="13" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" IsVisible="{Binding !IsStep1}"><TextBlock Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <TextBlock Text="What to show" VerticalAlignment="Center" FontWeight="{Binding IsStep1, Converter={x:Static views:Conv.BoldIf}}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentBrush}" IsVisible="{Binding IsStep2}"><TextBlock Text="2" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <Border Width="26" Height="26" CornerRadius="13" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" IsVisible="{Binding !IsStep2}"><TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <TextBlock Text="How it looks" VerticalAlignment="Center" FontWeight="{Binding IsStep2, Converter={x:Static views:Conv.BoldIf}}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentBrush}" IsVisible="{Binding IsStep3}"><TextBlock Text="3" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <Border Width="26" Height="26" CornerRadius="13" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" IsVisible="{Binding !IsStep3}"><TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+            <TextBlock Text="Save" VerticalAlignment="Center" FontWeight="{Binding IsStep3, Converter={x:Static views:Conv.BoldIf}}" />
+          </StackPanel>
+        </WrapPanel>
+
+        <!-- Step 1 -->
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsStep1}" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="14" MaxWidth="620" HorizontalAlignment="Left">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Which records" />
+              <ComboBox ItemsSource="{Binding SourceNames}" SelectedIndex="{Binding SourceIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Which records" />
+              <StackPanel Spacing="6" IsVisible="{Binding NeedsChoice}">
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <Button Classes="cmd" Command="{Binding ChoosePhotosCommand}" ToolTip.Tip="Search, a tag, tick the photos">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconImage}" /><TextBlock Text="Choose from the library..." VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button Classes="cmd" Command="{Binding AddPhotoFilesCommand}" ToolTip.Tip="They go into the library too, and are checked like any other photo">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconOpen}" /><TextBlock Text="Photo files from this PC..." VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                </WrapPanel>
+                <TextBlock Text="{Binding ChosenText}" Classes="secondary" />
+              </StackPanel>
+              <ComboBox ItemsSource="{Binding Tags}" SelectedItem="{Binding Tag}" IsVisible="{Binding NeedsTag}" HorizontalAlignment="Stretch" PlaceholderText="Choose a tag" AutomationProperties.Name="Tag" />
+              <ComboBox ItemsSource="{Binding Albums}" SelectedItem="{Binding Album}" IsVisible="{Binding NeedsAlbum}" HorizontalAlignment="Stretch" PlaceholderText="Choose an album" AutomationProperties.Name="Album" />
+              <ComboBox ItemsSource="{Binding Studies}" SelectedItem="{Binding Study}" IsVisible="{Binding NeedsStudy}" HorizontalAlignment="Stretch" PlaceholderText="Choose a study" AutomationProperties.Name="Study">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Study"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="One symbol for each" />
+              <ComboBox ItemsSource="{Binding GroupByNames}" SelectedIndex="{Binding GroupByIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="One symbol for each" />
+              <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="Tag the photos with the species name and choose Tag: each species gets its own shape and colour." />
+            </StackPanel>
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Records from a colleague" />
+              <Button Classes="cmd" Content="Add a table (CSV or Excel)..." Command="{Binding AddTableCommand}" HorizontalAlignment="Left" />
+              <TextBlock Text="{Binding TableText}" IsVisible="{Binding HasTable}" />
+            </StackPanel>
+            <Border Classes="card">
+              <TextBlock Text="{Binding CountText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Step 2 -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsStep2}" ColumnDefinitions="300,*" ColumnSpacing="16">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10" Margin="0,0,8,0">
+              <TextBlock Classes="label" Text="Ready-made looks" />
+              <RadioButton GroupName="look" IsChecked="{Binding Spec.StyleIndex, Converter={x:Static views:Conv.Equals0}, Mode=OneWay}" Command="{Binding SetStyleCommand}" CommandParameter="0">
+                <StackPanel><TextBlock Text="Journal" FontWeight="SemiBold" /><TextBlock Text="Plain map, shapes differ, prints in grey" Classes="secondary" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+              </RadioButton>
+              <RadioButton GroupName="look" IsChecked="{Binding Spec.StyleIndex, Converter={x:Static views:Conv.Equals1}, Mode=OneWay}" Command="{Binding SetStyleCommand}" CommandParameter="1">
+                <StackPanel><TextBlock Text="Report" FontWeight="SemiBold" /><TextBlock Text="Pale street map with roads and names" Classes="secondary" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+              </RadioButton>
+              <RadioButton GroupName="look" IsChecked="{Binding Spec.StyleIndex, Converter={x:Static views:Conv.Equals2}, Mode=OneWay}" Command="{Binding SetStyleCommand}" CommandParameter="2">
+                <StackPanel><TextBlock Text="Field" FontWeight="SemiBold" /><TextBlock Text="Satellite picture, large numbered symbols" Classes="secondary" FontSize="12" TextWrapping="Wrap" /></StackPanel>
+              </RadioButton>
+              <TextBlock Classes="label" Text="Include" Margin="0,6,0,0" />
+              <CheckBox IsChecked="{Binding Spec.Legend}" Content="Legend" />
+              <CheckBox IsChecked="{Binding Spec.ScaleBar}" Content="Scale bar" />
+              <CheckBox IsChecked="{Binding Spec.NorthArrow}" Content="North arrow" />
+              <CheckBox IsChecked="{Binding Spec.Inset}" Content="Locator map" />
+              <CheckBox IsChecked="{Binding Spec.Numbers}" Content="Numbers, and a table of the points" />
+              <CheckBox IsChecked="{Binding Spec.BlackAndWhite}" Content="Black and white" />
+              <TextBlock Classes="label" Text="Size in the document" Margin="0,6,0,0" />
+              <ComboBox ItemsSource="{Binding Spec.SizeNames}" SelectedIndex="{Binding Spec.SizeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Size in the document" />
+              <ComboBox ItemsSource="{Binding Spec.PanelNames}" SelectedIndex="{Binding Spec.PanelsIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="One map or several" />
+              <Border Background="{DynamicResource WarnBarBrush}" CornerRadius="4" Padding="8,6" IsVisible="{Binding Spec.CoarseWarning}">
+                <TextBlock TextWrapping="Wrap" FontSize="12" Text="The plain coastline is rough at this size. For a harbour or a town choose Report." />
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+          <views:FigurePreviewView Grid.Column="1" x:Name="WizardPreview" />
+        </Grid>
+
+        <!-- Step 3 -->
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsStep3}" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="14" MaxWidth="640" HorizontalAlignment="Left">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Save as" />
+              <RadioButton GroupName="fmt" Content="PNG picture: for Word and Google Docs" IsChecked="{Binding FormatIndex, Converter={x:Static views:Conv.Equals0}, Mode=OneWay}" Command="{Binding SetFormatCommand}" CommandParameter="0" />
+              <RadioButton GroupName="fmt" Content="PDF: for printing, sharp at any size" IsChecked="{Binding FormatIndex, Converter={x:Static views:Conv.Equals1}, Mode=OneWay}" Command="{Binding SetFormatCommand}" CommandParameter="1" />
+              <RadioButton GroupName="fmt" Content="SVG drawing: to edit in Inkscape or Illustrator" IsChecked="{Binding FormatIndex, Converter={x:Static views:Conv.Equals2}, Mode=OneWay}" Command="{Binding SetFormatCommand}" CommandParameter="2" />
+              <TextBlock Text="{Binding Spec.SizeText}" Classes="secondary" FontSize="12" />
+            </StackPanel>
+            <CheckBox IsChecked="{Binding AlsoTable}" Content="Also save a table of the records (Excel, numbers as on the map)" />
+            <CheckBox IsChecked="{Binding Keep}" Content="Keep this map, to change it later (it becomes a study)" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="cmd accent" Content="Save..." Command="{Binding SaveCommand}" MinHeight="40" Padding="18,0" />
+              <Button Classes="cmd" Content="Copy picture" Command="{Binding CopyPictureCommand}" IsVisible="{Binding CanCopyPicture}" MinHeight="40"
+                      ToolTip.Tip="Then paste it into Word or Google Docs with Ctrl+V" />
+            </WrapPanel>
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Caption to put under the figure" />
+              <SelectableTextBlock Text="{Binding Caption}" TextWrapping="Wrap" />
+              <Button Classes="cmd" Content="Copy caption" Command="{Binding CopyCaptionCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                       Text="In Word: Insert, Pictures, This device. In Google Docs: Insert, Image, Upload from computer. The picture keeps its size in cm." />
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Buttons (Microsoft dialog order: commit button first, then Cancel) -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="cmd" Content="Back" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}" />
+          <Button Classes="cmd accent" Content="{Binding NextText}" Command="{Binding NextCommand}" MinWidth="140" />
+          <Button Classes="cmd" Content="Cancel" Command="{Binding CloseCommand}" IsVisible="{Binding !IsStep3}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>
