@@ -160,6 +160,24 @@ public static class SelfTest
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             }
 
+            // 0.10.0: the library move from the 0.9.x folder, on a copy in the work folder (never the real one)
+            {
+                var local = Path.Combine(work, "localappdata");
+                var old = Path.Combine(local, AppPaths.LegacyFolderName);
+                Directory.CreateDirectory(Path.Combine(old, "thumbs"));
+                LibraryUpgrade.CountAndCheckpoint(Path.Combine(work, "library.db"));
+                File.Copy(Path.Combine(work, "library.db"), Path.Combine(old, "library.db"));
+                File.WriteAllText(Path.Combine(old, "thumbs", "t.jpg"), "x");
+                var moved = LibraryUpgrade.RunIn(local);
+                var copied = File.Exists(Path.Combine(local, AppPaths.FolderName, "library.db"))
+                    ? LibraryUpgrade.CountAndCheckpoint(Path.Combine(local, AppPaths.FolderName, "library.db"), checkIntegrity: true)
+                    : -1;
+                Check(moved is { Warning: false } && copied == photos.Count && File.Exists(Path.Combine(old, "library.db"))
+                      && File.Exists(Path.Combine(local, AppPaths.FolderName, "thumbs", "t.jpg")),
+                    $"library moved from {AppPaths.LegacyFolderName} to {AppPaths.FolderName} and checked ({copied} photos), old copy kept");
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            }
+
             var rendered = 0;
             foreach (var p in photos)
             {
