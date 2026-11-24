@@ -11,6 +11,13 @@ namespace Rosa.Desktop.Views;
 public partial class FigurePreviewView : UserControl
 {
     private Point? _down;
+
+    /// <summary>
+    /// Where the press was, relative to the desk. The picture itself moves with the pointer while the map is dragged
+    /// (its RenderTransform), so distances must be measured against something that stays put: measured against the
+    /// moving picture, each move cancelled part of the one before and the map moved only part of the drag (0.12.1).
+    /// </summary>
+    private Point? _downOnDesk;
     private string? _item;
     private bool _dragging;
     private readonly TranslateTransform _shift = new();
@@ -20,9 +27,13 @@ public partial class FigurePreviewView : UserControl
         InitializeComponent();
         Picture.RenderTransform = _shift;
         Desk.SizeChanged += (_, _) => Resize();
+        // Studio and Study each have a preview of the same figure: only the one on screen may set the size,
+        // and it sets it again when it comes back on screen (0.12.1: the page could be bigger than the desk).
+        Desk.EffectiveViewportChanged += (_, _) => Resize();
         Picture.PointerPressed += OnPressed;
         Picture.PointerMoved += OnMoved;
         Picture.PointerReleased += OnReleased;
+        Picture.PointerCaptureLost += (_, _) => CancelDrag();
         Desk.PointerWheelChanged += OnWheel;
         Desk.KeyDown += OnKey;
         ZoomInButton.Click += (_, _) => Zoom(1.5, null);
@@ -42,13 +53,20 @@ public partial class FigurePreviewView : UserControl
 
     private void Resize()
     {
-        if (Canvas is not { } c || Desk.Bounds.Width < 50)
+        if (Canvas is not { } c || Desk.Bounds.Width < 50 || Desk.Bounds.Height < 50 || !IsEffectivelyVisible || TopLevel.GetTopLevel(this) is not { } top)
         {
             return;
         }
 
-        c.Preview.Available = new Size(Math.Max(100, Desk.Bounds.Width - 40), Math.Max(100, Desk.Bounds.Height - 40));
-        c.Preview.Scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        var available = new Size(Math.Max(100, Desk.Bounds.Width - 40), Math.Max(100, Desk.Bounds.Height - 40));
+        var scaling = top.RenderScaling;
+        if (available == c.Preview.Available && scaling == c.Preview.Scaling && c.Preview.Image != null)
+        {
+            return;
+        }
+
+        c.Preview.Available = available;
+        c.Preview.Scaling = scaling;
         c.Preview.Refresh();
     }
 
@@ -61,6 +79,7 @@ public partial class FigurePreviewView : UserControl
 
         Desk.Focus();
         _down = e.GetPosition(Picture);
+        _downOnDesk = e.GetPosition(Desk);
         var pt = c.Preview.ToPt(_down.Value.X, _down.Value.Y);
         _item = FigureCanvas.ItemAt(c, pt);
         _dragging = false;
@@ -75,7 +94,7 @@ public partial class FigurePreviewView : UserControl
         }
 
         var pos = e.GetPosition(Picture);
-        if (_down is not { } d)
+        if (_downOnDesk is not { } d)
         {
             // show what can be dragged
             var over = FigureCanvas.ItemAt(c, c.Preview.ToPt(pos.X, pos.Y));
@@ -83,7 +102,13 @@ public partial class FigurePreviewView : UserControl
             return;
         }
 
-        var delta = pos - d;
+        if (!e.GetCurrentPoint(Picture).Properties.IsLeftButtonPressed)
+        {
+            CancelDrag(); // the release went elsewhere (another window took the mouse): do not keep following the pointer
+            return;
+        }
+
+        var delta = e.GetPosition(Desk) - d;
         if (!_dragging && Math.Abs(delta.X) + Math.Abs(delta.Y) < 4)
         {
             return;
@@ -106,16 +131,32 @@ public partial class FigurePreviewView : UserControl
         }
     }
 
-    private void OnReleased(object? sender, PointerReleasedEventArgs e)
+    private void CancelDrag()
     {
-        if (Canvas is not { } c || _down is not { } d)
+        if (_down == null)
         {
             return;
         }
 
-        var pos = e.GetPosition(Picture);
-        var delta = pos - d;
         _down = null;
+        _downOnDesk = null;
+        _item = null;
+        _dragging = false;
+        Ghost.IsVisible = false;
+        _shift.X = _shift.Y = 0;
+    }
+
+    private void OnReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (Canvas is not { } c || _down is not { } down || _downOnDesk is not { } d)
+        {
+            return;
+        }
+
+        var delta = e.GetPosition(Desk) - d;
+        var pos = down + delta;
+        _down = null;
+        _downOnDesk = null;
         Ghost.IsVisible = false;
         e.Pointer.Capture(null);
         if (!_dragging)

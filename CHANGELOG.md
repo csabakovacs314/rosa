@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.2 (24 Nov 2026): dragging the map of a figure
+
+- Fixed: dragging the map in Maps for papers moved it only part of the way (about 40 %, more or less depending on
+  how many mouse moves Windows sent). The distance was measured against the picture, which itself moves with the
+  pointer during the drag; it is now measured against the preview area, so the map ends where you let go.
+- Fixed: when the mouse button came up outside the preview (another window took the mouse), the map kept following
+  the pointer. The drag is now cancelled.
+- Fixed: the Studio and Study previews share one figure, and the hidden one could set the size of the picture, so the
+  page could be bigger than the preview and cut off at the top and bottom. Only the preview on screen sets the size,
+  and it sets it again when it comes back on screen.
+- Tests: the map dragged with 30 small mouse moves in Studio and Study ends exactly under the pointer; a lost mouse
+  button does not leave the map moving; the page fits the preview in Studio, Study and a smaller window.
+
 ## 0.12.1 (24 Nov 2026): the official "Powered by Pl@ntNet" logo
 
 - The official logo from Pl@ntNet's terms of use (light version on the light theme, dark version on the dark theme)
