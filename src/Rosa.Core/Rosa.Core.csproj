@@ -19,6 +19,9 @@
     <EmbeddedResource Include="Places\countries.tsv" LogicalName="Rosa.Core.Places.countries.tsv" />
     <!-- Natural Earth 1:10m land, islands, lakes, rivers and borders, public domain (made by tools/make_basemap.py) -->
     <!-- no dots in the name before .gz: Windows MSBuild reads "x.bin.gz" as a resource for the language "bin" and moves it out -->
+    <!-- Species data from tools/make_species.py (GBIF Backbone, GRIIS, EU Union list) -->
+    <EmbeddedResource Include="Species\plantnames.gz" LogicalName="Rosa.Core.Species.plantnames.gz" WithCulture="false" />
+    <EmbeddedResource Include="Species\invasive.gz" LogicalName="Rosa.Core.Species.invasive.gz" WithCulture="false" />
     <EmbeddedResource Include="Figures\naturalearth10m.gz" LogicalName="Rosa.Core.Figures.naturalearth10m.gz" WithCulture="false" />
   </ItemGroup>
 </Project>
