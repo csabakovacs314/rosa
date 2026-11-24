@@ -1068,7 +1068,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         Preview.Refresh();
     }
 
-    /// <summary>Adds photos with a location as records. The group is the photo's first tag, else the one chosen for new points.</summary>
+    /// <summary>Adds photos with a location as records. The group is the photo's species (or first tag), else the one chosen for new points.</summary>
     public int AddPhotos(IEnumerable<PhotoItemViewModel> photos, string? group = null)
     {
         if (CurrentStudy is not { } s)
@@ -1081,7 +1081,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         {
             StudyId = s.Id,
             PhotoId = p.Id,
-            Group = group ?? p.Record.Tags.FirstOrDefault() ?? (string.IsNullOrWhiteSpace(NewPointGroup) ? "Unnamed" : NewPointGroup),
+            Group = group ?? p.Record.SpeciesOrFirstTag ?? (string.IsNullOrWhiteSpace(NewPointGroup) ? "Unnamed" : NewPointGroup),
             Latitude = p.Record.Latitude!.Value,
             Longitude = p.Record.Longitude!.Value,
             Date = p.Record.TakenLocal,
@@ -1106,7 +1106,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         var n = AddPhotos(chosen);
         var skipped = chosen.Count - n;
         _main.ShowMessage(n == 1 ? "Added 1 photo." : $"Added {n} photos.",
-            skipped > 0 ? $"{skipped} left out: no location, or already in the study." : "Their species comes from the first tag of each photo.", warning: n == 0);
+            skipped > 0 ? $"{skipped} left out: no location, or already in the study." : "Their species comes from the Species of each photo (or its first tag).", warning: n == 0);
     }
 
     public IReadOnlyList<string> PhotoTags => _main.AllTags.ToList();
@@ -1238,7 +1238,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
 
         if (added > 0 && parts.Count == 0)
         {
-            parts.Add("The species comes from the name you chose, or else from the first tag of each photo.");
+            parts.Add("The species comes from the name you chose, or else from the Species of each photo (or its first tag).");
         }
 
         _main.ShowMessage(added == 1 ? $"Added 1 photo to \"{CurrentStudy?.Name}\"." : $"Added {added} photos to \"{CurrentStudy?.Name}\".",

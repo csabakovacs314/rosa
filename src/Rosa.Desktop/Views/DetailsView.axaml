@@ -116,6 +116,114 @@
               </Border>
 
               
+<!-- Species (0.12.0): the plant list (GBIF) and suggestions from Pl@ntNet; the botanist decides -->
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="Species" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <AutoCompleteBox x:Name="SpeciesBox" Text="{Binding SpeciesEdit}" Watermark="Scientific name, e.g. Impatiens glandulifera"
+                                     AsyncPopulator="{Binding PhotoSpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" FontStyle="Italic"
+                                     AutomationProperties.Name="Species of this photo" AutomationProperties.HelpText="Type 3 letters to search about 1.75 million plant names; Enter saves">
+                      <AutoCompleteBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SaveSpeciesCommand}" /></AutoCompleteBox.KeyBindings>
+                    </AutoCompleteBox>
+                    <Button Grid.Column="1" Classes="cmd" Content="Save" Command="{Binding SaveSpeciesCommand}" Margin="6,0,0,0"
+                            ToolTip.Tip="Save the species (Enter). Empty box: no species." />
+                  </Grid>
+                  <TextBlock Classes="secondary" FontSize="12" Text="{Binding SelectedPhoto.SpeciesSourceText}" IsVisible="{Binding SelectedPhoto.HasSpecies}" TextWrapping="Wrap" />
+                  <!-- name check against the plant list: icon + text (rule V1) -->
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding HasSpeciesNameStatus}" ToolTip.Tip="{Binding SpeciesNameTooltip}">
+                    <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding SpeciesNameOk}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    <PathIcon Data="{StaticResource IconAlert}" Width="12" Height="12" IsVisible="{Binding SpeciesNeedsAttention}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    <TextBlock Grid.Column="1" Text="{Binding SpeciesNameStatus}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                  </Grid>
+                  <Button Classes="cmd" Content="{Binding SpeciesBetterNameText}" Command="{Binding UseSpeciesBetterNameCommand}" IsVisible="{Binding HasSpeciesBetterName}"
+                          FontSize="12" MinHeight="28" Padding="8,0" HorizontalAlignment="Left"
+                          ToolTip.Tip="{Binding SpeciesBetterNameTooltip}" AutomationProperties.HelpText="{Binding SpeciesBetterNameTooltip}" />
+                  <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                          HorizontalAlignment="Left" IsVisible="{Binding SpeciesIsInvasive}" ToolTip.Tip="{Binding SpeciesListTooltip}" AutomationProperties.Name="{Binding SpeciesListTooltip}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                      <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding SpeciesListText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                  <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                          HorizontalAlignment="Left" IsVisible="{Binding SpeciesIsIntroducedOnly}" ToolTip.Tip="{Binding SpeciesListTooltip}" AutomationProperties.Name="{Binding SpeciesListTooltip}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                      <PathIcon Data="{StaticResource IconInfo}" Width="12" Height="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding SpeciesListText}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                  <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding SpeciesNeedsLocation}"
+                             Text="Add a location to see whether it is on an invasive species list there." />
+
+                  <!-- Suggest from the picture -->
+                  <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,4" />
+                  <TextBlock Text="Suggest from the picture (Pl@ntNet)" FontWeight="SemiBold" />
+                  <StackPanel Spacing="6" IsVisible="{Binding NeedsPlantNetKey}">
+                    <TextBlock Classes="body2" TextWrapping="Wrap"
+                               Text="Needs your own free Pl@ntNet key (500 identifications a day). Create an account at my.plantnet.org and paste the key in Settings." />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                      <Button Classes="cmd" Content="Get a free key" Command="{Binding OpenPlantNetCommand}" ToolTip.Tip="Opens my.plantnet.org in the browser" />
+                      <Button Classes="cmd" Content="Open Settings" Command="{Binding OpenSettingsCommand}" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel Spacing="8" IsVisible="{Binding HasPlantNetKey}">
+                    <TextBlock Text="The picture shows" Classes="secondary" FontSize="12" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <ComboBox ItemsSource="{Binding PlantOrgans}" SelectedItem="{Binding SelectedOrgan}" HorizontalAlignment="Stretch" MinHeight="32"
+                                AutomationProperties.Name="The picture shows" ToolTip.Tip="Naming the organ helps Pl@ntNet; leave it to Pl@ntNet when unsure" />
+                      <Button Grid.Column="1" Classes="cmd accent" Command="{Binding IdentifyCommand}" ToolTip.Tip="Send a copy without location or camera data to Pl@ntNet (asks the first time)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconLeaf}" />
+                          <TextBlock Text="Identify" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsIdentifying}">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding IdentifyText}" TextWrapping="Wrap" />
+                        <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" AutomationProperties.Name="Waiting for Pl@ntNet" />
+                      </StackPanel>
+                      <Button Grid.Column="1" Classes="cmd" Content="Cancel" Command="{Binding CancelIdentifyCommand}" Margin="8,0,0,0" VerticalAlignment="Top" />
+                    </Grid>
+                    <Border Classes="card" Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" IsVisible="{Binding HasPlantIdError}">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <PathIcon Data="{StaticResource IconAlert}" Width="14" Height="14" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding PlantIdError}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      </Grid>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding PlantSuggestions}" IsVisible="{Binding HasPlantSuggestions}" AutomationProperties.Name="Pl@ntNet suggestions">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlantSuggestionItem">
+                          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3" AutomationProperties.Name="{Binding AccessibleText}">
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Name}" FontStyle="Italic" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding PercentText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
+                            <Button Grid.Column="2" Classes="cmd" Content="Use" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" IsVisible="{Binding CanUse}"
+                                    AutomationProperties.Name="{Binding UseName}" ToolTip.Tip="Set this as the species of the photo (and of photos sent together with it)" />
+                            <TextBlock Grid.Column="2" Text="In use" Classes="secondary" VerticalAlignment="Center" IsVisible="{Binding IsInUse}" Margin="10,0" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Spacing="6" IsVisible="{Binding PlantIdFoundNothing}">
+                      <TextBlock TextWrapping="Wrap" Text="Pl@ntNet found no plant in the picture." />
+                      <Button Classes="cmd" Content="Try anyway" Command="{Binding TryAnywayCommand}" HorizontalAlignment="Left" IsVisible="{Binding CanTryAnyway}"
+                              ToolTip.Tip="Ask again with Pl@ntNet's plant check off (its advice for research use). Uses one more identification." />
+                    </StackPanel>
+                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding PlantIdSummary}" IsVisible="{Binding SelectedPhoto.HasPlantId}" />
+                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding PlantNetRemainingText}" IsVisible="{Binding HasPlantNetRemaining}" />
+                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                               Text="Suggestions only: check the plant yourself before you use a name. Percent is Pl@ntNet's own score, not a probability of being right." />
+                  </StackPanel>
+                  <Button Classes="cmd" Content="Plant recognition powered by Pl@ntNet" Command="{Binding OpenPlantNetCommand}" HorizontalAlignment="Left"
+                          FontSize="12" MinHeight="28" Padding="8,0" ToolTip.Tip="Opens my.plantnet.org in the browser" />
+                </StackPanel>
+              </Border>
+
+              
 <!-- Location -->
               <Border Classes="card">
                 <StackPanel Spacing="8">

@@ -166,7 +166,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
 
     public string SimilarText => SimilarCount == 1 ? "1 other file shows the same picture" : $"{SimilarCount} other files show the same picture";
 
-    public string TileName => $"{FileName}, {VerdictText}, {PlaceText}{(IsSelected ? ", selected" : "")}";
+    public string TileName => $"{FileName}{(HasSpecies ? ", " + Record.Species : "")}, {VerdictText}, {PlaceText}{(IsSelected ? ", selected" : "")}";
 
     partial void OnIsSelectedChanged(bool value) => OnPropertyChanged(nameof(TileName));
 
@@ -465,6 +465,38 @@ public sealed partial class PhotoItemViewModel : ObservableObject
 
     public bool HasTags => Record.Tags.Count > 0;
 
+    // ----- 0.12.0: species of the plant on the photo -----
+
+    public bool HasSpecies => !string.IsNullOrWhiteSpace(Record.Species);
+    public string SpeciesText => Record.Species ?? "";
+    public string SpeciesGroup => HasSpecies ? Record.Species! : "No species";
+
+    /// <summary>"Set by you", "Pl@ntNet suggestion (87 %), accepted by you", "Taken from your tag".</summary>
+    public string SpeciesSourceText => !HasSpecies ? "" : Record.SpeciesSource switch
+    {
+        SpeciesSource.PlantNet => Record.SpeciesScore is { } s
+            ? $"Pl@ntNet suggestion ({Math.Round(s * 100, MidpointRounding.AwayFromZero):0} %), accepted by you"
+            : "Pl@ntNet suggestion, accepted by you",
+        SpeciesSource.Tag => "Taken from your tag when ROSA 0.12 first started",
+        _ => "Set by you",
+    };
+
+    public bool HasPlantId => Record.PlantId != null;
+
+    /// <summary>Pl@ntNet suggested something, nobody has set a species yet: worth a look.</summary>
+    public bool HasSuggestionWaiting => !HasSpecies && Record.PlantId is { Suggestions.Count: > 0 };
+
+    public string BestSuggestionText => Record.PlantId is { Suggestions: [var top, ..] } ? $"{top.Name} {top.Percent} %" : "";
+
+    public void SpeciesChanged()
+    {
+        foreach (var n in new[] { nameof(HasSpecies), nameof(SpeciesText), nameof(SpeciesGroup), nameof(SpeciesSourceText), nameof(HasPlantId),
+                     nameof(HasSuggestionWaiting), nameof(BestSuggestionText), nameof(TileName) })
+        {
+            OnPropertyChanged(n);
+        }
+    }
+
     public string? OcrText => string.IsNullOrWhiteSpace(Record.OcrText) ? null : Record.OcrText;
     public bool HasOcrText => OcrText != null;
 
@@ -577,7 +609,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
         return Contains(Record.FileName, s) || Contains(Record.FilePath, s) || Contains(Record.CameraMake, s) ||
                Contains(Record.CameraModel, s) || Contains(Record.Software, s) || Contains(Record.Place, s) ||
                Contains(VerdictText, s) || Contains(SourceText, s) || Contains(Record.Notes, s) || Contains(Record.OcrText, s) ||
-               Record.Tags.Any(t => Contains(t, s));
+               Contains(Record.Species, s) || Record.Tags.Any(t => Contains(t, s));
 
         static bool Contains(string? hay, string needle) =>
             hay != null && hay.Contains(needle, StringComparison.OrdinalIgnoreCase);

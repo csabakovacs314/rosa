@@ -94,9 +94,10 @@ public sealed partial class PhotoRepository
                 }
             }
         }
+        LoadSpecies(c, byId);
     }
 
-    /// <summary>Writes every schema-3 field of a photo (used by Restore and SaveExtras).</summary>
+    /// <summary>Writes every schema-3 and schema-6 field of a photo (used by Restore and SaveExtras).</summary>
     private static void WriteExtras(SqliteConnection c, SqliteTransaction tx, PhotoRecord p)
     {
         using (var cmd = c.CreateCommand())
@@ -141,6 +142,7 @@ public sealed partial class PhotoRepository
             cmd.Parameters.AddWithValue("$a", a);
             cmd.ExecuteNonQuery();
         }
+        WriteSpecies(c, tx, p);
     }
 
     /// <summary>Saves rating, favourite, label, tags, albums, text and AI results of these photos.</summary>

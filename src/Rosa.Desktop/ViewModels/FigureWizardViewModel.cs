@@ -174,7 +174,7 @@ public sealed partial class FigureWizardViewModel : ObservableObject, IFigureCan
 
     private string GroupOf(PhotoItemViewModel p) => GroupByIndex switch
     {
-        0 => SourceIndex == 1 && Tag != null ? Tag : p.Record.Tags.FirstOrDefault() ?? "No tag",
+        0 => SourceIndex == 1 && Tag != null ? Tag : p.Record.SpeciesOrFirstTag ?? "No species",
         1 => p.Record.AlbumIds.Select(id => _main.AlbumNav.FirstOrDefault(a => a.AlbumId == id)?.Title).FirstOrDefault(t => t != null) ?? "No album",
         2 => p.CameraText,
         3 => p.Record.TakenLocal?.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "Date unknown",

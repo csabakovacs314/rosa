@@ -30,6 +30,9 @@ public enum LibraryFilter
     Confirmed,
     Album,
     Country,
+    Species,
+    SpeciesWaiting,
+    NoSpecies,
 }
 
 public sealed partial class NavItem : ObservableObject
@@ -162,6 +165,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private NavItem? _selectedCountryNav;
 
+    [ObservableProperty]
+    private NavItem? _selectedSpeciesNav;
+
     private bool _clearingSections;
 
     /// <summary>One entry across all sections is selected: choosing one clears the others.</summary>
@@ -178,6 +184,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedFolderNav != value) SelectedFolderNav = null;
         if (SelectedAlbumNav != value) SelectedAlbumNav = null;
         if (SelectedCountryNav != value) SelectedCountryNav = null;
+        if (SelectedSpeciesNav != value) SelectedSpeciesNav = null;
         _clearingSections = false;
         SelectedNav = value;
     }
@@ -187,6 +194,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedFolderNavChanged(NavItem? value) => SectionChosen(value);
     partial void OnSelectedAlbumNavChanged(NavItem? value) => SectionChosen(value);
     partial void OnSelectedCountryNavChanged(NavItem? value) => SectionChosen(value);
+    partial void OnSelectedSpeciesNavChanged(NavItem? value) => SectionChosen(value);
 
     public string WindowTitle => $"ROSA {AppPaths.Version}";
     public ObservableCollection<NavItem> NavItems { get; }
@@ -362,6 +370,7 @@ public sealed partial class MainViewModel : ObservableObject
         BuildFolders();
         BuildAlbums();
         BuildCountries();
+        BuildSpeciesNav();
         BuildMonths();
         RecountStacks();
         _syncingSelection = true;
@@ -426,6 +435,7 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedFolderNav = FolderNav.Contains(value) ? value : null;
         SelectedAlbumNav = AlbumNav.Contains(value) ? value : null;
         SelectedCountryNav = CountryNav.Contains(value) ? value : null;
+        SelectedSpeciesNav = SpeciesNav.Contains(value) ? value : null;
         _clearingSections = false;
 
         ApplyFilter();
@@ -466,6 +476,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         UpdateSimilar();
         ViewerPhotoChanged();
+        RefreshPlantPanel();
     }
 
     private bool PassesFilter(PhotoItemViewModel p, LibraryFilter filter) => filter switch
@@ -485,6 +496,9 @@ public sealed partial class MainViewModel : ObservableObject
         LibraryFilter.Confirmed => p.Label != UserLabel.None,
         LibraryFilter.Album => p.Record.AlbumIds.Contains(SelectedNav.AlbumId),
         LibraryFilter.Country => string.Equals(p.Record.CountryCode, SelectedNav.FolderPath, StringComparison.OrdinalIgnoreCase),
+        LibraryFilter.Species => string.Equals(p.Record.Species, SelectedNav.FolderPath, StringComparison.OrdinalIgnoreCase),
+        LibraryFilter.SpeciesWaiting => p.HasSuggestionWaiting,
+        LibraryFilter.NoSpecies => !p.HasSpecies,
         _ => true,
     };
 
@@ -580,6 +594,8 @@ public sealed partial class MainViewModel : ObservableObject
             c.Count = _all.Count(p => string.Equals(p.Record.CountryCode, c.FolderPath, StringComparison.OrdinalIgnoreCase));
         }
 
+        UpdateSpeciesCounts();
+
         var located = _all.Count(p => p.HasLocation);
         var attention = _all.Count(p => p.Record.NeedsAttention);
         StatusText = $"{_all.Count} photos · {located} with location · {attention} need attention";
@@ -637,10 +653,14 @@ public sealed partial class MainViewModel : ObservableObject
 
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         foreach (var n in new[] { nameof(HasMultiSelection), nameof(ShowSingleDetails), nameof(SelectionTitle), nameof(SelectionSummary),
-                     nameof(SelectionHasNoLocation), nameof(SelectionCanClearLocation) })
+                     nameof(SelectionHasNoLocation), nameof(SelectionCanClearLocation), nameof(SelectionSpeciesText), nameof(CanIdentifySelection),
+                     nameof(CanIdentifyTogether), nameof(IdentifyTogetherTooltip) })
         {
             OnPropertyChanged(n);
         }
+
+        IdentifySelectionTogetherCommand.NotifyCanExecuteChanged();
+        IdentifySelectionEachCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Raised when the selection changes, so a list control can show it.</summary>
@@ -1411,6 +1431,7 @@ public sealed partial class MainViewModel : ObservableObject
         BuildFolders();
         BuildAlbums();
         BuildCountries();
+        BuildSpeciesNav();
         BuildMonths();
         ApplyFilter();
         if (Photos.Count > 0)

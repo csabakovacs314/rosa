@@ -606,7 +606,7 @@ public partial class MainWindow : Window, IUiServices
         }
 
         ColumnsButton.Flyout = menu;
-        GroupBox.SelectedIndex = Math.Max(0, new[] { "None", "Day", "Month", "Country", "Camera", "Folder", "Check result" }.ToList().IndexOf(Settings.GroupBy));
+        GroupBox.SelectedIndex = Math.Max(0, new[] { "None", "Day", "Month", "Country", "Species", "Camera", "Folder", "Check result" }.ToList().IndexOf(Settings.GroupBy));
         ApplyGroup();
         GroupBox.SelectionChanged += (_, _) =>
         {
@@ -628,6 +628,7 @@ public partial class MainWindow : Window, IUiServices
             "Day" => nameof(PhotoItemViewModel.DayGroup),
             "Month" => nameof(PhotoItemViewModel.MonthGroup),
             "Country" => nameof(PhotoItemViewModel.CountryGroup),
+            "Species" => nameof(PhotoItemViewModel.SpeciesGroup),
             "Camera" => nameof(PhotoItemViewModel.CameraGroup),
             "Folder" => nameof(PhotoItemViewModel.FolderGroup),
             "Check result" => nameof(PhotoItemViewModel.ResultGroup),
@@ -752,8 +753,16 @@ public partial class MainWindow : Window, IUiServices
         return path;
     }
 
+    /// <summary>Tests answer dialogs here (title in, answer out) instead of showing a window.</summary>
+    public static Func<string, bool>? ConfirmAnswer { get; set; }
+
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel")
     {
+        if (ConfirmAnswer is { } answer)
+        {
+            return answer(title);
+        }
+
         // Microsoft dialog guidance: the title asks the question, the buttons name the actions.
         var result = false;
         var dialog = new Window

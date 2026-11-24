@@ -166,6 +166,44 @@ public static class SelfTest
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             }
 
+            // 0.12.0: the species of a photo, and the copy that would go to Pl@ntNet
+            {
+                var balsamPhoto = photos.First(p => p.FileName == "phone_dublin.jpg");
+                balsamPhoto.Species = "Impatiens glandulifera";
+                balsamPhoto.SpeciesSource = Core.Models.SpeciesSource.You;
+                repo.SaveSpecies(new[] { balsamPhoto });
+                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 6)");
+                var copy = PlantNetPictures.Prepare(balsamPhoto.FilePath);
+                using var ms = new MemoryStream(copy.Jpeg);
+                var dirs = MetadataExtractor.ImageMetadataReader.ReadMetadata(ms);
+                Check(!dirs.Any(d => d is MetadataExtractor.Formats.Exif.GpsDirectory or MetadataExtractor.Formats.Exif.ExifIfd0Directory),
+                    $"copy for Pl@ntNet has no location or camera data ({copy.Width} x {copy.Height}, {copy.Jpeg.Length / 1024} KB)");
+                var heic = photos.FirstOrDefault(p => p.FileName.EndsWith(".heic", StringComparison.OrdinalIgnoreCase));
+                if (heic != null)
+                {
+                    Check(PlantNetPictures.Prepare(heic.FilePath).Jpeg.Length > 1000, "HEIC photo turned into a JPEG for Pl@ntNet");
+                }
+
+                // with a real key (ROSA_PLANTNET_KEY), one real request: the test pictures are drawings, so "no plant" is the right answer
+                if (Environment.GetEnvironmentVariable("ROSA_PLANTNET_KEY") is { Length: > 0 } key)
+                {
+                    using var client = new Core.Species.PlantNetClient(key);
+                    try
+                    {
+                        var a = client.IdentifyAsync(new[] { new Core.Species.PlantNetImage(copy.Jpeg) }).GetAwaiter().GetResult();
+                        Check(true, $"Pl@ntNet answered with {a.Suggestions.Count} suggestions ({a.Remaining} left today)");
+                    }
+                    catch (Core.Species.PlantNetException ex)
+                    {
+                        Check(ex.Problem == Core.Species.PlantNetProblem.NoPlantFound, $"Pl@ntNet reached: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Line("      Pl@ntNet itself not called (set ROSA_PLANTNET_KEY to try a real request)");
+                }
+            }
+
             // 0.10.0: the library move from the 0.9.x folder, on a copy in the work folder (never the real one)
             {
                 var local = Path.Combine(work, "localappdata");

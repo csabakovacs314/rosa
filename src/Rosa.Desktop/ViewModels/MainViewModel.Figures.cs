@@ -89,7 +89,7 @@ public sealed partial class MainViewModel
         OpenFigures();
         var n = Figures.AddPhotos(photos);
         ShowMessage(n == 1 ? $"Added 1 photo to \"{Figures.CurrentStudy?.Name}\"." : $"Added {n} photos to \"{Figures.CurrentStudy?.Name}\".",
-            photos.Count > n ? $"{photos.Count - n} left out: no location, or already in it." : "Their species comes from the first tag of each photo.", warning: n == 0);
+            photos.Count > n ? $"{photos.Count - n} left out: no location, or already in it." : "Their species comes from the Species of each photo (or its first tag).", warning: n == 0);
     }
 
     // ----- The map in the photo details -----

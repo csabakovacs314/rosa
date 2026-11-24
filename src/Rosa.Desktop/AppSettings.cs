@@ -61,8 +61,25 @@ public sealed class AppSettings
     /// <summary>The user's own MapTiler key: the street map then comes from MapTiler instead of OpenStreetMap's servers.</summary>
     public string? MapTilerKey { get; set; }
 
-    /// <summary>The user's own Pl@ntNet API key, kept for plant recognition from photos (a later version).</summary>
+    /// <summary>The user's own Pl@ntNet API key for plant recognition (free plan: 500 identifications a day).</summary>
     public string? PlantNetKey { get; set; }
+
+    // 0.12.0: plant recognition
+    /// <summary>True once the user agreed to send copies of pictures to Pl@ntNet (asked before the first upload).</summary>
+    public bool PlantNetConsented { get; set; }
+
+    /// <summary>Pl@ntNet flora to identify against ("all" = worldwide).</summary>
+    public string PlantNetFlora { get; set; } = "all";
+
+    public string? PlantNetFloraTitle { get; set; }
+
+    /// <summary>Last "remaining today" Pl@ntNet reported, and the UTC day it belongs to.</summary>
+    public int? PlantNetRemaining { get; set; }
+
+    public string? PlantNetRemainingDay { get; set; }
+
+    /// <summary>The one-off 0.12.0 pass that copies plant-name tags into the new species field has run.</summary>
+    public bool SpeciesFromTagsDone { get; set; }
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 

@@ -159,7 +159,7 @@
             <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="Species on this figure" />
               <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !HasRecords}"
-                         Text="No records yet. Add photos from the library or from this PC, import a colleague's table, or click points on the map. A photo's first tag (for example Reynoutria japonica) becomes its species." />
+                         Text="No records yet. Add photos from the library or from this PC, import a colleague's table, or click points on the map. A photo's Species (set in the photo details, or its first tag) becomes its species here." />
               <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource GroupRow}" />
               <TextBlock Text="{Binding PointsText}" Classes="secondary" FontSize="12" />
             </StackPanel>

@@ -59,7 +59,7 @@ public sealed class ExcelExporter
         var ws = wb.Worksheets.Add("Photos");
         var headers = new List<string>
         {
-            "File name", "Folder", "Taken (camera time)", "Time zone", "Camera make", "Camera model", "Lens",
+            "File name", "Species", "Species set by", "Folder", "Taken (camera time)", "Time zone", "Camera make", "Camera model", "Lens",
             "Software",
         };
         if (o.IncludeLocation)
@@ -87,6 +87,8 @@ public sealed class ExcelExporter
         {
             var c = 1;
             ws.Cell(row, c++).Value = p.FileName;
+            ws.Cell(row, c++).Value = p.Species ?? "";
+            ws.Cell(row, c++).Value = SpeciesSourceText(p);
             ws.Cell(row, c++).Value = Path.GetDirectoryName(p.FilePath) ?? "";
             SetDate(ws.Cell(row, c++), p.TakenLocal);
             ws.Cell(row, c++).Value = p.TimeZoneOffset ?? "";
@@ -128,6 +130,16 @@ public sealed class ExcelExporter
 
         FinishSheet(ws, headers.Count, row - 1);
     }
+
+    /// <summary>"You", "Pl@ntNet 87 %, accepted by you", "From a tag".</summary>
+    public static string SpeciesSourceText(PhotoRecord p) => string.IsNullOrWhiteSpace(p.Species) ? "" : p.SpeciesSource switch
+    {
+        SpeciesSource.PlantNet => p.SpeciesScore is { } s
+            ? $"Pl@ntNet {Math.Round(s * 100, MidpointRounding.AwayFromZero).ToString("0", System.Globalization.CultureInfo.InvariantCulture)} %, accepted by you"
+            : "Pl@ntNet, accepted by you",
+        SpeciesSource.Tag => "From a tag",
+        _ => "You",
+    };
 
     private static void WriteChecks(XLWorkbook wb, IReadOnlyList<PhotoRecord> photos)
     {

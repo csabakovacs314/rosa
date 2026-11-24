@@ -22,7 +22,9 @@ public sealed partial class PickItem : ObservableObject
 
     partial void OnIsChosenChanged(bool value) => _owner.ChoiceChanged();
 
-    public string TagText => Photo.Record.Tags.Count == 0 ? "No tag" : string.Join(", ", Photo.Record.Tags);
+    public string TagText => Photo.HasSpecies
+        ? Photo.Record.Species + (Photo.Record.Tags.Count > 0 ? " · " + string.Join(", ", Photo.Record.Tags) : "")
+        : Photo.Record.Tags.Count == 0 ? "No species or tag" : string.Join(", ", Photo.Record.Tags);
     public string DateText => Photo.Taken?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "Date unknown";
     public string AccessibleName => $"{Photo.FileName}, {Photo.PlaceText}, {TagText}, {DateText}{(IsChosen ? ", chosen" : "")}";
 }
@@ -57,7 +59,7 @@ public sealed partial class LibraryPickerViewModel : ObservableObject
     [ObservableProperty]
     private bool _onlyWithLocation = true;
 
-    /// <summary>Empty: each photo's first tag.</summary>
+    /// <summary>Empty: each photo's species (or first tag).</summary>
     [ObservableProperty]
     private string _species = "";
 
@@ -93,7 +95,8 @@ public sealed partial class LibraryPickerViewModel : ObservableObject
         var selected = _main.SelectedItems.Select(p => p.Id).ToHashSet();
         _all = _main.AllPhotos.Select(p => new PickItem(p, this) { IsChosen = selected.Contains(p.Id) }).ToList();
         TagChoices = new[] { AnyTag }.Concat(_main.AllTags.OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase)).ToList();
-        SpeciesChoices = species.Concat(_main.AllTags).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        SpeciesChoices = species.Concat(_main.AllPhotos.Where(p => p.HasSpecies).Select(p => p.Record.Species!)).Concat(_main.AllTags)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         OnPropertyChanged(nameof(TagChoices));
         OnPropertyChanged(nameof(SpeciesChoices));
         _searchText = "";
@@ -142,7 +145,7 @@ public sealed partial class LibraryPickerViewModel : ObservableObject
 
             if (words.Length > 0)
             {
-                var hay = $"{p.FileName} {p.PlaceText} {string.Join(' ', p.Record.Tags)} {p.Folder}";
+                var hay = $"{p.FileName} {p.PlaceText} {p.Record.Species} {string.Join(' ', p.Record.Tags)} {p.Folder}";
                 if (!words.All(w => hay.Contains(w, StringComparison.CurrentCultureIgnoreCase)))
                 {
                     continue;

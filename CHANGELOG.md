@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.12.0 (24 Nov 2026): a species on every photo, and plant recognition with Pl@ntNet
+
+- Species field on each photo (library schema 6): in the photo details, first card. Searches the GBIF plant list as you
+  type (3 letters), checks the name (accepted with family, synonym with "Use the accepted name", not found with the
+  closest name) and, for photos with a location, shows the invasive lists that have the species there.
+- Several photos: "Species for all", "Clear species", and a line saying which species the selection has.
+- Library: Species section (each species with its count, "Suggestion to review", "No species yet"), Species column,
+  Group by Species, search finds species. Excel export: Species and "Species set by" after the file name.
+- Maps for papers take the photo's species; the first tag is only used when no species is set. Texts in Figures,
+  the library picker and the wizard say so.
+- Plant recognition with Pl@ntNet (your own free key, 500 identifications a day):
+  - Identify in the photo details, with "The picture shows" (let Pl@ntNet decide, leaf, flower, fruit, bark).
+  - Up to 5 suggestions with Pl@ntNet's score in percent, family and common names; Use sets the species
+    ("Pl@ntNet suggestion (87 %), accepted by you"). Suggestions are only suggestions until you press Use.
+  - Several photos of the same plant: "Identify as one plant" (up to 5, one request); "Identify each" asks first,
+    then sends one request per photo and keeps the suggestions for review.
+  - "Pl@ntNet found no plant": Try anyway asks again with the plant check off (Pl@ntNet's advice for research use).
+  - Asks before the first upload. Only a smaller JPEG copy goes out (shorter side at most 1280 px, quality 90) with all
+    metadata removed: no GPS position, date, camera or serial number. The original is not changed.
+  - Plain messages for a missing or wrong key, the daily limit (back at midnight UTC), no connection and server errors.
+    The key never appears in messages. Identifications left today are shown.
+  - Settings: key with "Get a free key", flora list from Pl@ntNet (sorted for the selected photo's place), "Ask before
+    sending pictures to Pl@ntNet". About and the details card credit Pl@ntNet.
+- First start of 0.12: tags that are plant names are copied once into the Species field; tags are not changed.
+- Tests: core tests for the Pl@ntNet client (answer, request, errors, floras) and schema 6; UI tests for the species
+  box, several photos, identification with a fake Pl@ntNet (asking once, together, each, no plant, daily limit, key
+  rejected, declined question), floras, tags to species, and the copy without metadata. Self-test: species saved, copy
+  without GPS, HEIC copy; with ROSA_PLANTNET_KEY set, one real request.
+
 ## 0.11.0 (24 Nov 2026): your own species lists, island lists, Ireland's lists, invasive marks in the legend
 
 - Your own species lists: Settings, Species lists, Add a list from a file. Excel, CSV or a text file with one name per

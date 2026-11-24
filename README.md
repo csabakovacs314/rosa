@@ -1,4 +1,4 @@
-# ROSA 0.11.0
+# ROSA 0.12.0
 
 **ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
 The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
@@ -34,6 +34,24 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 - `publish\installer\ROSA-Setup-x.y.z.exe` (only when Inno Setup 6 is installed)
 
 To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species.py` (sources in its header).
+
+## Species of a photo and plant recognition (0.12.0)
+
+- Every photo has a **Species** field (photo details, first card). Type 3 letters to search about 1.75 million plant
+  names; Enter saves. The name is checked (accepted with family, synonym with "Use the accepted name", or not found),
+  and where the photo has a location ROSA shows whether the species is on an invasive list there.
+- Several photos selected: "Species for all" sets one name on all of them; "Clear species" removes it.
+- Library: a **Species** section (one entry per species, "Suggestion to review", "No species yet"), a Species column
+  and grouping by species. Search finds species names. Maps for papers take a photo's species (or, in older libraries,
+  its first tag). Excel has Species and "Species set by".
+- **Identify (Pl@ntNet):** suggests the species from the picture, with Pl@ntNet's score in percent. Needs your own
+  free key from my.plantnet.org (500 identifications a day). ROSA asks once before the first upload and sends only a
+  smaller JPEG copy with all metadata removed (no location, date or camera data). Name the organ (leaf, flower, fruit,
+  bark) or leave it to Pl@ntNet. Several photos of one plant (up to 5) can go in one request; "Identify each" sends
+  one request per photo after asking. Suggestions are kept on the photo; nothing becomes the species until you press
+  Use. "Try anyway" asks again with Pl@ntNet's plant check off. Settings: key, flora (load Pl@ntNet's list, sorted for
+  the selected photo's place) and whether to ask before sending.
+- First start of 0.12: tags that are plant names are copied once into the new Species field (tags stay as they are).
 
 ## Species names and invasive lists (0.10.0, 0.11.0)
 
@@ -169,6 +187,7 @@ converted to ONNX. Ideas taken from Sherloq (forensic views), Immich (content se
 geotagging tools such as GeoSetter and digiKam (film strip, clock offset, track preview).
 Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py. Plain base map for figures: Natural Earth 1:10m (public domain), bundled.
 Lato Italic added (SIL Open Font License) for species names on figures.
+Plant recognition: Pl@ntNet API (my.plantnet.org), with each user's own key; pictures are sent only when the user asks.
 Map data © OpenStreetMap contributors (ODbL); street tiles from tile.openstreetmap.org under the OSM tile usage policy
 (light personal use, cached). Terrain: OpenTopoMap (CC BY-SA). Satellite: Sentinel-2 cloudless 2020 by EOX IT Services
 (CC BY-NC-SA 4.0, contains modified Copernicus Sentinel data), for non-commercial use only.

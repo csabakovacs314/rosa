@@ -158,11 +158,29 @@
                        AutomationProperties.Name="Your own MapTiler key" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
                          Text="OpenStreetMap's tile servers are for light use. With a key from your own MapTiler account (free for non-commercial use, paid plans for commercial use) the street map comes from MapTiler. The key stays in your settings on this PC." />
-              <TextBlock Text="Your own Pl@ntNet key (optional)" FontWeight="SemiBold" Margin="0,6,0,0" />
-              <TextBox Text="{Binding PlantNetKey}" Watermark="For plant recognition from photos, coming in a later version" PasswordChar="•"
-                       AutomationProperties.Name="Your own Pl@ntNet key" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="The satellite map (EOX) is for non-commercial use only." />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Plant recognition (Pl@ntNet)" />
+              <TextBlock TextWrapping="Wrap" Classes="body2"
+                         Text="Suggests the species from a photo. Uses your own free key: create an account at my.plantnet.org (500 identifications a day, free for research and for commercial use within that limit)." />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <TextBox Text="{Binding PlantNetKey}" Watermark="Your Pl@ntNet key" PasswordChar="•" AutomationProperties.Name="Your own Pl@ntNet key" />
+                <Button Grid.Column="1" Classes="cmd" Content="Get a free key" Command="{Binding OpenPlantNetCommand}" ToolTip.Tip="Opens my.plantnet.org in the browser" />
+              </Grid>
+              <TextBlock Text="Flora" FontWeight="SemiBold" Margin="0,6,0,0" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <ComboBox ItemsSource="{Binding PlantNetFloras}" SelectedItem="{Binding SelectedPlantNetFlora}" HorizontalAlignment="Stretch" MinHeight="32"
+                          AutomationProperties.Name="Pl@ntNet flora" ToolTip.Tip="A regional flora gives better suggestions for that region; All floras works everywhere" />
+                <Button Grid.Column="1" Classes="cmd" Content="Load the list" Command="{Binding LoadFlorasCommand}" IsEnabled="{Binding !IsLoadingFloras}"
+                        ToolTip.Tip="Asks Pl@ntNet for its floras (does not use your daily identifications). With a photo selected, the floras for its place come first." />
+              </Grid>
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding FloraStatus}" />
+              <CheckBox IsChecked="{Binding AskBeforePlantNet}" Content="Ask before sending pictures to Pl@ntNet" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
-                         Text="Kept for a later version that suggests the species from a photo. That will always ask before sending a photo anywhere. The satellite map (EOX) is for non-commercial use only." />
+                         Text="Only a smaller copy is sent, with no location, date or camera data. Nothing is sent until you press Identify. The key stays in your settings on this PC." />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding PlantNetRemainingText}" IsVisible="{Binding HasPlantNetRemaining}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
