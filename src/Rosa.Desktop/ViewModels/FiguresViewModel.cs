@@ -38,6 +38,51 @@ public static class FigureCanvas
         c.AreaChanged();
     }
 
+    /// <summary>Where the map was when a drag began: every move of the drag is measured from here.</summary>
+    public readonly record struct PanStart(double CentreX, double CentreY, double MetresPerPt, double Lat, double Lon, bool Auto);
+
+    public static PanStart? BeginPan(IFigureCanvas c) =>
+        c.CurrentSpec is { } s && c.Preview.Layout?.Panels.FirstOrDefault() is { } p
+            ? new PanStart(p.CentreX, p.CentreY, p.MetresPerPt, s.CentreLat, s.CentreLon, s.AutoArea)
+            : null;
+
+    /// <summary>
+    /// The map moved by a distance from where the drag began. While the mouse is down only the preview is drawn
+    /// again (the map follows the pointer inside its frame; legend, scale bar and page stay put); letting go saves.
+    /// </summary>
+    public static void PanTo(IFigureCanvas c, PanStart from, double dxPt, double dyPt, bool final)
+    {
+        if (c.CurrentSpec is not { } s)
+        {
+            return;
+        }
+
+        var (lat, lon) = Mercator.ToLatLon(from.CentreX - dxPt * from.MetresPerPt, from.CentreY + dyPt * from.MetresPerPt);
+        s.CentreLat = Math.Clamp(lat, -84, 84);
+        s.CentreLon = lon;
+        s.AutoArea = false;
+        if (final)
+        {
+            c.AreaChanged();
+        }
+        else
+        {
+            c.Preview.Refresh();
+        }
+    }
+
+    /// <summary>The drag was lost (another window took the mouse): the map goes back to where it was.</summary>
+    public static void CancelPan(IFigureCanvas c, PanStart from)
+    {
+        if (c.CurrentSpec is not { } s)
+        {
+            return;
+        }
+
+        (s.CentreLat, s.CentreLon, s.AutoArea) = (from.Lat, from.Lon, from.Auto);
+        c.Preview.Refresh();
+    }
+
     /// <summary>Zoom keeping the point under the pointer where it is. factor above 1 zooms in.</summary>
     public static void ZoomAt(IFigureCanvas c, double factor, SKPoint? at)
     {
@@ -226,6 +271,14 @@ public sealed partial class GroupItem : ObservableObject
         ? string.Join(Environment.NewLine, Statuses.Select(s => s.Text(PlaceIndex.Shared.CountryName))) + Environment.NewLine +
           "The country comes from the nearest town of each record; island areas (Canaries, Madeira, Galápagos...) from where it is."
         : "";
+
+    /// <summary>0.14.1: the name is not a species (photos added without one, a tag, a typo): offer to find it.</summary>
+    public bool CanNameSpecies => Check?.Match == NameMatch.NotFound || Name is "No species" or "Unnamed";
+
+    public string NameSpeciesTooltip => $"Opens a window with the {CountText} called \"{Name}\": search the plant list, ask Pl@ntNet about a photo, or look a name up at GBIF";
+
+    [RelayCommand]
+    private void NameSpecies() => _owner.OpenNaming(this);
 
     [RelayCommand]
     private void UseBetterName()

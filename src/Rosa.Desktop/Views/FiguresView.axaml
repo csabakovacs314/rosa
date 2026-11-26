@@ -58,6 +58,10 @@
           <Button Classes="cmd" Content="{Binding BetterNameText}" Command="{Binding UseBetterNameCommand}" IsVisible="{Binding HasBetterName}"
                   FontSize="12" MinHeight="28" Padding="8,0" HorizontalAlignment="Left"
                   ToolTip.Tip="{Binding BetterNameTooltip}" AutomationProperties.HelpText="{Binding BetterNameTooltip}" />
+          <!-- 0.14.1: not a species name yet: a window to find it (plant list, Pl@ntNet, GBIF) -->
+          <Button Classes="cmd" Content="Name the species..." Command="{Binding NameSpeciesCommand}" IsVisible="{Binding CanNameSpecies}"
+                  FontSize="12" MinHeight="28" Padding="8,0" HorizontalAlignment="Left"
+                  ToolTip.Tip="{Binding NameSpeciesTooltip}" AutomationProperties.HelpText="{Binding NameSpeciesTooltip}" />
           <!-- invasive or introduced in the records' countries: the list is named in the text, details in the tooltip -->
           <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
                   HorizontalAlignment="Left" IsVisible="{Binding IsInvasive}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">

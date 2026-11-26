@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             x:Class="Rosa.Desktop.Views.NameSpeciesView"
+             x:DataType="vm:NameSpeciesViewModel">
+  <!-- 0.14.1, Maps for papers: "Name the species" (dialog: Esc or Close). Left: the records that wait. Right: the photo,
+       the plant-list search, Pl@ntNet for the photo, GBIF for names that are not plants. Nothing is set until Use. -->
+  <Panel Background="{DynamicResource ScrimBrush}">
+    <Border MaxWidth="1040" MaxHeight="780" Margin="32" Padding="20" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="Name the species" />
+          <TextBlock x:Name="NameSummary" Classes="secondary" TextWrapping="Wrap" Text="{Binding Summary}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="300,*" ColumnSpacing="16">
+          <ListBox x:Name="NameRows" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Records to name"
+                   BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="4">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NameRow">
+                <Grid ColumnDefinitions="52,*" ColumnSpacing="8" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText}">
+                  <Border Width="52" Height="52" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}">
+                    <Panel>
+                      <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasPhoto}" />
+                      <PathIcon Data="{StaticResource IconPin}" Width="18" Height="18" IsVisible="{Binding !HasPhoto}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Where}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                      <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding IsDone}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <PathIcon Data="{StaticResource IconAlert}" Width="12" Height="12" IsVisible="{Binding !IsDone}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding StateText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="12" Margin="0,0,12,0" IsVisible="{Binding HasSelected}">
+              <Border Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" Height="240" ClipToBounds="True" IsVisible="{Binding HasPhoto}">
+                <Image Source="{Binding Picture}" Stretch="Uniform" AutomationProperties.Name="{Binding PictureName}" />
+              </Border>
+              <TextBlock Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding NoPhoto}"
+                         Text="This record has no photo (a point set by hand or a row of a table), so Pl@ntNet cannot help. Type the name." />
+
+              <StackPanel Spacing="6">
+                <TextBlock Text="Species" FontWeight="SemiBold" />
+                <AutoCompleteBox x:Name="NameBox" Text="{Binding Species, Mode=TwoWay}" Watermark="Scientific name, for example Papaver rhoeas (3 letters search the plant list)"
+                                 AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" AutomationProperties.Name="Species name" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding HasCheck}">
+                  <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding !CheckNeedsAttention}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                  <PathIcon Data="{StaticResource IconAlert}" Width="12" Height="12" IsVisible="{Binding CheckNeedsAttention}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                  <TextBlock x:Name="NameCheck" Grid.Column="1" Text="{Binding CheckText}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                </Grid>
+                <TextBlock x:Name="NameLookUp" Text="{Binding LookUpText}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasLookUp}" />
+                <WrapPanel Orientation="Horizontal">
+                  <Button x:Name="NameUseThis" Classes="cmd accent" Content="{Binding UseThisText}" Command="{Binding UseForThisCommand}" Margin="0,0,8,6" MinWidth="150"
+                          ToolTip.Tip="Sets this name on the record. Its photo gets the name too when it has no species yet." />
+                  <Button x:Name="NameUseAll" Classes="cmd" Content="{Binding UseAllText}" Command="{Binding UseForAllCommand}" IsVisible="{Binding ShowUseAll}" Margin="0,0,8,6"
+                          ToolTip.Tip="Sets this name on every record of the list that has no name yet. Only when they are all the same species." />
+                  <Button x:Name="NameLookUpButton" Classes="cmd" Content="Look it up at GBIF" Command="{Binding LookUpCommand}" IsVisible="{Binding CheckNeedsAttention}" Margin="0,0,8,6"
+                          ToolTip.Tip="For names the plant list does not have (animals, fungi, new names). Only the name is sent to GBIF.org." />
+                </WrapPanel>
+              </StackPanel>
+
+              <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0" IsVisible="{Binding HasPhoto}">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Not sure what it is? Ask Pl@ntNet about this photo" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <StackPanel Spacing="6" IsVisible="{Binding NeedsKey}">
+                    <TextBlock Classes="secondary" TextWrapping="Wrap"
+                               Text="Plant recognition needs your own free Pl@ntNet key (500 identifications a day). Paste it in Settings, Licence and online services, then come back here." />
+                    <Button Classes="cmd" Content="Open Settings" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Left"
+                            ToolTip.Tip="Closes this window and opens Settings. The records keep the names given so far." />
+                  </StackPanel>
+                  <StackPanel Spacing="8" IsVisible="{Binding HasKey}">
+                    <Grid ColumnDefinitions="Auto,220,Auto" ColumnSpacing="8">
+                      <TextBlock Text="The picture shows" VerticalAlignment="Center" Classes="secondary" />
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding Organs}" SelectedItem="{Binding Organ}" HorizontalAlignment="Stretch" MinHeight="32"
+                                AutomationProperties.Name="The picture shows" ToolTip.Tip="Naming the organ helps Pl@ntNet; leave it to Pl@ntNet when unsure" />
+                      <Button x:Name="NameIdentify" Grid.Column="2" Classes="cmd" Command="{Binding IdentifyCommand}" AutomationProperties.Name="Ask Pl@ntNet about this photo"
+                              ToolTip.Tip="Sends a smaller copy without location or camera data to Pl@ntNet (asks the first time). Uses 1 identification.">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource IconLeaf}" />
+                          <TextBlock Text="Ask Pl@ntNet" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </Grid>
+                    <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" IsVisible="{Binding IsIdentifying}" AutomationProperties.Name="Waiting for Pl@ntNet" />
+                    <TextBlock Text="Pl@ntNet suggests (you decide):" IsVisible="{Binding HasSuggestions}" />
+                    <ItemsControl x:Name="NameSuggestions" ItemsSource="{Binding Suggestions}" IsVisible="{Binding HasSuggestions}" AutomationProperties.Name="Pl@ntNet suggestions">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlantSuggestionItem">
+                          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3" AutomationProperties.Name="{Binding AccessibleText}">
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Name}" FontStyle="Italic" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding PercentText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0" />
+                            <Button Grid.Column="2" Classes="cmd" Content="Use" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" IsVisible="{Binding CanUse}"
+                                    AutomationProperties.Name="{Binding UseName}" ToolTip.Tip="Sets this name on the record and on its photo" />
+                            <TextBlock Grid.Column="2" Text="In use" Classes="secondary" VerticalAlignment="Center" IsVisible="{Binding IsInUse}" Margin="10,0" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding RemainingText}" />
+                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                               Text="Suggestions only: check the plant yourself before you use a name. Percent is Pl@ntNet's own score, not a probability of being right." />
+                  </StackPanel>
+                  <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" HorizontalAlignment="Left" ToolTip.Tip="Plant recognition powered by Pl@ntNet (my.plantnet.org)" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock x:Name="NameNote" Text="{Binding Note}" TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="{Binding HasNote}" />
+          <Button x:Name="NameClose" Grid.Column="1" Classes="cmd" Content="{Binding CloseText}" Command="{Binding CloseCommand}" MinWidth="100" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

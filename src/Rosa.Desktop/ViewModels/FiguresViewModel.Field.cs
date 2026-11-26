@@ -553,6 +553,49 @@ public sealed partial class FiguresViewModel
         }
     }
 
+    /// <summary>MP4 needs the Windows video encoder (0.14.1); the GIF works everywhere.</summary>
+    public bool CanSaveVideo => FigureExport.CanSaveVideo;
+
+    [RelayCommand]
+    private async Task SaveVideoAsync()
+    {
+        var frames = AnimationFrames();
+        if (frames.Count < 2)
+        {
+            _main.ShowMessage("A video needs records from at least two years.", "Give the records dates (the Date column of the table), or add photos from other years.", warning: true);
+            return;
+        }
+
+        var path = await _main.Ui.PickSaveFileAsync("Save the spread over time as a video", $"{Safe(CurrentStudy?.Name)} {Safe(CurrentFigure?.Name)} spread.mp4", "mp4", "MP4 video");
+        if (path != null)
+        {
+            await SaveVideoToAsync(frames, path);
+        }
+    }
+
+    public async Task SaveVideoToAsync(IReadOnlyList<FigureInput> frames, string path)
+    {
+        try
+        {
+            _main.ShowMessage("Making the video...", $"{frames.Count} years. Windows encodes it; this takes a few seconds.", warning: false);
+            await FigureExport.SaveVideoAsync(frames, path);
+            _main.LastOutput = path;
+            _main.ShowMessage($"Saved {Path.GetFileName(path)}.",
+                $"{frames.Count} years, a second each, the last one three seconds. MP4 (H.264), plays in PowerPoint, Google Slides, browsers and on phones.",
+                warning: false, "Open", _main.OpenLastOutputCommand);
+        }
+        catch (OperationCanceledException)
+        {
+            _main.ShowMessage("The video was not saved.", null, warning: true);
+        }
+        catch (Exception ex)
+        {
+            // the Windows encoder reports its problems as COM errors of many kinds
+            _main.ShowMessage("Windows could not write the video.",
+                ex.Message + " On Windows N editions the Media Feature Pack is needed. \"Save as GIF\" works on every PC.", warning: true);
+        }
+    }
+
     // ----- Voucher sheets -----
 
     public List<VoucherItem> VoucherItems()

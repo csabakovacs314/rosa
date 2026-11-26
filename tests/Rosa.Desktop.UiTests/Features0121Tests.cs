@@ -77,6 +77,7 @@ public class Features0121Tests
             Assert.Null(FigureCanvas.ItemAt(f, f.Preview.ToPt(at.X, at.Y)));
             var start = pic.TranslatePoint(at, w)!.Value;
             var before = (panel.CentreX, panel.CentreY, panel.MetresPerPt);
+            var pageAt = pic.TranslatePoint(new Point(0, 0), w)!.Value;
 
             // many small moves, as a real mouse sends them
             w.MouseDown(start, MouseButton.Left);
@@ -84,7 +85,10 @@ public class Features0121Tests
             {
                 w.MouseMove(start + new Point(i * 4, i * 2), RawInputModifiers.LeftMouseButton);
                 Ui.Pump(1);
-                Assert.Equal(i * 4, pic.RenderTransform!.Value.M31, 1); // the picture follows the pointer exactly
+                // 0.14.1: the map itself follows the pointer while the mouse is down; the page stays where it is
+                var now = f.Preview.Layout!.Panels[0];
+                Assert.Equal(i * 4, (before.CentreX - now.CentreX) / before.MetresPerPt * k, 0);
+                Assert.Equal(pageAt, pic.TranslatePoint(new Point(0, 0), w)!.Value);
             }
 
             w.MouseUp(start + new Point(120, 60), MouseButton.Left);
@@ -95,11 +99,60 @@ public class Features0121Tests
             var movedY = (after.CentreY - before.CentreY) / before.MetresPerPt * k;
             Assert.Equal(120, movedX, 0); // before 0.12.1: about 40 % of the drag, depending on the number of moves
             Assert.Equal(60, movedY, 0);
-            Assert.Equal(0, pic.RenderTransform!.Value.M31);
+            Assert.Equal(pageAt, pic.TranslatePoint(new Point(0, 0), w)!.Value);
+            Assert.True(pic.RenderTransform == null || pic.RenderTransform.Value.IsIdentity);
             Assert.False(f.CurrentSpec!.AutoArea);
         }
         finally
         {
+            w.Close();
+        }
+    }
+
+    /// <summary>
+    /// As in the real app: drawings are made in the background, one at a time, while the mouse keeps moving.
+    /// The page never leaves its place and the last drawing is the one for where the mouse was let go.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Dragging_with_background_drawing_ends_where_the_mouse_was_let_go()
+    {
+        var (w, vm) = await Figures("Studio");
+        try
+        {
+            var f = vm.Figures;
+            var (pic, _) = Preview(w);
+            var panel = f.Preview.Layout!.Panels[0];
+            var k = f.Preview.DipPerPt;
+            var at = new Point((panel.Rect.Left + panel.Rect.Width * 0.3) * k, (panel.Rect.MidY + panel.Rect.Height * 0.1) * k);
+            var start = pic.TranslatePoint(at, w)!.Value;
+            var before = (panel.CentreX, panel.CentreY, panel.MetresPerPt);
+            var pageAt = pic.TranslatePoint(new Point(0, 0), w)!.Value;
+            PreviewEngine.Synchronous = false;
+            var drawings = 0;
+            f.Preview.Drawn += () => drawings++;
+
+            w.MouseDown(start, MouseButton.Left);
+            for (var i = 1; i <= 60; i++)
+            {
+                w.MouseMove(start + new Point(-i * 3, -i * 1.5), RawInputModifiers.LeftMouseButton);
+                Ui.Pump(1);
+                Thread.Sleep(4);
+                Assert.Equal(pageAt, pic.TranslatePoint(new Point(0, 0), w)!.Value);
+            }
+
+            w.MouseUp(start + new Point(-180, -90), MouseButton.Left);
+            Assert.True(Ui.WaitFor(() => !f.Preview.Busy), "the preview never finished drawing");
+            Ui.Pump(5);
+            var after = f.Preview.Layout!.Panels[0];
+            Assert.Equal(-180, (before.CentreX - after.CentreX) / before.MetresPerPt * k, 0);
+            Assert.Equal(-90, (after.CentreY - before.CentreY) / before.MetresPerPt * k, 0);
+            Assert.Equal(pageAt, pic.TranslatePoint(new Point(0, 0), w)!.Value);
+            Assert.InRange(drawings, 2, 61); // drawn while dragging, never more than one for each move
+            Ui.Shot(w, "96-map-dragged");
+        }
+        finally
+        {
+            PreviewEngine.Synchronous = true;
             w.Close();
         }
     }
@@ -121,10 +174,10 @@ public class Features0121Tests
             // the button comes up outside the window: the next move has no button
             w.MouseMove(start + new Point(80, 0), RawInputModifiers.None);
             Ui.Pump(5);
-            Assert.Equal(0, pic.RenderTransform!.Value.M31);
+            Assert.Equal(centre, f.CurrentSpec!.CentreLon, 9); // back where it was
             w.MouseMove(start + new Point(160, 0), RawInputModifiers.None);
-            Assert.Equal(0, pic.RenderTransform!.Value.M31);
-            Assert.Equal(centre, f.CurrentSpec!.CentreLon);
+            Assert.Equal(centre, f.CurrentSpec!.CentreLon, 9);
+            Assert.Equal(centre, Mercator.ToLatLon(f.Preview.Layout!.Panels[0].CentreX, f.Preview.Layout!.Panels[0].CentreY).Lon, 6);
         }
         finally
         {

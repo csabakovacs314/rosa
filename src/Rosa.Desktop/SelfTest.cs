@@ -170,6 +170,26 @@ public static class SelfTest
                     Figures.FigureExport.SaveAnimationAsync(frames, gif, 800).GetAwaiter().GetResult();
                     using var read = new ImageMagick.MagickImageCollection(gif);
                     Check(read.Count == frames.Count, $"spread over time saved as an animated GIF ({read.Count} years, {new FileInfo(gif).Length / 1024} KB)");
+                    if (Figures.FigureExport.CanSaveVideo)
+                    {
+                        var mp4 = Path.Combine(work, "spread.mp4");
+                        try
+                        {
+                            Figures.FigureExport.SaveVideoAsync(frames, mp4, 1280).GetAwaiter().GetResult();
+                            var head = new byte[12];
+                            using (var fs = File.OpenRead(mp4))
+                            {
+                                fs.ReadExactly(head);
+                            }
+
+                            Check(System.Text.Encoding.ASCII.GetString(head, 4, 4) == "ftyp" && new FileInfo(mp4).Length > 10_000,
+                                $"spread over time saved as an MP4 video by the Windows encoder ({new FileInfo(mp4).Length / 1024} KB)");
+                        }
+                        catch (Exception ex)
+                        {
+                            Check(false, $"MP4 video by the Windows encoder: {ex.GetType().Name}: {ex.Message}");
+                        }
+                    }
                 }
                 else
                 {

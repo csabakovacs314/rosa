@@ -1,4 +1,4 @@
-# ROSA 0.14.0
+# ROSA 0.14.1
 
 **ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
 The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
@@ -12,7 +12,7 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `ROSA-Setup-0.14.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
+- `ROSA-Setup-0.14.1.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
   Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from Windows Settings > Apps.
 - `app\Rosa.exe` is the same app as a portable exe (no install, no .NET needed).
 - First start after 0.9.x: the library moves from `%LOCALAPPDATA%\PhotoLocator` to `%LOCALAPPDATA%\ROSA`. It is
@@ -36,6 +36,10 @@ Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
 To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species.py` (sources in its header).
 
 ## From field day to paper (0.14.0)
+
+New in 0.14.1: drag the map of a figure and it follows the pointer inside its frame; "Name the species..." on a
+species that is not a species name opens a window to find it (plant list, Pl@ntNet, GBIF); the spread over time can
+be saved as an MP4 video (Windows writes it) as well as a GIF.
 
 - **Field day inbox** (Home, or Ctrl+K): new photos sorted into visits by time and place. Name the species of a
   visit and add it to a study with one button, or set it aside.

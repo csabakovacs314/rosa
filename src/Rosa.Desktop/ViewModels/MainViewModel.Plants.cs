@@ -399,7 +399,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenPlantNet() => Ui.OpenUrl(PlantNetClient.SignUpUrl);
 
-    private async Task<bool> EnsurePlantNetConsentAsync()
+    internal async Task<bool> EnsurePlantNetConsentAsync()
     {
         if (Settings.PlantNetConsented)
         {
@@ -418,6 +418,74 @@ public sealed partial class MainViewModel
         }
 
         return ok;
+    }
+
+    /// <summary>
+    /// 0.14.1: one photo asked from another place than the photo details (the "Name the species" dialog of Maps for
+    /// papers). The suggestions are kept on the photo as always. Returns a message when there is nothing to show.
+    /// </summary>
+    internal async Task<string?> IdentifyOneAsync(PhotoItemViewModel p, string organ, CancellationToken ct)
+    {
+        var flora = string.IsNullOrWhiteSpace(Settings.PlantNetFlora) ? "all" : Settings.PlantNetFlora;
+        string? message = null;
+        try
+        {
+            using var client = new PlantNetClient(Settings.PlantNetKey!);
+            var images = await Task.Run(() => new List<PlantNetImage> { new(PlantNetPictures.Prepare(p.FilePath).Jpeg, organ) }, ct);
+            PlantIdentification id;
+            try
+            {
+                var answer = await client.IdentifyAsync(images, flora, false, "en", 5, ct);
+                id = new PlantIdentification
+                {
+                    WhenUtc = DateTime.UtcNow, Project = flora, Organ = organ, PredictedOrgan = answer.PredictedOrgan, Engine = answer.Engine,
+                    PhotosTogether = 1, Suggestions = answer.Suggestions.ToList(),
+                };
+                if (answer.Remaining is { } r)
+                {
+                    Settings.PlantNetRemaining = r;
+                    Settings.PlantNetRemainingDay = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                }
+
+                if (answer.Suggestions.Count == 0)
+                {
+                    message = "Pl@ntNet has no suggestion for this picture.";
+                }
+            }
+            catch (PlantNetException ex) when (ex.Problem == PlantNetProblem.NoPlantFound)
+            {
+                id = new PlantIdentification { WhenUtc = DateTime.UtcNow, Project = flora, Organ = organ, PhotosTogether = 1 };
+                message = "Pl@ntNet found no plant in this picture. A closer picture of a leaf or flower works best.";
+            }
+
+            p.Record.PlantId = id;
+            p.SpeciesChanged();
+            Repository.SaveSpecies(new[] { p.Record });
+        }
+        catch (PlantNetException ex)
+        {
+            message = ex.Message;
+            if (ex.Problem == PlantNetProblem.DailyLimit)
+            {
+                Settings.PlantNetRemaining = 0;
+                Settings.PlantNetRemainingDay = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            message = "Stopped.";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ImageMagick.MagickException)
+        {
+            message = $"The picture could not be read: {ex.Message}";
+        }
+
+        OnPropertyChanged(nameof(PlantNetRemainingText));
+        OnPropertyChanged(nameof(HasPlantNetRemaining));
+        BuildSpeciesNav();
+        UpdateCounts();
+        RefreshPlantPanel();
+        return message;
     }
 
     private async Task IdentifyCoreAsync(List<PhotoItemViewModel> photos, bool together, bool noReject)

@@ -12,20 +12,22 @@ public partial class FigurePreviewView : UserControl
 {
     private Point? _down;
 
-    /// <summary>
-    /// Where the press was, relative to the desk. The picture itself moves with the pointer while the map is dragged
-    /// (its RenderTransform), so distances must be measured against something that stays put: measured against the
-    /// moving picture, each move cancelled part of the one before and the map moved only part of the drag (0.12.1).
-    /// </summary>
+    /// <summary>Where the press was, relative to the desk (which stays put whatever the page does).</summary>
     private Point? _downOnDesk;
     private string? _item;
     private bool _dragging;
-    private readonly TranslateTransform _shift = new();
+
+    /// <summary>
+    /// Where the map was at the press. Until 0.14.0 the whole picture was slid over the page while dragging and the
+    /// map was drawn once at the end: the legend and scale bar slid along, white page showed, and the picture could
+    /// be left hanging off the page. Now the map itself is drawn again under the pointer and nothing else moves.
+    /// </summary>
+    private FigureCanvas.PanStart? _pan;
+    private double _dipPerPt = 1;
 
     public FigurePreviewView()
     {
         InitializeComponent();
-        Picture.RenderTransform = _shift;
         Desk.SizeChanged += (_, _) => Resize();
         // Studio and Study each have a preview of the same figure: only the one on screen may set the size,
         // and it sets it again when it comes back on screen (0.12.1: the page could be bigger than the desk).
@@ -41,9 +43,8 @@ public partial class FigurePreviewView : UserControl
         FitButton.Click += (_, _) => Fit();
         DataContextChanged += (_, _) =>
         {
-            if (Canvas is { } c)
+            if (Canvas is not null)
             {
-                c.Preview.Drawn += () => _shift.X = _shift.Y = 0;
                 Resize();
             }
         };
@@ -82,6 +83,8 @@ public partial class FigurePreviewView : UserControl
         _downOnDesk = e.GetPosition(Desk);
         var pt = c.Preview.ToPt(_down.Value.X, _down.Value.Y);
         _item = FigureCanvas.ItemAt(c, pt);
+        _pan = _item == null ? FigureCanvas.BeginPan(c) : null;
+        _dipPerPt = c.Preview.DipPerPt;
         _dragging = false;
         e.Pointer.Capture(Picture);
     }
@@ -124,10 +127,9 @@ public partial class FigurePreviewView : UserControl
             Avalonia.Controls.Canvas.SetLeft(Ghost, r.Left * k + delta.X);
             Avalonia.Controls.Canvas.SetTop(Ghost, r.Top * k + delta.Y);
         }
-        else
+        else if (_pan is { } from)
         {
-            _shift.X = delta.X;
-            _shift.Y = delta.Y;
+            FigureCanvas.PanTo(c, from, delta.X / _dipPerPt, delta.Y / _dipPerPt, final: false);
         }
     }
 
@@ -138,12 +140,17 @@ public partial class FigurePreviewView : UserControl
             return;
         }
 
+        if (_dragging && _pan is { } from && Canvas is { } c)
+        {
+            FigureCanvas.CancelPan(c, from);
+        }
+
         _down = null;
         _downOnDesk = null;
         _item = null;
+        _pan = null;
         _dragging = false;
         Ghost.IsVisible = false;
-        _shift.X = _shift.Y = 0;
     }
 
     private void OnReleased(object? sender, PointerReleasedEventArgs e)
@@ -155,8 +162,10 @@ public partial class FigurePreviewView : UserControl
 
         var delta = e.GetPosition(Desk) - d;
         var pos = down + delta;
+        var pan = _pan;
         _down = null;
         _downOnDesk = null;
+        _pan = null;
         Ghost.IsVisible = false;
         e.Pointer.Capture(null);
         if (!_dragging)
@@ -172,10 +181,9 @@ public partial class FigurePreviewView : UserControl
             var centre = new Point(r.MidX * k + delta.X, r.MidY * k + delta.Y);
             FigureCanvas.DropItem(c, _item, c.Preview.ToPt(centre.X, centre.Y));
         }
-        else
+        else if (pan is { } from)
         {
-            var k = c.Preview.DipPerPt;
-            FigureCanvas.Pan(c, delta.X / k, delta.Y / k);
+            FigureCanvas.PanTo(c, from, delta.X / _dipPerPt, delta.Y / _dipPerPt, final: true);
         }
 
         _item = null;

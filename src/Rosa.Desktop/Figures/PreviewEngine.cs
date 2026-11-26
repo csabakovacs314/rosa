@@ -17,6 +17,11 @@ public sealed partial class PreviewEngine : ObservableObject
     private readonly Func<FigureInput?> _input;
     private int _version;
     private CancellationTokenSource? _tilesCts;
+    private bool _rendering;
+    private bool _again;
+
+    /// <summary>A drawing is in progress or waiting (tests wait for this to clear).</summary>
+    public bool Busy => _rendering || _again;
 
     public PreviewEngine(Func<FigureInput?> input) => _input = input;
 
@@ -50,28 +55,48 @@ public sealed partial class PreviewEngine : ObservableObject
             Image = null;
             Layout = null;
             Status = "";
+            _again = false;
             return;
         }
 
-        var v = Interlocked.Increment(ref _version);
         var (w, h) = FigureRenderer.PageSize(input.Spec);
         var px = (float)Math.Clamp(Math.Min(Available.Width / w, Available.Height / h) * Scaling, 0.3, 8);
         if (Synchronous)
         {
-            Apply(Render(input, px), v, input);
+            Apply(Render(input, px), Interlocked.Increment(ref _version), input);
             return;
         }
 
+        if (_rendering)
+        {
+            // one drawing at a time: while the map is dragged a request comes with every mouse move, and the
+            // drawing in progress is shown before the newest state is drawn (0.14.1: the map follows the pointer)
+            _again = true;
+            return;
+        }
+
+        _rendering = true;
+        var v = Interlocked.Increment(ref _version);
         _ = Task.Run(() => Render(input, px)).ContinueWith(t =>
         {
-            if (t.IsCompletedSuccessfully)
+            Dispatcher.UIThread.Post(() =>
             {
-                Dispatcher.UIThread.Post(() => Apply(t.Result, v, input));
-            }
-            else
-            {
-                Dispatcher.UIThread.Post(() => Status = "The preview could not be drawn: " + t.Exception?.GetBaseException().Message);
-            }
+                _rendering = false;
+                if (t.IsCompletedSuccessfully)
+                {
+                    Apply(t.Result, v, input);
+                }
+                else
+                {
+                    Status = "The preview could not be drawn: " + t.Exception?.GetBaseException().Message;
+                }
+
+                if (_again)
+                {
+                    _again = false;
+                    Refresh();
+                }
+            });
         }, TaskScheduler.Default);
     }
 

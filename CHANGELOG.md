@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.14.1 (26 Nov 2026): the map follows the pointer, "Name the species", MP4 video
+
+- **Moving the map.** Until now the whole picture (map, legend, scale bar, inset) slid over the page while the mouse
+  was down, white page showed behind it, and the map was drawn once at the end; the picture could be left hanging
+  off the page. Now the map itself is drawn again under the pointer while you drag, inside its frame; the page, the
+  legend, the scale bar and the inset stay where they are. The preview draws one picture at a time and always ends
+  with the newest state, so fast mouse moves cannot pile up. A lost mouse (another window took it) puts the map back.
+- **Name the species.** In Maps for papers a species that is not a species name ("No species", "Unnamed", a tag, a
+  typo: "Not in the plant list") has a button "Name the species...". It opens a window with the records of that
+  group: on the left the records with their photos, on the right the photo, the name box (the plant list answers
+  after three letters and checks the name while you type) and "Ask Pl@ntNet" for the photo, with its suggestions and
+  scores. "Use for this record" names one and moves to the next; "Use for all N" names the rest when they are the
+  same species. A name the plant list does not have (an animal, a fungus, a very new name) can be used as written,
+  or looked up at GBIF first (only the name is sent). The photo of a record gets the name too when it had none, so
+  the library and the voucher sheets agree. Nothing is set until Use; Esc or Close leaves the rest as it was.
+  Without a Pl@ntNet key the window says how to get one.
+- **MP4 video.** Over time bar: "Save as video (MP4)..." beside "Save as GIF...". The video (H.264, 30 frames a
+  second, a second for each year, three for the last) is written by the video encoder that is part of Windows 10
+  and 11, so nothing had to be bundled. Windows N editions need Microsoft's Media Feature Pack; the GIF works
+  everywhere.
+- Tests: the drag with background drawing (60 moves, page never moves, ends where the mouse was let go), the naming
+  window (one by one, all, Pl@ntNet with a fake service, GBIF look-up with a fake service, Esc), the window in the
+  accessibility audit. Self-test on Windows writes an MP4 and checks it.
+
 ## 0.14.0 (26 Nov 2026): published records, field day inbox, spread over time, voucher sheets, the pack, monitoring
 
 - **Published records (GBIF).** Maps for papers, card "Published records (GBIF)": "Get published records" asks

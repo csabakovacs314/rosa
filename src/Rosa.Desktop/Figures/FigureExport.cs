@@ -181,6 +181,98 @@ public static class FigureExport
         File.Move(path + ".tmp", path, overwrite: true);
     }
 
+    // ----- Video (0.14.1): MP4 with the H.264 encoder that is part of Windows 10 and 11, so nothing is bundled -----
+
+#if WINDOWS
+    public static bool CanSaveVideo => true;
+
+    /// <summary>
+    /// The spread over time as an MP4 (H.264, 30 frames a second): each year a second, the last one three.
+    /// Windows writes it (Media Foundation through MediaComposition); Windows N editions need the Media Feature Pack.
+    /// </summary>
+    public static async Task SaveVideoAsync(IReadOnlyList<FigureInput> frames, string path, int widthPx = 1920, CancellationToken ct = default)
+    {
+        if (frames.Count == 0)
+        {
+            throw new ArgumentException("No frames.", nameof(frames));
+        }
+
+        await PreviewEngine.EnsureTilesAsync(frames[^1], ct).ConfigureAwait(false);
+        var temp = Path.Combine(Path.GetTempPath(), "rosa-video-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            // on the thread pool: no window thread is held while Windows encodes
+            await Task.Run(async () =>
+            {
+                var (pageW, _) = FigureRenderer.PageSize(frames[0].Spec);
+                var scale = widthPx / pageW;
+                int w = 0, h = 0;
+                var files = new List<string>();
+                for (var i = 0; i < frames.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var (bmp, _) = FigureRenderer.Raster(frames[i], scale);
+                    using (bmp)
+                    {
+                        // H.264 wants even sizes
+                        (w, h) = (bmp.Width & ~1, bmp.Height & ~1);
+                        using var even = new SkiaSharp.SKBitmap();
+                        bmp.ExtractSubset(even, new SkiaSharp.SKRectI(0, 0, w, h));
+                        using var img = SkiaSharp.SKImage.FromBitmap(even);
+                        using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                        var file = Path.Combine(temp, $"frame-{i:000}.png");
+                        File.WriteAllBytes(file, data.ToArray());
+                        files.Add(file);
+                    }
+                }
+
+                var composition = new global::Windows.Media.Editing.MediaComposition();
+                for (var i = 0; i < files.Count; i++)
+                {
+                    var file = await global::Windows.Storage.StorageFile.GetFileFromPathAsync(files[i]);
+                    composition.Clips.Add(await global::Windows.Media.Editing.MediaClip.CreateFromImageFileAsync(file, TimeSpan.FromSeconds(i == files.Count - 1 ? 3 : 1)));
+                }
+
+                var profile = global::Windows.Media.MediaProperties.MediaEncodingProfile.CreateMp4(global::Windows.Media.MediaProperties.VideoEncodingQuality.HD1080p);
+                profile.Audio = null;
+                profile.Video.Width = (uint)w;
+                profile.Video.Height = (uint)h;
+                profile.Video.FrameRate.Numerator = 30;
+                profile.Video.FrameRate.Denominator = 1;
+                profile.Video.PixelAspectRatio.Numerator = 1;
+                profile.Video.PixelAspectRatio.Denominator = 1;
+                profile.Video.Bitrate = 6_000_000;
+                var folder = await global::Windows.Storage.StorageFolder.GetFolderFromPathAsync(temp);
+                var output = await folder.CreateFileAsync("spread.mp4", global::Windows.Storage.CreationCollisionOption.ReplaceExisting);
+                var result = await composition.RenderToFileAsync(output, global::Windows.Media.Editing.MediaTrimmingPreference.Precise, profile);
+                if (result != global::Windows.Media.Transcoding.TranscodeFailureReason.None)
+                {
+                    throw new IOException($"Windows could not write the video ({result}).");
+                }
+
+                File.Move(Path.Combine(temp, "spread.mp4"), path, overwrite: true);
+            }, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(temp, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // a leftover folder in the temp directory is harmless
+            }
+        }
+    }
+#else
+    public static bool CanSaveVideo => false;
+
+    public static Task SaveVideoAsync(IReadOnlyList<FigureInput> frames, string path, int widthPx = 1920, CancellationToken ct = default) =>
+        throw new PlatformNotSupportedException("The MP4 video is written by the Windows video encoder. The animated GIF works everywhere.");
+#endif
+
     // ----- Clipboard (Windows): the picture as PNG and as a bitmap, so Word, Google Docs and others accept it -----
 
     public static bool CanCopyPicture => OperatingSystem.IsWindows();

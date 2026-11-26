@@ -204,6 +204,10 @@ public class Features0110Tests
         vm.OpenFiguresCommand.Execute(null);
         ImportCsv(vm.Figures);
         Check("figures studio");
+        vm.Figures.Groups.First().NameSpeciesCommand.Execute(null);
+        Assert.True(vm.Figures.Naming.IsOpen);
+        Check("name the species");
+        vm.Figures.Naming.CloseCommand.Execute(null);
         vm.Figures.SetLayoutCommand.Execute("Study");
         Check("figures study");
         vm.Figures.SetLayoutCommand.Execute("Studio");
