@@ -152,8 +152,8 @@ public class Features0110Tests
                 continue;
             }
 
-            // parts of composite controls (the text box inside a NumericUpDown or AutoCompleteBox, spinner buttons) are named by their owner
-            if (c.TemplatedParent is NumericUpDown or AutoCompleteBox or ComboBox or ButtonSpinner or CalendarDatePicker or ScrollBar or Expander or DataGrid
+            // parts of composite controls (the text box inside a NumericUpDown or AutoCompleteBox, spinner buttons, the track of a slider) are named by their owner
+            if (c.TemplatedParent is NumericUpDown or AutoCompleteBox or ComboBox or ButtonSpinner or CalendarDatePicker or ScrollBar or Expander or DataGrid or Slider
                 || c.FindAncestorOfType<DataGrid>() != null || c.FindAncestorOfType<ScrollBar>() != null)
             {
                 continue;
@@ -185,6 +185,10 @@ public class Features0110Tests
 
         vm.GoHomeCommand.Execute(null);
         Check("home");
+        vm.OpenInboxCommand.Execute(null);
+        Assert.True(vm.Inbox.HasVisits);
+        Check("field day inbox");
+        vm.Inbox.CloseCommand.Execute(null);
         vm.GoToLibraryCommand.Execute(null);
         Check("library");
         vm.ShowGridCommand.Execute(null);

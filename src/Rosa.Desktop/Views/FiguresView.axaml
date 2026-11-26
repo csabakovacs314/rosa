@@ -121,6 +121,12 @@
                 <MenuItem Header="Table of the records (Excel, numbers as on the map)..." Command="{Binding SaveTableCommand}" CommandParameter="xlsx" />
                 <MenuItem Header="Records for GBIF or a data centre (Darwin Core CSV)..." Command="{Binding SaveTableCommand}" CommandParameter="dwc" />
                 <MenuItem Header="Copy the caption" Command="{Binding CopyCaptionCommand}" />
+                <Separator />
+                <MenuItem Header="Everything for the paper (zip: figure, caption, methods, tables, voucher sheets)..." Command="{Binding SavePackCommand}" />
+                <MenuItem Header="Voucher sheets (PDF, one page for each record)..." Command="{Binding SaveVouchersCommand}" />
+                <MenuItem Header="Animation of the spread, year by year (GIF)..." Command="{Binding SaveAnimationCommand}" />
+                <MenuItem Header="Copy a paragraph for the methods section" Command="{Binding CopyMethodsCommand}" />
+                <MenuItem Header="GBIF datasets used, for citing (CSV)..." Command="{Binding SaveGbifDatasetsCommand}" />
               </MenuFlyout>
             </Button.Flyout>
           </Button>
@@ -176,6 +182,7 @@
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconImage}" /></MenuItem.Icon>
                   </MenuItem>
                   <MenuItem Header="The photos selected in the library" Command="{Binding AddSelectedPhotosCommand}" />
+                    <MenuItem Header="From the field day inbox (new photos by visit)..." Command="{Binding OpenInboxCommand}" />
                   <Separator />
                   <MenuItem Header="Photo files from this PC..." Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconOpen}" /></MenuItem.Icon>
@@ -195,12 +202,14 @@
                                IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="Species of new points" />
             </StackPanel>
           </Border>
+          <views:FigureKnownView x:Name="StudioKnown" />
         </StackPanel>
       </ScrollViewer>
 
-      <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="0,0,10,0">
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto" Margin="0,0,10,0">
         <views:FigurePreviewView x:Name="StudioPreview" />
-        <Border Grid.Row="1" Classes="card" Margin="0,10,0,0">
+        <views:FigureTimeBar x:Name="StudioTime" Grid.Row="1" Margin="0,10,0,0" />
+        <Border Grid.Row="2" Classes="card" Margin="0,10,0,0">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox Text="{Binding Spec.Caption}" Watermark="{Binding DefaultCaption}" TextWrapping="Wrap" AcceptsReturn="False" MaxHeight="64"
                      AutomationProperties.Name="Caption (empty: the suggested one)" />
@@ -270,18 +279,20 @@
               <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource GroupRow}" />
             </StackPanel>
           </Border>
+          <views:FigureKnownView x:Name="StudyKnown" />
         </StackPanel>
       </ScrollViewer>
 
-      <Grid Grid.Column="1" RowDefinitions="*,Auto,260" Margin="0,0,10,0">
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto,260" Margin="0,0,10,0">
         <views:FigurePreviewView x:Name="StudyPreview" />
-        <Border Grid.Row="1" Classes="card" Margin="0,10,0,0" Padding="8">
+        <views:FigureTimeBar x:Name="StudyTime" Grid.Row="1" Margin="0,10,0,0" />
+        <Border Grid.Row="2" Classes="card" Margin="0,10,0,0" Padding="8">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBox Text="{Binding Spec.Caption}" Watermark="{Binding DefaultCaption}" TextWrapping="Wrap" MaxHeight="48" AutomationProperties.Name="Caption (empty: the suggested one)" />
             <Button Grid.Column="1" Classes="cmd" Content="Copy caption" Command="{Binding CopyCaptionCommand}" VerticalAlignment="Top" />
           </Grid>
         </Border>
-        <Border Grid.Row="2" Classes="card" Margin="0,10,0,0" Padding="8">
+        <Border Grid.Row="3" Classes="card" Margin="0,10,0,0" Padding="8">
           <Grid RowDefinitions="Auto,*">
             <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,0,0,6">
               <TextBlock Classes="label" Text="Records" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -293,6 +304,7 @@
                       <MenuItem.Icon><PathIcon Data="{StaticResource IconImage}" /></MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="The photos selected in the library" Command="{Binding AddSelectedPhotosCommand}" />
+                    <MenuItem Header="From the field day inbox (new photos by visit)..." Command="{Binding OpenInboxCommand}" />
                     <Separator />
                     <MenuItem Header="Photo files from this PC..." Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconOpen}" /></MenuItem.Icon>
@@ -309,6 +321,20 @@
                                AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="2" FilterMode="None"
                                IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="Species of new points" />
               <ToggleButton Classes="cmd" Content="Move the selected record" IsChecked="{Binding IsMovingRecord}" IsEnabled="{Binding SelectedRecord, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Button x:Name="StatusMenu" Classes="cmd" ToolTip.Tip="For monitoring: what the visit found, for the selected records" AutomationProperties.Name="Status of the selected records">
+                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Status" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
+                <Button.Flyout>
+                  <MenuFlyout Placement="TopEdgeAlignedLeft">
+                    <MenuItem Header="Selected records: present" Command="{Binding MarkPresentCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+                    <MenuItem Header="Selected records: treated" Command="{Binding MarkTreatedCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+                    <MenuItem Header="Selected records: no longer found" Command="{Binding MarkGoneCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+                    <Separator />
+                    <MenuItem Header="I went back today: still present" Command="{Binding AddRevisitCommand}" CommandParameter="Present" />
+                    <MenuItem Header="I went back today: treated" Command="{Binding AddRevisitCommand}" CommandParameter="Treated" />
+                    <MenuItem Header="I went back today: no longer found" Command="{Binding AddRevisitCommand}" CommandParameter="Gone" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
               <Button Classes="cmd" Content="Remove..." Command="{Binding DeleteSelectedRecordsCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
             </WrapPanel>
             <DataGrid x:Name="RecordsGrid" Grid.Row="1" ItemsSource="{Binding Records}" SelectedItem="{Binding SelectedRecord}" AutoGenerateColumns="False"
@@ -317,17 +343,27 @@
               <DataGrid.Columns>
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="No." Binding="{Binding NumberText}" IsReadOnly="True" Width="50" SortMemberPath="Number" />
                 <DataGridCheckBoxColumn x:DataType="vm:RecordItem" Header="Show" Binding="{Binding Visible}" Width="60" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Species" Binding="{Binding Group}" Width="1.4*" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Listed as" Binding="{Binding StatusText}" IsReadOnly="True" Width="1.1*" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Species" Binding="{Binding Group}" Width="1.4*" MinWidth="170" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Listed as" Binding="{Binding StatusText}" IsReadOnly="True" Width="1.1*" MinWidth="120" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Date" Binding="{Binding DateText}" Width="100" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Grid reference" Binding="{Binding GridRefText}" IsReadOnly="True" Width="*" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Nearest place" Binding="{Binding PlaceText}" IsReadOnly="True" Width="*" />
+                <DataGridTemplateColumn Header="Found" Width="160" SortMemberPath="StatusIndex">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate x:DataType="vm:RecordItem">
+                      <ComboBox ItemsSource="{Binding StatusNames}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinHeight="28" Padding="6,0"
+                                BorderThickness="0" Background="Transparent" AutomationProperties.Name="What the visit found" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Stand" Binding="{Binding SiteText}" IsReadOnly="True" Width="160" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Nearest published (GBIF)" Binding="{Binding NearestKnownText}" IsReadOnly="True" Width="190" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Grid reference" Binding="{Binding GridRefText}" IsReadOnly="True" Width="*" MinWidth="120" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Nearest place" Binding="{Binding PlaceText}" IsReadOnly="True" Width="*" MinWidth="130" />
                 <DataGridTextColumn x:DataType="vm:RecordItem" Header="Abundance" Binding="{Binding Abundance}" Width="90" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Habitat" Binding="{Binding Habitat}" Width="*" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Recorder" Binding="{Binding Recorder}" Width="*" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Determiner" Binding="{Binding Determiner}" Width="*" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Note" Binding="{Binding Note}" Width="*" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Came from" Binding="{Binding Source}" IsReadOnly="True" Width="*" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Habitat" Binding="{Binding Habitat}" Width="*" MinWidth="100" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Recorder" Binding="{Binding Recorder}" Width="*" MinWidth="100" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Determiner" Binding="{Binding Determiner}" Width="*" MinWidth="100" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Note" Binding="{Binding Note}" Width="*" MinWidth="110" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Came from" Binding="{Binding Source}" IsReadOnly="True" Width="*" MinWidth="120" />
               </DataGrid.Columns>
             </DataGrid>
           </Grid>

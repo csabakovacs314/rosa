@@ -30,19 +30,23 @@ public sealed class ColumnMap
     public int Determiner { get; set; } = -1;
     public int Abundance { get; set; } = -1;
     public int Habitat { get; set; } = -1;
+
+    /// <summary>0.14.0: present, treated or no longer found (monitoring tables).</summary>
+    public int Status { get; set; } = -1;
     public CoordinateKind Coordinates { get; set; } = CoordinateKind.Auto;
 }
 
 public sealed record ImportedRow(int RowNumber, string Group, double? Latitude, double? Longitude, DateTime? Date, string? Note,
     string? OriginalPosition, double? UncertaintyM, string? Problem,
-    string? Recorder = null, string? Determiner = null, string? Abundance = null, string? Habitat = null)
+    string? Recorder = null, string? Determiner = null, string? Abundance = null, string? Habitat = null,
+    SiteStatus Status = SiteStatus.Present)
 {
     /// <summary>Copies the row into a record of a study.</summary>
     public StudyRecord ToRecord(string source, long studyId = 0) => new()
     {
         StudyId = studyId, Group = Group, Latitude = Latitude ?? 0, Longitude = Longitude ?? 0, Date = Date, Note = Note,
         Source = "Table: " + source, OriginalPosition = OriginalPosition, UncertaintyM = UncertaintyM,
-        Recorder = Recorder, Determiner = Determiner, Abundance = Abundance, Habitat = Habitat,
+        Recorder = Recorder, Determiner = Determiner, Abundance = Abundance, Habitat = Habitat, Status = Status,
     };
 }
 
@@ -182,6 +186,7 @@ public sealed class TableImport
     private static readonly string[] DeterminerNames = { "determiner", "identified by", "identifiedby", "determined by", "det.", "det", "verifier" };
     private static readonly string[] AbundanceNames = { "abundance", "count", "quantity", "organismquantity", "number", "individuals", "cover", "dafor", "domin" };
     private static readonly string[] HabitatNames = { "habitat", "habitat type", "vegetation", "biotope" };
+    private static readonly string[] StatusNames = { "status", "state", "treatment", "management", "outcome", "occurrencestatus", "occurrence status", "condition" };
 
     public ColumnMap Guess()
     {
@@ -222,6 +227,7 @@ public sealed class TableImport
         map.Determiner = Find(DeterminerNames, map.Group, map.Recorder);
         map.Abundance = Find(AbundanceNames, map.Group, map.Latitude, map.Longitude, map.Easting, map.Northing);
         map.Habitat = Find(HabitatNames, map.Group, map.Note);
+        map.Status = Find(StatusNames, map.Group, map.Note, map.Habitat, map.Abundance);
 
         // a "location" column that holds no grid references is a place name: a note, not a position
         if (map.GridRef >= 0 && !Rows.Take(20).Any(r => GridRef.Parse(r[map.GridRef]) != null))
@@ -263,7 +269,8 @@ public sealed class TableImport
             var date = ParseDate(Cell(map.Date));
             string? Opt(int c) => Cell(c) is { Length: > 0 } v ? v : null;
             list.Add(new ImportedRow(i + 2, group.Length > 0 ? group : "Unnamed", lat, lon, date, note.Length > 0 ? note : null, original, unc,
-                lat == null ? problem ?? "No position" : null, Opt(map.Recorder), Opt(map.Determiner), Opt(map.Abundance), Opt(map.Habitat)));
+                lat == null ? problem ?? "No position" : null, Opt(map.Recorder), Opt(map.Determiner), Opt(map.Abundance), Opt(map.Habitat),
+                SiteStatusText.Parse(Cell(map.Status))));
         }
 
         return list;

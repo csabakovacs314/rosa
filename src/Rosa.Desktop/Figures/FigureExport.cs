@@ -34,7 +34,7 @@ public static class FigureExport
     }
 
     /// <summary>The numbered records as an Excel table: the numbers match the ones on the map.</summary>
-    public static void SaveTable(IReadOnlyList<FigurePoint> points, string path, string caption)
+    public static void SaveTable(IReadOnlyList<FigurePoint> points, string path, string caption, Func<FigurePoint, string>? nearestKnown = null)
     {
         if (Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase))
         {
@@ -93,7 +93,35 @@ public static class FigureExport
             row++;
         }
 
-        var header = ws.Range(1, 1, 1, headers.Length);
+        // 0.14.0: monitoring and published records, only when the study uses them (the table stays short otherwise)
+        var extra = headers.Length;
+        if (points.Any(p => p.Status != SiteStatus.Present || p.Visits > 1))
+        {
+            ws.Cell(1, extra + 1).Value = "Status";
+            ws.Cell(1, extra + 2).Value = "Stand";
+            ws.Cell(1, extra + 3).Value = "Visit";
+            for (var i = 0; i < points.Count; i++)
+            {
+                ws.Cell(i + 2, extra + 1).Value = SiteStatusText.Name(points[i].Status);
+                ws.Cell(i + 2, extra + 2).Value = points[i].Site;
+                ws.Cell(i + 2, extra + 3).Value = string.Create(CultureInfo.InvariantCulture, $"{points[i].Visit} of {points[i].Visits}");
+            }
+
+            extra += 3;
+        }
+
+        if (nearestKnown != null)
+        {
+            ws.Cell(1, extra + 1).Value = "Nearest published record of the species (GBIF)";
+            for (var i = 0; i < points.Count; i++)
+            {
+                ws.Cell(i + 2, extra + 1).Value = nearestKnown(points[i]);
+            }
+
+            extra += 1;
+        }
+
+        var header = ws.Range(1, 1, 1, extra);
         header.Style.Font.Bold = true;
         ws.SheetView.FreezeRows(1);
         ws.Columns().AdjustToContents(1, Math.Min(row, 200));
@@ -106,6 +134,51 @@ public static class FigureExport
         }
 
         wb.SaveAs(path);
+    }
+
+    // ----- Spread over time: an animated GIF, one frame per year -----
+
+    /// <summary>
+    /// Renders the frames (about 1,200 pixels wide) and writes an animated GIF that loops: each year about a second,
+    /// the last one longer. PowerPoint, Google Slides and browsers play it.
+    /// </summary>
+    public static async Task SaveAnimationAsync(IReadOnlyList<FigureInput> frames, string path, int widthPx = 1200, CancellationToken ct = default)
+    {
+        if (frames.Count == 0)
+        {
+            throw new ArgumentException("No frames.", nameof(frames));
+        }
+
+        // map tiles of every frame are the same area: fetch once
+        await PreviewEngine.EnsureTilesAsync(frames[^1], ct).ConfigureAwait(false);
+        await Task.Run(() =>
+        {
+            var (w, _) = FigureRenderer.PageSize(frames[0].Spec);
+            var scale = Math.Min(widthPx / w, frames[0].Spec.Dpi / 72f);
+            using var gif = new ImageMagick.MagickImageCollection();
+            for (var i = 0; i < frames.Count; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var (bmp, _) = FigureRenderer.Raster(frames[i], scale);
+                using (bmp)
+                using (var img = SkiaSharp.SKImage.FromBitmap(bmp))
+                using (var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100))
+                {
+                    var frame = new ImageMagick.MagickImage(data.ToArray())
+                    {
+                        AnimationDelay = i == frames.Count - 1 ? 300u : 100u, // hundredths of a second
+                        AnimationIterations = 0,
+                        GifDisposeMethod = ImageMagick.GifDisposeMethod.None,
+                    };
+                    gif.Add(frame);
+                }
+            }
+
+            // one palette for all frames, without dithering: flat map colours stay flat and nothing flickers
+            gif.Quantize(new ImageMagick.QuantizeSettings { Colors = 256, DitherMethod = ImageMagick.DitherMethod.No });
+            gif.Write(path + ".tmp", ImageMagick.MagickFormat.Gif);
+        }, ct).ConfigureAwait(false);
+        File.Move(path + ".tmp", path, overwrite: true);
     }
 
     // ----- Clipboard (Windows): the picture as PNG and as a bitmap, so Word, Google Docs and others accept it -----

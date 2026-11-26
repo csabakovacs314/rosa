@@ -7,7 +7,7 @@ namespace Rosa.Core.Storage;
 /// <summary>SQLite library. One file, works the same on Windows and Android.</summary>
 public sealed partial class PhotoRepository
 {
-    private const int SchemaVersion = 6;
+    private const int SchemaVersion = 7;
     private const string IsoLocal = "yyyy-MM-dd'T'HH:mm:ss";
     private const string IsoUtc = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
@@ -93,6 +93,11 @@ public sealed partial class PhotoRepository
         if (version < 6)
         {
             MigrateV6(c);
+        }
+
+        if (version < 7)
+        {
+            MigrateV7(c);
         }
     }
 

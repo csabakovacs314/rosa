@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.14.0 (26 Nov 2026): published records, field day inbox, spread over time, voucher sheets, the pack, monitoring
+
+- **Published records (GBIF).** Maps for papers, card "Published records (GBIF)": "Get published records" asks
+  GBIF.org (free, no account) for the published records of each species of the study in the area of your records
+  and of the map. Sent: the species and a latitude and longitude box. Not sent: your records or photos. They are
+  kept in the library (schema 7) and drawn as small grey dots behind your own symbols when "Published records
+  (GBIF)" is ticked under On the map; the legend counts them and the caption says where they are from and when.
+  Each record gets the distance to the nearest published record of its species ("0.6 km", or "none within 10 km";
+  column in the Study table and in Excel), and the card sums it up ("1 of 6 records have no published record of
+  their species within 10 km"). The distance is 10 km unless changed under Records > Monitoring and published
+  records. At most 3,000 records are fetched for one species; beyond that "none within" is never claimed.
+  Names the offline plant list does not have (animals, fungi) are looked up at GBIF; a match to a genus only is
+  refused. Save > "GBIF datasets used" writes the datasetKey and count list GBIF asks for when a derived dataset
+  (one DOI to cite) is registered.
+- **Field day inbox.** Home shows "N photos are not a record yet, from M visits" with Open the inbox (also in the
+  command palette and under Add photos in Maps for papers). Photos with a capture time that are not in a study yet
+  are sorted into visits: a pause of 45 minutes or a move of 500 m starts a new one. Each visit shows when, the
+  nearest place, small pictures, and a species box (filled in when its photos are named already). "Add N records"
+  puts the photos with a location into the chosen study and writes the species onto the photos that had none;
+  "Not records" sets a visit aside (Undo), "Set all aside" clears old photos; "Show in the library" selects the
+  photos there, for a closer look or Identify. Photos without a location stay until they have one.
+- **Spread over time.** When the records span more than one year, an "Over time" bar under the figure: a slider
+  ("Up to 2022", right end: all years), Play (about a year a second) and "Save animation": an animated GIF with one
+  frame for each year, the year on the map and one steady legend, for PowerPoint, Google Slides or the web. The map
+  area now stays put while the years change (it fits the records of all years).
+- **Voucher sheets.** Save > "Voucher sheets (PDF)": one A4 page for each record of the figure with the photo, a
+  small map, the name as recorded and the accepted name, lists, date, status, abundance, habitat, recorder,
+  determiner, coordinates, grid reference, uncertainty, the nearest published record and, for photo records, the
+  file name, its SHA-256, camera, capture time and the result of the photo checks. A Pl@ntNet identification is
+  named as such.
+- **Everything for the paper.** Save > "Everything for the paper (zip)": the figure as PNG, PDF and SVG, caption.txt,
+  methods.txt, records.xlsx, records-darwin-core.csv, the voucher sheets, the animation (when there are years),
+  gbif-datasets.csv (when grey dots are on), credits.txt and a README that says what each file is. "Copy a
+  paragraph for the methods section" writes the methods text alone: only what the figure really used.
+- **Monitoring.** Every record has a status: present, treated or no longer found (column "Found" in the Study
+  table, Status menu for several rows, "I went back today" adds a visit at the same place). Records of one species
+  within 50 m (changeable) are visits to the same stand: column "Stand" ("Stand 3, visit 2 of 3") and a Monitoring
+  card ("12 stands: 7 present, 3 treated, 2 no longer found"). Figure settings, Records > Monitoring and published
+  records: "Status symbols" (filled, white centre, hollow: readable without colour, with a legend key and a caption
+  sentence) and "One symbol for each stand: its latest visit". Table import reads a Status column ("treated",
+  "sprayed", "eradicated", "not found"). Excel gets Status, Stand and Visit; Darwin Core gets occurrenceStatus
+  (absent for "no longer found").
+- Fixed: a shared study file (.rosastudy) lost recorder, determiner, abundance and habitat; they travel now, with
+  the status.
+- Study table: columns keep a readable width and the table scrolls sideways instead of squeezing them away.
+- Library schema 7 (status of a record, published records, inbox). Older libraries are upgraded at first start.
+- Tests: core 233 (GBIF request shape, paging, cap, errors, name match, distances, stands, status words, table
+  status, visits, methods paragraph, schema 7 and the upgrade from 0.13), UI 95 (published records with a fake
+  GBIF, monitoring, slider and animation, voucher sheets and the pack, the inbox; the inbox is part of the
+  accessibility audit). Self-test: stands, dots and year label, animated GIF, voucher sheets, methods, visits.
+- GBIF's live answers were read on 26 Nov 2026 to check the field names the client relies on (occurrence search:
+  offset, limit, endOfRecords, count, results with key, datasetKey, decimalLatitude, decimalLongitude, year;
+  species match: usageKey, acceptedUsageKey, matchType, species). 622 records of Japanese knotweed around Cork.
+- Not done: MP4 video (the animation is a GIF; a video would need a bundled encoder). The app's own request to
+  GBIF has not been run on the PC (the tests use a fake GBIF): try "Get published records" with internet.
+
 ## 0.13.0 (24 Nov 2026): Home, the start page
 
 - Home (layout B of the five start-page plans): the work as five step cards, from photos to a map. Each card says what

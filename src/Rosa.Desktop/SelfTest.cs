@@ -139,6 +139,55 @@ public static class SelfTest
                 using var pdfStream = File.Create(Path.Combine(work, "figure.pdf"));
                 Figures.FigureRenderer.Pdf(input, pdfStream, "Self-test");
                 Check(png.Length > 50_000 && flayout.Markers.Count > 0 && pdfStream.Length > 10_000, $"figure for a paper drawn (PNG {png.Length / 1024} KB, PDF {pdfStream.Length / 1024} KB, {flayout.Markers.Count} symbols)");
+                // 0.14.0: stands and status, published records as dots, the animation (Magick GIF), a voucher sheet, the methods paragraph
+                recs[0].Status = Core.Figures.SiteStatus.Treated;
+                var again = new Core.Figures.StudyRecord
+                {
+                    Id = 900, Group = recs[0].Group, Latitude = recs[0].Latitude + 0.0001, Longitude = recs[0].Longitude,
+                    Date = (recs[0].Date ?? DateTime.Today).AddYears(1), Status = Core.Figures.SiteStatus.Gone,
+                };
+                recs.Add(again);
+                var summary = Core.Figures.Sites.Summary(recs, 50);
+                Check(Core.Figures.Sites.Assign(recs, 50)[900].Visit == 2 && summary.Contains("no longer found", StringComparison.Ordinal), $"monitoring: {summary}");
+                var mspec = fspec.Clone();
+                mspec.StatusSymbols = true;
+                mspec.KnownRecords = true;
+                var known = recs.Take(3).Select((r, i) => new Core.Figures.KnownRecord { Group = r.Group, Latitude = r.Latitude + 0.02, Longitude = r.Longitude + 0.02, Year = 2015, GbifKey = i + 1, DatasetKey = "self-test" }).ToList();
+                var minput = new Figures.FigureInput { Spec = mspec, Points = Core.Figures.FigureData.Points(recs, mspec, groups), Groups = groups, Known = known, Stamp = "2026" };
+                var (mbmp, mlayout) = Figures.FigureRenderer.Raster(minput, 2f);
+                mbmp.Dispose();
+                Check(mlayout.KnownDrawn == 3 && mlayout.Items.ContainsKey("stamp"), "published records drawn as dots, year label on the map");
+                var years = recs.Where(r => r.Date != null).Select(r => r.Date!.Value.Year).Distinct().Order().ToList();
+                if (years.Count >= 2)
+                {
+                    var frames = years.Select(y =>
+                    {
+                        var s = fspec.Clone();
+                        s.ToYear = y;
+                        return new Figures.FigureInput { Spec = s, Points = Core.Figures.FigureData.Points(recs, s, groups), Groups = groups, Stamp = y.ToString(System.Globalization.CultureInfo.InvariantCulture), LegendGroups = groups.Select(g => g.Name).ToList() };
+                    }).ToList();
+                    var gif = Path.Combine(work, "spread.gif");
+                    Figures.FigureExport.SaveAnimationAsync(frames, gif, 800).GetAwaiter().GetResult();
+                    using var read = new ImageMagick.MagickImageCollection(gif);
+                    Check(read.Count == frames.Count, $"spread over time saved as an animated GIF ({read.Count} years, {new FileInfo(gif).Length / 1024} KB)");
+                }
+                else
+                {
+                    Line("info  the samples span one year: no animation made");
+                }
+
+                var vpath = Path.Combine(work, "vouchers.pdf");
+                var vitems = minput.Points.Take(2).Select(p => new VoucherItem { Point = p, Italic = true, NearestKnown = "2.6 km" }).ToList();
+                var wasOffline = Figures.TileFetcher.Shared.Offline;
+                Figures.TileFetcher.Shared.Offline = true; // the self-test never uses the network: the sheets get the built-in map
+                VoucherSheets.WriteAsync(vpath, "Self-test", vitems).GetAwaiter().GetResult();
+                Figures.TileFetcher.Shared.Offline = wasOffline;
+                Check(new FileInfo(vpath).Length > 20_000, $"voucher sheets written ({new FileInfo(vpath).Length / 1024} KB, 2 pages)");
+                var methods = Core.Figures.MethodsText.Write(minput.Points, mspec, new Core.Figures.MethodsText.Facts { AppVersion = AppPaths.Version, BaseMapCredit = Figures.TileFetcher.Credit(mspec.BaseMap) });
+                Check(methods.StartsWith("The map shows ", StringComparison.Ordinal) && methods.Contains("ROSA " + AppPaths.Version, StringComparison.Ordinal), "methods paragraph written");
+                var visits = Core.Field.VisitGrouper.Group(photos.Where(p => p.TakenLocal != null && p.Source != Core.Models.SourceKind.ScreenshotOrGraphic));
+                Check(visits.Count > 0 && visits.Sum(v => v.Photos.Count) > 0, $"field day inbox: {visits.Sum(v => v.Photos.Count)} photos in {visits.Count} visits");
+
                 var cobh = Core.Figures.GridRef.Parse("W 7570 6870");
                 Check(cobh != null && Core.Places.PlaceIndex.Shared.Nearest(cobh.Latitude, cobh.Longitude)?.Name is "Cobh" or "Passage West" or "Carrigaline" or "Ringaskiddy" or "Monkstown",
                     $"Irish grid reference W 7570 6870 lands near {Core.Places.PlaceIndex.Shared.Nearest(cobh!.Latitude, cobh.Longitude)?.Name}");
@@ -172,7 +221,7 @@ public static class SelfTest
                 balsamPhoto.Species = "Impatiens glandulifera";
                 balsamPhoto.SpeciesSource = Core.Models.SpeciesSource.You;
                 repo.SaveSpecies(new[] { balsamPhoto });
-                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 6)");
+                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 7)");
                 var copy = PlantNetPictures.Prepare(balsamPhoto.FilePath);
                 using var ms = new MemoryStream(copy.Jpeg);
                 var dirs = MetadataExtractor.ImageMetadataReader.ReadMetadata(ms);

@@ -59,6 +59,8 @@
         <CheckBox IsChecked="{Binding Numbers}" Content="Numbers that match the table" />
         <CheckBox IsChecked="{Binding PlaceLabels}" Content="Town names (plain and satellite maps)" />
         <CheckBox IsChecked="{Binding Frame}" Content="Frame" />
+        <CheckBox x:Name="KnownCheck" IsChecked="{Binding KnownRecords}" Content="Published records (GBIF), small grey dots"
+                  ToolTip.Tip="What was known before, behind your own records. Get them first: Published records (GBIF) on the left. The legend and the caption say where they are from." />
         <TextBox Text="{Binding Title}" Watermark="Title on the figure (usually left empty: the caption says it)" Margin="0,6,0,0" AutomationProperties.Name="Title on the figure" />
         <Expander Header="Positions" Margin="0,8,0,0" HorizontalAlignment="Stretch">
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
@@ -88,6 +90,22 @@
           <TextBox Grid.Column="3" Text="{Binding ToYear}" Watermark="to" AutomationProperties.Name="To year" />
         </Grid>
         <TextBlock Text="{Binding AreaText}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
+        <Expander Header="Monitoring and published records" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="6">
+            <CheckBox x:Name="StatusCheck" IsChecked="{Binding StatusSymbols}" Content="Status symbols: present, treated, no longer found"
+                      ToolTip.Tip="Filled: present. White centre: treated. Hollow: no longer found. Set the status of a record in the table of the Study layout, or import it from a table." />
+            <CheckBox x:Name="LatestCheck" IsChecked="{Binding LatestPerSite}" Content="One symbol for each stand: its latest visit"
+                      ToolTip.Tip="A stand visited three times shows once, with what the last visit found (up to the year shown)." />
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+              <TextBlock Text="Same stand within (m)" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <NumericUpDown Grid.Column="1" Value="{Binding SiteRadiusM}" Increment="10" Minimum="5" Maximum="2000" FormatString="0" Width="110"
+                             AutomationProperties.Name="Records of one species within this many metres are the same stand" />
+              <TextBlock Grid.Row="1" Text="Worth a mention: no published record within (km)" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding NoveltyKm}" Increment="5" Minimum="1" Maximum="200" FormatString="0" Width="110"
+                             AutomationProperties.Name="Distance in kilometres without a published record that is worth a mention" />
+            </Grid>
+          </StackPanel>
+        </Expander>
       </StackPanel>
     </Border>
   </StackPanel>

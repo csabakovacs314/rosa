@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             xmlns:core="using:Rosa.Core.Figures"
+             x:Class="Rosa.Desktop.Views.InboxView"
+             x:DataType="vm:InboxViewModel">
+  <!-- 0.14.0, field day inbox (dialog: Esc or Close). New photos sorted into visits; each visit: name the species, add as records, or set aside. -->
+  <Panel Background="{DynamicResource ScrimBrush}">
+    <Border MaxWidth="980" Margin="32" Padding="20" VerticalAlignment="Stretch" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
+      <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="Field day inbox" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Photos that are not records yet, sorted into visits: a pause of 45 minutes or a move of 500 m starts a new visit. Name the species, add the visit to a study, or set it aside." />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,300,*,Auto" ColumnSpacing="10">
+          <TextBlock Text="Add to the study" VerticalAlignment="Center" FontWeight="SemiBold" />
+          <ComboBox x:Name="InboxStudy" Grid.Column="1" ItemsSource="{Binding Studies}" SelectedItem="{Binding Study}" HorizontalAlignment="Stretch" AutomationProperties.Name="Study the records are added to">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Study"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock x:Name="InboxSummary" Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" Classes="secondary" />
+          <Button Grid.Column="3" Classes="cmd" Content="Set all aside..." Command="{Binding DismissAllCommand}"
+                  ToolTip.Tip="For old photos that are not field records. They stay in the library." />
+        </Grid>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6">
+          <Panel>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="VisitList" ItemsSource="{Binding Visits}" Margin="10" AutomationProperties.Name="Visits">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:VisitItem">
+                    <Border Classes="card" Margin="0,0,0,10" Padding="12" AutomationProperties.Name="{Binding AccessibleName}">
+                      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding When}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Classes="secondary" TextWrapping="Wrap">
+                            <Run Text="{Binding Place}" /><Run Text=" · " /><Run Text="{Binding CountText}" />
+                          </TextBlock>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="cmd" Content="Show in the library" Command="{Binding ShowCommand}" VerticalAlignment="Top"
+                                ToolTip.Tip="Selects these photos in the library: look closer, or ask Pl@ntNet with Identify" />
+
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
+                          <ItemsControl ItemsSource="{Binding Thumbs}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                                <Border Width="84" Height="64" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource ControlSurfaceBrush}" ToolTip.Tip="{Binding FileName}">
+                                  <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" AutomationProperties.Name="{Binding FileName}" />
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <TextBlock Text="{Binding MoreText}" IsVisible="{Binding HasMore}" VerticalAlignment="Center" Classes="secondary" FontSize="14" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
+                          <TextBlock Text="{Binding NamedText}" IsVisible="{Binding HasNamedText}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                          <Border Background="{DynamicResource WarnBarBrush}" CornerRadius="4" Padding="8,6" IsVisible="{Binding NoneLocated}">
+                            <TextBlock FontSize="12" TextWrapping="Wrap"
+                                       Text="None of these photos has a location, so they cannot go on a map yet. Give them one with Find locations (a phone timeline or GPX track), or by hand on the map." />
+                          </Border>
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="Species" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            <AutoCompleteBox Grid.Column="1" Text="{Binding Species, Mode=TwoWay}" Watermark="Scientific name, for example Reynoutria japonica"
+                                             AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" IsEnabled="{Binding NeedsSpecies}"
+                                             AutomationProperties.Name="{Binding When, StringFormat='Species of the visit of {0}'}" />
+                            <Button Grid.Column="2" Classes="cmd" Content="Not records" Command="{Binding DismissCommand}" AutomationProperties.Name="{Binding DismissName}"
+                                    ToolTip.Tip="Takes this visit out of the inbox. The photos stay in the library. Can be undone." />
+                            <Button Grid.Column="3" Classes="cmd accent" Content="{Binding AddText}" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}" MinWidth="130"
+                                    AutomationProperties.Name="{Binding AddName}" ToolTip.Tip="One record for each photo with a location, in the study chosen above" />
+                          </Grid>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24" MaxWidth="520">
+              <PathIcon Data="{StaticResource IconCheck}" Width="28" Height="28" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+              <TextBlock Text="Nothing is waiting" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
+                         Text="New photos with a capture time show up here after you add them to the library, until they are records of a study or set aside. Screenshots are left out." />
+            </StackPanel>
+          </Panel>
+        </Border>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Classes="cmd" Content="Open the study" Command="{Binding OpenStudyCommand}" />
+          <Button x:Name="InboxClose" Classes="cmd" Content="Close" Command="{Binding CloseCommand}" MinWidth="100" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

@@ -211,6 +211,24 @@ public sealed class FigureSpecViewModel : ObservableObject
         set => Set(Spec.ToYear, int.TryParse(value, out var y) && y is > 1800 and < 2200 ? y : null, (s, v) => s.ToYear = v);
     }
 
+    // ----- 0.14.0: published records, monitoring -----
+
+    public bool KnownRecords { get => Spec.KnownRecords; set => Set(Spec.KnownRecords, value, (s, v) => s.KnownRecords = v); }
+    public bool StatusSymbols { get => Spec.StatusSymbols; set => Set(Spec.StatusSymbols, value, (s, v) => s.StatusSymbols = v); }
+    public bool LatestPerSite { get => Spec.LatestPerSite; set => Set(Spec.LatestPerSite, value, (s, v) => s.LatestPerSite = v); }
+
+    public decimal SiteRadiusM
+    {
+        get => Spec.SiteRadiusM;
+        set => Set(Spec.SiteRadiusM, (int)Math.Clamp(value, 5, 2000), (s, v) => s.SiteRadiusM = v);
+    }
+
+    public decimal NoveltyKm
+    {
+        get => Spec.NoveltyKm;
+        set => Set(Spec.NoveltyKm, (int)Math.Clamp(value, 1, 200), (s, v) => s.NoveltyKm = v);
+    }
+
     public string Caption
     {
         get => Spec.Caption ?? "";

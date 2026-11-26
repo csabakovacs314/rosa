@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             x:Class="Rosa.Desktop.Views.FigureTimeBar"
+             x:DataType="vm:FiguresViewModel">
+  <!-- 0.14.0, spread over time: the map up to a year, play through the years, save as an animation. Shown when the records span years. -->
+  <Border Classes="card" Padding="8" IsVisible="{Binding HasYears}">
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+      <TextBlock Classes="label" Text="Over time" VerticalAlignment="Center" />
+      <Button x:Name="PlayButton" Grid.Column="1" Classes="cmd" Content="{Binding PlayText}" Command="{Binding PlayYearsCommand}" MinWidth="64"
+              ToolTip.Tip="Step the map through the years, about one a second" AutomationProperties.Name="{Binding PlayText, StringFormat='{}{0} the years'}" />
+      <Slider x:Name="YearSlider" Grid.Column="2" Minimum="{Binding YearMin}" Maximum="{Binding YearMax}" Value="{Binding SliderYear}"
+              TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" VerticalAlignment="Center"
+              AutomationProperties.Name="Show the records up to this year" ToolTip.Tip="The map as it was up to a year. Right end: all years. Left and right arrow keys step one year." />
+      <TextBlock x:Name="YearLabel" Grid.Column="3" Text="{Binding YearText}" VerticalAlignment="Center" MinWidth="150" />
+      <Button Grid.Column="4" Classes="cmd" Content="Save animation..." Command="{Binding SaveAnimationCommand}"
+              ToolTip.Tip="An animated GIF, one frame for each year, for PowerPoint, Google Slides or a web page" />
+    </Grid>
+  </Border>
+</UserControl>

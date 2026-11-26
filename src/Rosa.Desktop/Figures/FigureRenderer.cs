@@ -29,6 +29,41 @@ public sealed class FigureInput
         Marks != null && Marks.TryGetValue(group, out var m) ? m : null;
 
     public bool HasMarks => Marks is { Count: > 0 } && !string.IsNullOrEmpty(MarkNote);
+
+    /// <summary>0.14.0: published records (GBIF), drawn as small grey dots under the study's records when the figure asks for them.</summary>
+    public IReadOnlyList<KnownRecord>? Known { get; init; }
+
+    /// <summary>A large label on the map ("2021"): the frames of the spread animation.</summary>
+    public string? Stamp { get; init; }
+
+    /// <summary>Species that stay in the legend even with no record shown (animation frames keep one legend).</summary>
+    public IReadOnlyList<string>? LegendGroups { get; init; }
+
+    /// <summary>The published records this figure shows: its species and years, none when the option is off.</summary>
+    public IEnumerable<KnownRecord> KnownShown(string? onlyGroup = null, int? upToYear = null)
+    {
+        if (Known == null || !Spec.KnownRecords || Locator)
+        {
+            yield break;
+        }
+
+        var to = upToYear ?? Spec.ToYear;
+        foreach (var k in Known)
+        {
+            if (Spec.HiddenGroups.Contains(k.Group, StringComparer.OrdinalIgnoreCase) ||
+                onlyGroup != null && !string.Equals(k.Group, onlyGroup, StringComparison.OrdinalIgnoreCase) ||
+                to != null && (k.Year == null || k.Year > to) ||
+                Spec.FromYear != null && (k.Year == null || k.Year < Spec.FromYear))
+            {
+                continue; // an undated record cannot be put on a map of "up to this year"
+            }
+
+            yield return k;
+        }
+    }
+
+    /// <summary>The legend explains present, treated and no longer found.</summary>
+    public bool ShowsStatus => Spec.StatusSymbols && !Locator && Points.Any(p => p.Status != SiteStatus.Present);
 }
 
 /// <summary>One map of the figure: where it sits on the page and how positions map onto it.</summary>
@@ -63,6 +98,9 @@ public sealed class FigureLayout
     public HashSet<(int Z, int X, int Y)> Tiles { get; } = new();
     public int MissingTiles { get; set; }
     public List<(SKRect Rect, FigurePoint Point)> Markers { get; } = new();
+
+    /// <summary>Published records drawn inside the first map.</summary>
+    public int KnownDrawn { get; set; }
 }
 
 public static class Mercator
@@ -196,6 +234,20 @@ public static class FigureRenderer
             }
         }
 
+        // animation frames: every species of the whole series, so the legend does not jump
+        if (input.LegendGroups != null)
+        {
+            for (var i = 0; i < input.Groups.Count; i++)
+            {
+                if (!counts.ContainsKey(input.Groups[i].Name) && input.LegendGroups.Contains(input.Groups[i].Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    list.Add((input.Groups[i], i, 0));
+                }
+            }
+
+            list.Sort((a, b) => a.Item2.CompareTo(b.Item2));
+        }
+
         // groups without a style yet (should not happen, but never lose points)
         foreach (var name in counts.Keys.Where(k => !input.Groups.Any(g => string.Equals(g.Name, k, StringComparison.OrdinalIgnoreCase))))
         {
@@ -256,6 +308,13 @@ public static class FigureRenderer
             DrawGraticule(c, geo, sw, ne, s, pal);
         }
 
+        // 0.14.0: published records (GBIF) as small grey dots, under the study's own records
+        var knownHere = DrawKnown(c, input, panel, geo, multi);
+        if (first)
+        {
+            layout.KnownDrawn = knownHere;
+        }
+
         // place names under the markers, markers on top
         var markerRects = new List<SKRect>();
         if (s.GridSquareKm <= 0)
@@ -304,7 +363,7 @@ public static class FigureRenderer
 
                 var shape = input.Locator ? MarkerShape.Circle : g.Style?.Shape ?? MarkerShape.Circle;
                 var fill = input.Locator ? new SKColor(0xC6, 0x28, 0x28) : g.Style != null ? FillOf(g.Style, g.Index, s.BlackAndWhite) : SKColors.Gray;
-                DrawMarker(c, shape, pt, (float)s.MarkerSizePt, fill, outline);
+                DrawMarker(c, shape, pt, (float)s.MarkerSizePt, fill, outline, s.StatusSymbols && !input.Locator ? p.Status : SiteStatus.Present);
                 var mr = new SKRect(pt.X - (float)s.MarkerSizePt / 2, pt.Y - (float)s.MarkerSizePt / 2, pt.X + (float)s.MarkerSizePt / 2, pt.Y + (float)s.MarkerSizePt / 2);
                 if (first)
                 {
@@ -371,7 +430,7 @@ public static class FigureRenderer
         {
             if (!multi && s.Legend && furniture.TryGetValue("legend", out var lr))
             {
-                DrawLegendBox(c, input, groups, lr);
+                DrawLegendBox(c, input, groups, lr, geo);
                 layout.Items["legend"] = lr;
             }
 
@@ -394,12 +453,119 @@ public static class FigureRenderer
             }
         }
 
+        if (first && !string.IsNullOrEmpty(input.Stamp) && !input.Locator)
+        {
+            using var sf = new SKFont(Bold.Value, font * 2.2f);
+            var tw = sf.MeasureText(input.Stamp);
+            var box = new SKRect(r.MidX - tw / 2 - 6, r.Top + 6, r.MidX + tw / 2 + 6, r.Top + 6 + font * 2.9f);
+            using var bg = Fill(SKColors.White.WithAlpha(235));
+            using var bd = Stroke(new SKColor(0x55, 0x55, 0x55), 0.5f);
+            using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
+            c.DrawRect(box, bg);
+            c.DrawRect(box, bd);
+            c.DrawText(input.Stamp, r.MidX, box.Bottom - font * 0.75f, SKTextAlign.Center, sf, ink);
+            layout.Items["stamp"] = box;
+        }
+
         c.Restore();
         if (s.Frame || multi)
         {
             using var fr = Stroke(SKColors.Black, 0.75f);
             c.DrawRect(r, fr);
         }
+    }
+
+    /// <summary>The published records of this panel (its species or its year), one dot per place. Returns how many are inside the map.</summary>
+    private static int DrawKnown(SKCanvas c, FigureInput input, FigurePanel panel, PanelGeometry geo, bool multi)
+    {
+        var s = input.Spec;
+        if (!s.KnownRecords || input.Known == null || input.Locator)
+        {
+            return 0;
+        }
+
+        string? onlyGroup = multi && s.Panels == SmallMultiples.ByGroup ? panel.Label : null;
+        int? upTo = multi && s.Panels == SmallMultiples.ByYear && int.TryParse(panel.Label, NumberStyles.Integer, CultureInfo.InvariantCulture, out var y) ? y : null;
+        var (fill, edge, width) = KnownLook(s);
+        var radius = KnownRadius(s);
+        using var f = Fill(fill);
+        using var st = Stroke(edge, width);
+        var seen = new HashSet<(int, int)>();
+        var n = 0;
+        foreach (var k in input.KnownShown(onlyGroup, upTo))
+        {
+            var pt = geo.ToPt(k.Latitude, k.Longitude);
+            if (!geo.Rect.Contains(pt))
+            {
+                continue;
+            }
+
+            n++;
+            if (!seen.Add(((int)Math.Round(pt.X * 2), (int)Math.Round(pt.Y * 2))))
+            {
+                continue; // many published records share one position (a grid square centre)
+            }
+
+            c.DrawCircle(pt, radius, f);
+            c.DrawCircle(pt, radius, st);
+        }
+
+        return n;
+    }
+
+    private static float KnownRadius(FigureSpec s) => Math.Max(1.1f, (float)s.MarkerSizePt * 0.24f);
+
+    private static (SKColor Fill, SKColor Edge, float Width) KnownLook(FigureSpec s) =>
+        s.BaseMap == BaseMapKind.Satellite ? (SKColors.White.WithAlpha(230), new SKColor(0x22, 0x22, 0x22), 0.4f)
+        : s.BlackAndWhite ? (SKColors.White, SKColors.Black, 0.5f)
+        : (new SKColor(0x7A, 0x7A, 0x7A), SKColors.White, 0.35f);
+
+    /// <summary>Published records inside the first map, for the legend entry.</summary>
+    private static int KnownInView(FigureInput input, PanelGeometry geo) =>
+        input.KnownShown().Count(k => geo.Rect.Contains(geo.ToPt(k.Latitude, k.Longitude)));
+
+    /// <summary>Legend rows after the species: the three status symbols, then the published records.</summary>
+    private static List<(string Kind, string Text)> ExtraLegend(FigureInput input, PanelGeometry? geo)
+    {
+        var list = new List<(string, string)>();
+        if (input.ShowsStatus)
+        {
+            list.Add(("present", "present"));
+            list.Add(("treated", "treated"));
+            list.Add(("gone", "no longer found"));
+        }
+
+        if (input.Spec.KnownRecords && input.Known is { Count: > 0 } && !input.Locator)
+        {
+            var n = geo != null ? KnownInView(input, geo) : input.KnownShown().Count();
+            list.Add(("known", input.Spec.LegendCounts ? $"Published records, GBIF (n = {n.ToString("N0", CultureInfo.InvariantCulture)})" : "Published records, GBIF"));
+        }
+
+        return list;
+    }
+
+    private static float DrawExtraEntry(SKCanvas c, (string Kind, string Text) e, FigureSpec s, float x, float midY, float font)
+    {
+        var ms = (float)s.MarkerSizePt;
+        var at = new SKPoint(x + ms / 2, midY);
+        if (e.Kind == "known")
+        {
+            var (fill, edge, width) = KnownLook(s);
+            using var f = Fill(fill);
+            using var st = Stroke(s.BaseMap == BaseMapKind.Satellite || s.BlackAndWhite ? edge : new SKColor(0x7A, 0x7A, 0x7A), width);
+            c.DrawCircle(at, KnownRadius(s), f);
+            c.DrawCircle(at, KnownRadius(s), st);
+        }
+        else
+        {
+            var status = e.Kind == "treated" ? SiteStatus.Treated : e.Kind == "gone" ? SiteStatus.Gone : SiteStatus.Present;
+            DrawMarker(c, MarkerShape.Circle, at, ms, new SKColor(0x55, 0x55, 0x55), new SKColor(0x1B, 0x1B, 0x1B), status);
+        }
+
+        using var rf = new SKFont(Regular.Value, font);
+        using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
+        c.DrawText(e.Text, x + ms + 5, midY + font * 0.35f, SKTextAlign.Left, rf, ink);
+        return ms + 5 + rf.MeasureText(e.Text);
     }
 
     private static bool SameMarker(SKRect o, SKPoint pt) => o.Contains(pt);
@@ -436,9 +602,9 @@ public static class FigureRenderer
             Place("north", s.NorthCorner, font * 2.0f, font * 3.4f);
         }
 
-        if (!multi && s.Legend && groups.Count > 0)
+        if (!multi && s.Legend && (groups.Count > 0 || ExtraLegend(input, geo).Count > 0))
         {
-            var (lw, lh) = LegendSize(input, groups);
+            var (lw, lh) = LegendSize(input, groups, geo);
             Place("legend", s.LegendCorner, lw, lh);
         }
 
@@ -462,7 +628,7 @@ public static class FigureRenderer
     private static string Label(GroupStyle g, int n, FigureSpec s, string? mark = null) =>
         (s.LegendCounts ? $"{g.Name} (n = {n})" : g.Name) + (mark != null ? " " + mark : "");
 
-    private static (float W, float H) LegendSize(FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups)
+    private static (float W, float H) LegendSize(FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups, PanelGeometry? geo = null)
     {
         var s = input.Spec;
         var font = (float)s.FontSizePt;
@@ -480,6 +646,12 @@ public static class FigureRenderer
         }
 
         var line = Math.Max(font * 1.35f, (float)s.MarkerSizePt + 3);
+        var extra = ExtraLegend(input, geo);
+        foreach (var e in extra)
+        {
+            w = Math.Max(w, (float)s.MarkerSizePt + 5 + rf.MeasureText(e.Text));
+        }
+
         var note = 0f;
         if (input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
         {
@@ -488,10 +660,10 @@ public static class FigureRenderer
             note = font * 1.3f;
         }
 
-        return (w + 12, font * 1.5f + groups.Count * line + note + 8);
+        return (w + 12, font * 1.5f + (groups.Count + extra.Count) * line + (extra.Count > 0 && groups.Count > 0 ? 3 : 0) + note + 8);
     }
 
-    private static void DrawLegendBox(SKCanvas c, FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups, SKRect box)
+    private static void DrawLegendBox(SKCanvas c, FigureInput input, List<(GroupStyle Style, int Index, int Count)> groups, SKRect box, PanelGeometry? geo = null)
     {
         var s = input.Spec;
         var font = (float)s.FontSizePt;
@@ -507,6 +679,18 @@ public static class FigureRenderer
         foreach (var g in groups)
         {
             DrawLegendEntry(c, g, s, box.Left + 6, y + line / 2, font, input.MarkOf(g.Style.Name));
+            y += line;
+        }
+
+        var extra = ExtraLegend(input, geo);
+        if (extra.Count > 0 && groups.Count > 0)
+        {
+            y += 3;
+        }
+
+        foreach (var e in extra)
+        {
+            DrawExtraEntry(c, e, s, box.Left + 6, y + line / 2, font);
             y += line;
         }
 
@@ -576,6 +760,18 @@ public static class FigureRenderer
             x += ew;
         }
 
+        foreach (var e in ExtraLegend(input, null))
+        {
+            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(e.Text) + 14;
+            if (x + ew > avail && x > 0)
+            {
+                rows++;
+                x = 0;
+            }
+
+            x += ew;
+        }
+
         if (s.Legend && input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
         {
             rows++; // the footnote under the entries
@@ -606,6 +802,19 @@ public static class FigureRenderer
                 }
 
                 DrawLegendEntry(c, g, s, x, y, font, mark);
+                x += ew;
+            }
+
+            foreach (var e in ExtraLegend(input, null))
+            {
+                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(e.Text) + 14;
+                if (x + ew > band.Left + avail && x > band.Left)
+                {
+                    x = band.Left;
+                    y += line;
+                }
+
+                DrawExtraEntry(c, e, s, x, y, font);
                 x += ew;
             }
 
@@ -943,14 +1152,39 @@ public static class FigureRenderer
 
     // ----- Markers and text -----
 
-    public static void DrawMarker(SKCanvas c, MarkerShape shape, SKPoint at, float size, SKColor fill, SKColor outline)
+    /// <summary>
+    /// A symbol. Monitoring status reads without colour: filled (present), a white centre (treated),
+    /// hollow with a heavier outline (no longer found).
+    /// </summary>
+    public static void DrawMarker(SKCanvas c, MarkerShape shape, SKPoint at, float size, SKColor fill, SKColor outline, SiteStatus status = SiteStatus.Present)
     {
         using var path = MarkerPath(shape, at, size);
+        if (status == SiteStatus.Gone)
+        {
+            using var white = Fill(SKColors.White);
+            // the species colour moves to the outline; a dark hairline keeps it visible on any map
+            using var edge = Stroke(outline, Math.Max(0.9f, size * 0.26f));
+            using var colour = Stroke(Luminance(fill) > 0.8 ? outline : fill, Math.Max(0.6f, size * 0.17f));
+            c.DrawPath(path, white);
+            c.DrawPath(path, edge);
+            c.DrawPath(path, colour);
+            return;
+        }
+
         using var f = Fill(fill);
         using var st = Stroke(outline, Math.Max(0.5f, size * 0.09f));
         c.DrawPath(path, f);
         c.DrawPath(path, st);
+        if (status == SiteStatus.Treated)
+        {
+            using var dot = Fill(SKColors.White);
+            using var ring = Stroke(outline, Math.Max(0.3f, size * 0.05f));
+            c.DrawCircle(at, size * 0.19f, dot);
+            c.DrawCircle(at, size * 0.19f, ring);
+        }
     }
+
+    private static double Luminance(SKColor c) => (0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue) / 255;
 
     private static SKPath MarkerPath(MarkerShape shape, SKPoint at, float size)
     {

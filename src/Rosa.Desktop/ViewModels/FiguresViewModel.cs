@@ -382,6 +382,50 @@ public sealed partial class RecordItem : ObservableObject
 
     internal void SpeciesChanged() => OnPropertyChanged(nameof(StatusText));
 
+    // ----- 0.14.0: monitoring status, the stand and its visits, the nearest published record -----
+
+    public IReadOnlyList<string> StatusNames => SiteStatusText.Names;
+
+    /// <summary>0 present, 1 treated, 2 no longer found.</summary>
+    public int StatusIndex
+    {
+        get => (int)Record.Status;
+        set
+        {
+            if (value is >= 0 and <= 2 && value != (int)Record.Status)
+            {
+                Record.Status = (SiteStatus)value;
+                _owner.RecordEdited(this, groupsChanged: false);
+                StatusChanged();
+            }
+        }
+    }
+
+    public string FoundText => SiteStatusText.Name(Record.Status);
+
+    internal void StatusChanged()
+    {
+        OnPropertyChanged(nameof(StatusIndex));
+        OnPropertyChanged(nameof(FoundText));
+    }
+
+    /// <summary>"Stand 3, visit 2 of 3"; "Stand 3" when it was visited once.</summary>
+    public string SiteText
+    {
+        get
+        {
+            var s = _owner.SiteOf(Record.Id);
+            return s.Site == 0 ? "" : s.Visits > 1 ? $"Stand {s.Site}, visit {s.Visit} of {s.Visits}" : $"Stand {s.Site}";
+        }
+    }
+
+    internal void SiteChanged() => OnPropertyChanged(nameof(SiteText));
+
+    /// <summary>Distance to the nearest published record of the species (GBIF), or "none within 10 km".</summary>
+    public string NearestKnownText => _owner.NoveltyOf(Resolved);
+
+    internal void KnownChanged() => OnPropertyChanged(nameof(NearestKnownText));
+
     public string PositionText => string.Create(CultureInfo.InvariantCulture, $"{Resolved.Latitude:0.00000}, {Resolved.Longitude:0.00000}");
     public string GridRefText => Record.OriginalPosition ?? GridRef.Format(Resolved.Latitude, Resolved.Longitude, 8) ?? "";
     public string PlaceText => PlaceIndex.Shared.Nearest(Resolved.Latitude, Resolved.Longitude)?.Display ?? "";
@@ -394,6 +438,8 @@ public sealed partial class RecordItem : ObservableObject
         OnPropertyChanged(nameof(GridRefText));
         OnPropertyChanged(nameof(PlaceText));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(NearestKnownText));
+        OnPropertyChanged(nameof(SiteText));
     }
 }
 
@@ -672,6 +718,8 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         _records = repo.GetRecords(s.Id);
         _styles = repo.EnsureGroupStyles(s.Id);
         Resolve();
+        StopPlaying();
+        LoadKnown();
         Figures.Clear();
         var figs = repo.GetFigures(s.Id);
         if (figs.Count == 0)
@@ -825,7 +873,12 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
 
     private void FitArea(FigureSpec s)
     {
-        var pts = FigureData.Points(_resolved, s, _styles);
+        // the area holds the records of every year up to the last: the year slider and the animation then show the
+        // same map filling up, instead of a map that jumps
+        var all = s.ToYear == null && !s.LatestPerSite ? s : s.Clone();
+        all.ToYear = null;
+        all.LatestPerSite = false;
+        var pts = FigureData.Points(_resolved, all, _styles);
         var (lat, lon, w) = FigureData.FitArea(pts.Select(p => (p.Latitude, p.Longitude)).ToList(), PanelAspect(s));
         (s.CentreLat, s.CentreLon, s.WidthKm) = (lat, lon, w);
         Spec?.AreaChanged();
@@ -861,6 +914,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
 
     private void Resolve()
     {
+        _resolvedVersion++;
         var photos = _main.AllPhotos.ToDictionary(p => p.Id);
         _resolved = FigureData.Resolve(_records, id => photos.TryGetValue(id, out var p) && p.HasLocation
             ? (p.Record.Latitude!.Value, p.Record.Longitude!.Value, p.Record.TakenLocal)
@@ -870,6 +924,10 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
     private void RebuildPoints()
     {
         _points = CurrentSpec == null ? new List<FigurePoint>() : FigureData.Points(_resolved, CurrentSpec, _styles);
+        RebuildSites();
+        RebuildYears();
+        OnPropertyChanged(nameof(NoveltyText));
+        OnPropertyChanged(nameof(HasNovelty));
         var numbers = _points.ToDictionary(p => p.RecordId, p => p.Number);
         foreach (var r in Records)
         {
@@ -1385,7 +1443,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         }
 
         var (marks, note) = InvasiveMarks(s);
-        return new FigureInput { Spec = s, Points = _points, Groups = _styles, Marks = marks, MarkNote = note };
+        return new FigureInput { Spec = s, Points = _points, Groups = _styles, Marks = marks, MarkNote = note, Known = _known };
     }
 
     /// <summary>
@@ -1421,7 +1479,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
     public FigureInput? CurrentInput => BuildInput();
 
     public string DefaultCaption => CurrentSpec is { } s
-        ? FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "")
+        ? FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "") + KnownCaption(s)
         : "";
 
     public string CaptionText => string.IsNullOrWhiteSpace(CurrentSpec?.Caption) ? DefaultCaption : CurrentSpec!.Caption!;
@@ -1505,7 +1563,8 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
 
         try
         {
-            FigureExport.SaveTable(_points, path, CaptionText);
+            FigureExport.SaveTable(_points, path, CaptionText,
+                HasKnown && !dwc ? p => Novelty.Text(p.Latitude, p.Longitude, p.Group, _known, _knownFetches, CurrentSpec?.NoveltyKm ?? 10) : null);
             _main.LastOutput = path;
             _main.ShowMessage($"Saved {Path.GetFileName(path)}.", dwc ? "Darwin Core columns: occurrenceID, scientificName, eventDate, decimalLatitude, decimalLongitude and more." : "The numbers match the numbers on the map (turn on Numbers).",
                 warning: false, "Open", _main.OpenLastOutputCommand);

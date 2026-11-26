@@ -7,7 +7,7 @@
 ; to %LOCALAPPDATA%\ROSA at its first start and keeps the old one as a backup.
 
 #ifndef AppVersion
-  #define AppVersion "0.13.0"
+  #define AppVersion "0.14.0"
 #endif
 #ifndef ExeDir
   #define ExeDir "..\publish\portable"

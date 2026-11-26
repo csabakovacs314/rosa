@@ -71,6 +71,7 @@ public sealed partial class MainViewModel
     private void CloseFigures()
     {
         Figures.Flush();
+        Figures.StopPlaying();
         Figures.Wizard.IsOpen = false;
         IsFiguresOpen = false;
     }

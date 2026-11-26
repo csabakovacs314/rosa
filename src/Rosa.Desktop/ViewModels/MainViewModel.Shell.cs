@@ -115,6 +115,7 @@ public sealed partial class MainViewModel
     public string AboutText =>
         $"ROSA {AppPaths.Version} (Reads Origin, Spots Alterations). Idea by Csaba Kovacs. Free for research, teaching and non-profit use. " +
         $"Checks version {Core.Checks.AuthenticityEngine.Version}. " + Core.Species.SpeciesIndex.Credits + " " +
+        "Published records on figures: GBIF.org occurrence search, fetched only when you ask for them (the species and a map area are sent; no account is needed). " +
         "Place names: GeoNames (CC BY 4.0). Maps: OpenStreetMap contributors (ODbL), OpenTopoMap (CC BY-SA), " +
         "Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0, contains modified Copernicus data). Icons: Material Design Icons (Apache 2.0). " +
         "Plant recognition: the image-based plant species identification service used is based on the Pl@ntNet recognition API, " +

@@ -88,6 +88,78 @@ public sealed class StudyRecord
     public string? Abundance { get; set; }
 
     public string? Habitat { get; set; }
+
+    /// <summary>0.14.0, monitoring: what was found at this visit. Revisits of the same stand are records near each other.</summary>
+    public SiteStatus Status { get; set; }
+}
+
+/// <summary>What a visit to a stand found. "Gone" is a record of absence: looked for and not found.</summary>
+public enum SiteStatus
+{
+    Present = 0,
+    Treated = 1,
+    Gone = 2,
+}
+
+public static class SiteStatusText
+{
+    public static readonly string[] Names = { "Present", "Treated", "No longer found" };
+
+    public static string Name(SiteStatus s) => Names[(int)s];
+
+    /// <summary>Reads a status as people write it in tables: "treated", "sprayed 2025", "eradicated", "absent", "not found".</summary>
+    public static SiteStatus Parse(string? text)
+    {
+        var t = (text ?? "").Trim().ToLowerInvariant();
+        if (t.Length == 0)
+        {
+            return SiteStatus.Present;
+        }
+
+        if (GoneWords.Any(w => t.Contains(w, StringComparison.Ordinal)))
+        {
+            return SiteStatus.Gone;
+        }
+
+        return TreatedWords.Any(w => t.Contains(w, StringComparison.Ordinal)) ? SiteStatus.Treated : SiteStatus.Present;
+    }
+
+    private static readonly string[] GoneWords = { "gone", "absent", "not found", "no longer", "eradicated", "none found", "not present", "extinct", "cleared" };
+    private static readonly string[] TreatedWords = { "treat", "spray", "controlled", "cut", "pulled", "removed", "managed", "herbicide", "dug", "mown" };
+}
+
+/// <summary>0.14.0: a published record of a species near the study (from GBIF), drawn as a small grey dot behind the study's own records.</summary>
+public sealed class KnownRecord
+{
+    public string Group { get; set; } = "";
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public int? Year { get; set; }
+
+    /// <summary>The GBIF occurrence key: https://www.gbif.org/occurrence/{key}.</summary>
+    public long GbifKey { get; set; }
+
+    /// <summary>The dataset the record was published in. GBIF asks users to cite the datasets used.</summary>
+    public string? DatasetKey { get; set; }
+}
+
+/// <summary>When and for which area the published records of one species were fetched.</summary>
+public sealed class KnownFetch
+{
+    public string Group { get; set; } = "";
+    public long TaxonKey { get; set; }
+    public string? MatchedName { get; set; }
+    public DateTime FetchedUtc { get; set; }
+    public double South { get; set; }
+    public double West { get; set; }
+    public double North { get; set; }
+    public double East { get; set; }
+
+    /// <summary>Records GBIF has in the area (may be more than were fetched).</summary>
+    public int Total { get; set; }
+
+    public int Fetched { get; set; }
+    public bool Truncated => Fetched < Total;
 }
 
 /// <summary>A figure: what to show and how it looks. Kept as JSON so new options never need a schema change.</summary>
@@ -193,6 +265,23 @@ public sealed class FigureSpec
     public int BlurKm { get; set; }
 
     public string? Caption { get; set; }
+
+    // ----- 0.14.0 -----
+
+    /// <summary>Small grey dots for the published records fetched from GBIF.</summary>
+    public bool KnownRecords { get; set; }
+
+    /// <summary>A record with no published record of its species within this many km is worth a mention.</summary>
+    public int NoveltyKm { get; set; } = 10;
+
+    /// <summary>Monitoring: symbols filled (present), with a white centre (treated) or hollow (no longer found).</summary>
+    public bool StatusSymbols { get; set; }
+
+    /// <summary>Monitoring: one symbol per stand, showing its latest visit.</summary>
+    public bool LatestPerSite { get; set; }
+
+    /// <summary>Records of one species within this distance are visits to the same stand.</summary>
+    public int SiteRadiusM { get; set; } = 50;
 
     private static readonly JsonSerializerOptions Json = new()
     {

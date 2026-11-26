@@ -13,7 +13,7 @@
             <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
           </Border>
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="The columns were guessed. Change any that are wrong: the nearest town below shows at once whether the positions are right." />
-          <Grid ColumnDefinitions="Auto,*,24,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+          <Grid ColumnDefinitions="Auto,*,24,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
             <TextBlock Text="Species or group" VerticalAlignment="Center" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding GroupColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Species column" />
             <TextBlock Grid.Column="3" Text="Date" VerticalAlignment="Center" />
@@ -38,8 +38,11 @@
             <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding AbundanceColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Abundance column" ToolTip.Tip="How many or how much: a count, an area, a DAFOR or Domin value" />
             <TextBlock Grid.Row="5" Grid.Column="3" Text="Habitat" VerticalAlignment="Center" />
             <ComboBox Grid.Row="5" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding HabitatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Habitat column" />
-            <TextBlock Grid.Row="6" Text="Positions are in" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Coordinate system" />
+            <TextBlock Grid.Row="6" Text="Status" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding StatusColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Status column"
+                      ToolTip.Tip="For monitoring: present, treated (sprayed, cut, removed) or no longer found (absent, eradicated). Empty cells count as present." />
+            <TextBlock Grid.Row="7" Text="Positions are in" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Coordinate system" />
           </Grid>
           <Border Classes="card" Padding="0">
             <StackPanel>

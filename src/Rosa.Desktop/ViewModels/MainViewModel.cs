@@ -1105,6 +1105,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Figures.Picker.IsOpen = false;
         }
+        else if (_inbox is { IsOpen: true })
+        {
+            _inbox.IsOpen = false;
+        }
         else if (Figures.Import.IsOpen)
         {
             Figures.Import.IsOpen = false;

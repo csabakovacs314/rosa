@@ -81,6 +81,12 @@ public sealed partial class TableImportViewModel : ObservableObject
     partial void OnDeterminerColumnChanged(int value) => Reread();
     partial void OnAbundanceColumnChanged(int value) => Reread();
     partial void OnHabitatColumnChanged(int value) => Reread();
+
+    /// <summary>0.14.0: present, treated or no longer found.</summary>
+    [ObservableProperty]
+    private int _statusColumn;
+
+    partial void OnStatusColumnChanged(int value) => Reread();
     partial void OnCoordinateIndexChanged(int value) => Reread();
 
     public void Load(string path)
@@ -125,6 +131,7 @@ public sealed partial class TableImportViewModel : ObservableObject
         DeterminerColumn = m.Determiner + 1;
         AbundanceColumn = m.Abundance + 1;
         HabitatColumn = m.Habitat + 1;
+        StatusColumn = m.Status + 1;
         CoordinateIndex = 0;
         _loading = false;
         Reread();
@@ -136,6 +143,7 @@ public sealed partial class TableImportViewModel : ObservableObject
         Group = GroupColumn - 1, Latitude = LatColumn - 1, Longitude = LonColumn - 1, GridRef = RefColumn - 1, Easting = EastColumn - 1,
         Northing = NorthColumn - 1, Date = DateColumn - 1, Note = NoteColumn - 1, Coordinates = (CoordinateKind)CoordinateIndex,
         Recorder = RecorderColumn - 1, Determiner = DeterminerColumn - 1, Abundance = AbundanceColumn - 1, Habitat = HabitatColumn - 1,
+        Status = StatusColumn - 1,
     };
 
     private IReadOnlyList<ImportedRow> _rows = Array.Empty<ImportedRow>();
