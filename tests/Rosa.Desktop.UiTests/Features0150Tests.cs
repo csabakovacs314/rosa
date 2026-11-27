@@ -109,6 +109,12 @@ public class Features0150Tests
 
     private static void End(Env e)
     {
+        // no work of this test may run into the next one (the headless harness then fails it)
+        e.Vm.FieldDays.Close();
+        e.Vm.FieldDays.Screen.Close();
+        var idle = e.Vm.FieldDays.WhenIdle();
+        Ui.WaitFor(() => idle.IsCompleted, 30000);
+        Ui.Pump(10);
         PlantNetClient.HandlerOverride = null;
         GbifClient.HandlerOverride = null;
         MainWindow.UrlOpener = null;

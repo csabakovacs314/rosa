@@ -193,6 +193,8 @@ public sealed partial class FieldDayViewModel : ObservableObject
     private readonly FieldDaysViewModel _owner;
     private List<(string Species, double Lat, double Lon, long? PhotoId)> _known = new();
     private CancellationTokenSource? _cts;
+    private CancellationTokenSource _life = new();
+    private readonly List<Task> _background = new();
     private int _mapVersion;
     private (PlantItem Plant, FieldPlant Before, List<(PhotoItemViewModel Photo, string? Species, SpeciesSource Source, double? Score)> Photos)? _undo;
 
@@ -211,6 +213,28 @@ public sealed partial class FieldDayViewModel : ObservableObject
 
     /// <summary>For tests: no reference pictures are downloaded.</summary>
     public static bool NoPictures { get; set; }
+
+    /// <summary>
+    /// Finishes when the map drawing and the offline preparation started so far have ended (tests wait for this
+    /// before closing, so no work of one test runs into the next).
+    /// </summary>
+    public Task WhenIdle()
+    {
+        lock (_background)
+        {
+            _background.RemoveAll(t => t.IsCompleted);
+            return Task.WhenAll(_background.ToArray());
+        }
+    }
+
+    private void Track(Task t)
+    {
+        lock (_background)
+        {
+            _background.RemoveAll(x => x.IsCompleted);
+            _background.Add(t);
+        }
+    }
 
     public ObservableCollection<PlantItem> Plants { get; } = new();
     public ObservableCollection<FieldPhotoItem> PlantPhotos { get; } = new();
@@ -350,6 +374,11 @@ public sealed partial class FieldDayViewModel : ObservableObject
     public void Open(FieldDay day)
     {
         _cts?.Cancel();
+        if (_life.IsCancellationRequested)
+        {
+            _life = new CancellationTokenSource();
+        }
+
         Day = day;
         _main.Settings.LastFieldDayId = day.Id;
         Studies.Clear();
@@ -368,7 +397,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
         IsOpen = true;
         Selected = Plants.FirstOrDefault(p => p.NoName) ?? Plants.FirstOrDefault();
         RenderMap();
-        _ = PrepareOfflineAsync();
+        Track(PrepareOfflineAsync());
     }
 
     /// <summary>Plants from the stored photos and decisions; stops as in the 0.14 inbox (45 minutes or 500 m).</summary>
@@ -625,7 +654,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
                 Suggestions.Add(item);
                 if (key <= 3)
                 {
-                    _ = LoadPicturesAsync(item);
+                    Track(LoadPicturesAsync(item));
                 }
             }
         }
@@ -1185,6 +1214,8 @@ public sealed partial class FieldDayViewModel : ObservableObject
     public void Close()
     {
         _cts?.Cancel();
+        _life.Cancel();
+        _mapVersion++;
         IsOpen = false;
         _main.RefreshHome();
     }
@@ -1251,14 +1282,15 @@ public sealed partial class FieldDayViewModel : ObservableObject
             return;
         }
 
-        _ = Task.Run(async () =>
+        var life = _life.Token;
+        Track(Task.Run(async () =>
         {
             if (delayMs > 0)
             {
                 await Task.Delay(delayMs).ConfigureAwait(false);
             }
 
-            for (var attempt = 0; attempt < 2 && v == _mapVersion; attempt++)
+            for (var attempt = 0; attempt < 2 && v == _mapVersion && !life.IsCancellationRequested; attempt++)
             {
                 var (bmp, layout) = FigureRenderer.Raster(input, 2f);
                 byte[] bytes;
@@ -1269,9 +1301,14 @@ public sealed partial class FieldDayViewModel : ObservableObject
                     bytes = data.ToArray();
                 }
 
+                if (life.IsCancellationRequested || v != _mapVersion)
+                {
+                    return;
+                }
+
                 await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    if (v == _mapVersion)
+                    if (v == _mapVersion && !life.IsCancellationRequested)
                     {
                         using var ms = new MemoryStream(bytes);
                         MapImage = new Bitmap(ms);
@@ -1282,14 +1319,14 @@ public sealed partial class FieldDayViewModel : ObservableObject
                     return;
                 }
 
-                var failed = await TileFetcher.Shared.EnsureAsync(input.Spec.BaseMap, layout.Tiles.ToList()).ConfigureAwait(false);
+                var failed = await TileFetcher.Shared.EnsureAsync(input.Spec.BaseMap, layout.Tiles.ToList(), null, life).ConfigureAwait(false);
                 if (failed == layout.Tiles.Count)
                 {
                     input.Spec.BaseMap = BaseMapKind.Plain;
                     input.Spec.PlaceLabels = true;
                 }
             }
-        });
+        }));
     }
 
     /// <summary>
@@ -1303,6 +1340,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
             return;
         }
 
+        var life = _life.Token;
         var tilesOk = true;
         var tiles = new HashSet<(int, int, int)>();
         try
@@ -1323,13 +1361,18 @@ public sealed partial class FieldDayViewModel : ObservableObject
             });
             if (tiles.Count > 0)
             {
-                var failed = await TileFetcher.Shared.EnsureAsync(BaseMapKind.Street, tiles.ToList());
+                var failed = await TileFetcher.Shared.EnsureAsync(BaseMapKind.Street, tiles.ToList(), null, life);
                 tilesOk = failed == 0;
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or OperationCanceledException)
         {
             tilesOk = false;
+        }
+
+        if (life.IsCancellationRequested)
+        {
+            return;
         }
 
         var nearbyOk = day.Nearby.Count > 0;
@@ -1338,7 +1381,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
             try
             {
                 using var gbif = new GbifClient();
-                var found = await gbif.NearbySpeciesAsync(c.Lat, c.Lon, FieldHelp.NearbyKm);
+                var found = await gbif.NearbySpeciesAsync(c.Lat, c.Lon, FieldHelp.NearbyKm, ct: life);
                 var names = new List<NearbySpecies>();
                 if (SpeciesIndex.Shared is { IsReady: true } ix)
                 {
@@ -1364,6 +1407,10 @@ public sealed partial class FieldDayViewModel : ObservableObject
             catch (GbifException)
             {
                 nearbyOk = false;
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
         }
 

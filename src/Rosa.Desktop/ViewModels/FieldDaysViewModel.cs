@@ -1150,6 +1150,17 @@ public sealed partial class FieldDaysViewModel : ObservableObject
         IsOpen = false;
     }
 
+    /// <summary>Finishes when the listing, the preview and the field day screen's work have ended (for tests).</summary>
+    public async Task WhenIdle()
+    {
+        for (var i = 0; i < 200 && (IsBusy || IsPreviewing); i++)
+        {
+            await Task.Delay(25);
+        }
+
+        await Screen.WhenIdle();
+    }
+
     private void CancelWork()
     {
         _cts?.Cancel();
