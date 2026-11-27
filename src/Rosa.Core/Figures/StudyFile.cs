@@ -49,6 +49,7 @@ public static class StudyFile
                 Group = r.Group, Latitude = r.Latitude, Longitude = r.Longitude, Date = r.Date, Note = r.Note, Source = r.Source,
                 OriginalPosition = r.OriginalPosition, UncertaintyM = r.UncertaintyM, Visible = r.Visible,
                 Recorder = r.Recorder, Determiner = r.Determiner, Abundance = r.Abundance, Habitat = r.Habitat, Status = r.Status,
+                Qualifier = r.Qualifier, IdRemarks = r.IdRemarks,
                 // the colleague does not have the photo: keep a note of which one it was
                 PhotoId = r.PhotoId,
             }).ToList(),
@@ -108,6 +109,7 @@ public static class StudyFile
             Source = r.Source.StartsWith("Photo:", StringComparison.Ordinal) ? "Sent photo:" + r.Source["Photo:".Length..] : r.Source,
             OriginalPosition = r.OriginalPosition, UncertaintyM = r.UncertaintyM, Visible = r.Visible,
             Recorder = r.Recorder, Determiner = r.Determiner, Abundance = r.Abundance, Habitat = r.Habitat, Status = r.Status,
+                Qualifier = r.Qualifier, IdRemarks = r.IdRemarks,
         }).ToList());
         foreach (var f in content.Figures)
         {

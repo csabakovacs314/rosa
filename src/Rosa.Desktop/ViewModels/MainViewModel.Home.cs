@@ -194,7 +194,7 @@ public sealed partial class MainViewModel
             ? "Start with step 1. Every step can be opened at any time; the numbers show what is still to do."
             : "Every step can be opened at any time. The numbers show what is still to do.";
 
-        RefreshInboxLine();
+        RefreshFieldDaysLine();
 
         // go on with the study last opened in Figures, if it has records
         var last = withRecords.FirstOrDefault(x => x.Study.Id == Settings.FigureStudyId);

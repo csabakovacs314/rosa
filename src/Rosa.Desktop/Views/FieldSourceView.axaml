@@ -1,0 +1,235 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rosa.Desktop.ViewModels"
+             xmlns:sys="using:System"
+             x:Class="Rosa.Desktop.Views.FieldSourceView"
+             x:DataType="vm:FieldDaysViewModel">
+  <!-- 0.15.0, field days: the dialog that opens first (Esc goes back a step, then closes).
+       Step 1: where the photos are. Step 2: which field work, with a preview. Then the copy, with Cancel. -->
+  <Panel Background="{DynamicResource ScrimBrush}">
+    <Border MaxWidth="900" MaxHeight="820" Margin="32" Padding="20" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="FieldTitle" Classes="h1" Text="{Binding Title}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding StepText}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <Panel Margin="0,0,12,0">
+
+            <!-- step 1: where -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsWhere}">
+              <StackPanel Spacing="6" IsVisible="{Binding HasRecent}">
+                <TextBlock Text="Your field days" FontWeight="SemiBold" />
+                <ItemsControl x:Name="RecentDays" ItemsSource="{Binding Recent}" AutomationProperties.Name="Your field days">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RecentDayItem">
+                      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="cmd" Content="Open" Command="{Binding OpenCommand}" MinHeight="32" AutomationProperties.Name="{Binding OpenName}"
+                                ToolTip.Tip="Opens the field day as you left it; its photos are on this PC" />
+                        <Button Grid.Column="2" Classes="cmd" Content="Forget..." Command="{Binding ForgetCommand}" MinHeight="32" AutomationProperties.Name="{Binding ForgetName}"
+                                ToolTip.Tip="Takes it off this list. Photos, copies and records stay." />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <StackPanel Spacing="6">
+                <TextBlock Text="A new field day: where are the photos?" FontWeight="SemiBold" />
+                <ItemsControl x:Name="SourcePlaces" ItemsSource="{Binding Places}" AutomationProperties.Name="Places found on this PC">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SourceItem">
+                      <Button Classes="cmd" Command="{Binding ChooseCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Padding="12,8"
+                              AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Path}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                          <PathIcon Data="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel>
+                  <Button x:Name="PickFieldFolder" Classes="cmd" Command="{Binding PickFolderCommand}" Margin="0,0,8,8" ToolTip.Tip="Any folder: on this PC, a USB stick, a synced cloud folder">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconFolder}" /><TextBlock Text="Folder on this PC..." VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button x:Name="PickFieldZip" Classes="cmd" Command="{Binding PickZipCommand}" Margin="0,0,8,8" ToolTip.Tip="A zip downloaded from Google Drive, OneDrive, Dropbox or iCloud (all parts of a split download are taken)">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconOpen}" /><TextBlock Text="Zip file..." VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                  <Button x:Name="FieldFromLibrary" Classes="cmd" Command="{Binding ChooseLibraryCommand}" Margin="0,0,8,8" ToolTip.Tip="Photos you added to the library before (the 0.14 inbox)">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconImage}" /><TextBlock Text="Photos already in ROSA" VerticalAlignment="Center" /></StackPanel>
+                  </Button>
+                </WrapPanel>
+              </StackPanel>
+
+              <Border Classes="card" Padding="14">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Google Drive" FontWeight="SemiBold" />
+                  <TextBlock x:Name="DriveText" Text="{Binding DriveText}" TextWrapping="Wrap" Classes="secondary" />
+                  <WrapPanel>
+                    <Button x:Name="DownloadFromDrive" Classes="cmd" Command="{Binding DownloadFromDriveCommand}" Margin="0,0,8,0"
+                            ToolTip.Tip="Opens drive.google.com in your browser. Download the field day's folder there; ROSA takes the zip from Downloads by itself.">
+                      <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconExport}" /><TextBlock Text="Download from Drive" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button Classes="cmd" Content="About Drive for desktop" Command="{Binding OpenDriveForDesktopCommand}" IsVisible="{Binding !HasDriveForDesktop}"
+                            ToolTip.Tip="Google's free PC app shows Drive as a drive letter; ROSA then reads the folder directly, without downloading zips" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+
+              <Border Classes="card" Padding="14">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Does your phone's upload keep the location?" FontWeight="SemiBold" />
+                  <TextBlock Classes="secondary" TextWrapping="Wrap"
+                             Text="Some ways of uploading remove it, and they differ between phones. Take one photo outdoors, upload it the usual way, and let ROSA look at it." />
+                  <Button x:Name="CheckUploadPhoto" Classes="cmd" Content="Check one uploaded photo..." Command="{Binding CheckPhotoCommand}" HorizontalAlignment="Left" />
+                  <ContentControl Content="{Binding}" IsVisible="{Binding HasUploadResult}">
+                    <ContentControl.ContentTemplate>
+                      <DataTemplate x:DataType="vm:FieldDaysViewModel">
+                        <Border Padding="10,8" CornerRadius="6" BorderThickness="1"
+                                Background="{DynamicResource InfoBarBrush}" BorderBrush="{DynamicResource InfoBarBorderBrush}">
+                          <StackPanel Spacing="4">
+                            <TextBlock x:Name="UploadHeadline" Text="{Binding UploadHeadline}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding UploadDetail}" TextWrapping="Wrap" FontSize="12" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                  </ContentControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- step 2: which field work -->
+            <StackPanel Spacing="14" IsVisible="{Binding IsWhich}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <StackPanel>
+                  <TextBlock x:Name="SourceLabelText" Text="{Binding SourceLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding SourcePath}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourcePath}" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="cmd" Content="Change source" Command="{Binding BackCommand}" VerticalAlignment="Center" />
+              </Grid>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasListing}">
+                <ProgressBar IsIndeterminate="True" Width="40" Height="4" MinHeight="4" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" AutomationProperties.Name="Reading the source" />
+                <TextBlock x:Name="ListingLine" Grid.Column="1" Text="{Binding ListingText}" TextWrapping="Wrap" Classes="secondary" />
+              </Grid>
+              <CheckBox Content="Only photos that are not a record of a study yet" IsChecked="{Binding OnlyNotRecords}" IsVisible="{Binding IsLibrarySource}" />
+
+              <StackPanel Spacing="6">
+                <TextBlock Text="Days with photos" FontWeight="SemiBold" />
+                <ItemsControl x:Name="DayChips" ItemsSource="{Binding Days}" AutomationProperties.Name="Days with photos">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DayChip">
+                      <ToggleButton Classes="cmd" Content="{Binding Text}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding PickCommand}" Margin="0,0,6,6" MinHeight="32"
+                                    AutomationProperties.Name="{Binding AccessibleName}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                <TextBlock Text="Dates" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                  <ComboBox x:Name="DateModeBox" ItemsSource="{Binding DateModes}" SelectedIndex="{Binding DateMode}" MinWidth="150" AutomationProperties.Name="Dates" />
+                  <CalendarDatePicker x:Name="OneDayPicker" SelectedDate="{Binding Day}" IsVisible="{Binding IsOneDay}" AutomationProperties.Name="The day" Width="170" />
+                  <CalendarDatePicker SelectedDate="{Binding FromDate}" IsVisible="{Binding IsRange}" AutomationProperties.Name="From" Width="170" />
+                  <TextBlock Text="to" VerticalAlignment="Center" IsVisible="{Binding IsRange}" />
+                  <CalendarDatePicker SelectedDate="{Binding ToDate}" IsVisible="{Binding IsRange}" AutomationProperties.Name="To" Width="170" />
+                </StackPanel>
+                <CheckBox Grid.Row="1" x:Name="UseAreaBox" Content="Only in an area" IsChecked="{Binding UseArea}" VerticalAlignment="Top" Margin="0,4,0,0"
+                          ToolTip.Tip="For a day with several places: keeps the photos within a distance of a point. Photos without a location stay when taken during the field work." />
+                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="8" IsVisible="{Binding UseArea}">
+                  <WrapPanel>
+                    <ComboBox ItemsSource="{Binding KnownAreas}" SelectedItem="{Binding KnownArea}" PlaceholderText="A known place..." MinWidth="260" Margin="0,0,8,6"
+                              AutomationProperties.Name="A known place: favourite places, studies, earlier field days" />
+                    <Button Classes="cmd" Content="Middle of these photos" Command="{Binding AreaFromPhotosCommand}" Margin="0,0,8,6"
+                            ToolTip.Tip="The middle of the photos found for these dates becomes the centre of the area" />
+                  </WrapPanel>
+                  <WrapPanel>
+                    <TextBlock Text="Latitude" VerticalAlignment="Center" Margin="0,0,6,6" />
+                    <TextBox Text="{Binding AreaLat}" Width="120" Margin="0,0,12,6" AutomationProperties.Name="Latitude of the middle of the area" Watermark="51.88530" />
+                    <TextBlock Text="Longitude" VerticalAlignment="Center" Margin="0,0,6,6" />
+                    <TextBox Text="{Binding AreaLon}" Width="120" Margin="0,0,12,6" AutomationProperties.Name="Longitude of the middle of the area" Watermark="-8.58740" />
+                    <TextBlock Text="Within" VerticalAlignment="Center" Margin="0,0,6,6" />
+                    <ComboBox ItemsSource="{Binding Radii}" SelectedItem="{Binding AreaRadiusM}" MinWidth="110" Margin="0,0,0,6" AutomationProperties.Name="Distance from the middle">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="sys:Double">
+                          <TextBlock Text="{Binding Converter={x:Static vm:FieldConverters.Metres}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </WrapPanel>
+                  <TextBlock Text="{Binding AreaError}" IsVisible="{Binding HasAreaError}" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+              </Grid>
+
+              <Border Padding="12,10" CornerRadius="6" Background="{DynamicResource ControlSurfaceBrush}" IsVisible="{Binding HasPreview}">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <ProgressBar IsIndeterminate="True" Width="40" Height="4" MinHeight="4" IsVisible="{Binding IsPreviewing}" VerticalAlignment="Center" AutomationProperties.Name="Looking at the photos" />
+                    <TextBlock x:Name="PreviewLine" Grid.Column="1" Text="{Binding PreviewText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasPreviewWarning}">
+                    <PathIcon Data="{StaticResource IconAlert}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    <TextBlock x:Name="PreviewWarningLine" Grid.Column="1" Text="{Binding PreviewWarning}" TextWrapping="Wrap" FontSize="12" />
+                  </Grid>
+                  <Button Classes="cmd" Content="Check the newest photo" Command="{Binding CheckNewestCommand}" IsVisible="{Binding IsFolderSource}" HorizontalAlignment="Left"
+                          ToolTip.Tip="Reads the photo saved last in this folder and says whether its location survived the upload" />
+                  <ContentControl Content="{Binding}" IsVisible="{Binding HasUploadResult}">
+                    <ContentControl.ContentTemplate>
+                      <DataTemplate x:DataType="vm:FieldDaysViewModel">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding UploadHeadline}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding UploadDetail}" TextWrapping="Wrap" FontSize="12" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                  </ContentControl>
+                </StackPanel>
+              </Border>
+
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                <TextBlock Text="Name" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <TextBox x:Name="DayNameBox" Grid.Column="1" Text="{Binding DayName}" AutomationProperties.Name="Name of the field day" Watermark="Sat 21 Nov 2026, Ballincollig" />
+                <TextBlock Grid.Row="1" Text="Recorder" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Recorder}" AutomationProperties.Name="Recorder" Watermark="Who took the photos (goes into the records)" />
+              </Grid>
+            </StackPanel>
+
+            <!-- waiting for the zip from the browser -->
+            <StackPanel Spacing="12" IsVisible="{Binding IsWaiting}">
+              <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" AutomationProperties.Name="Waiting for the download" />
+              <TextBlock x:Name="WaitLine" Text="{Binding WaitText}" TextWrapping="Wrap" />
+              <TextBlock Classes="secondary" TextWrapping="Wrap"
+                         Text="Drive packs the folder into a zip (large folders into several zips) and your browser saves it into Downloads. ROSA notices when the download has finished. Nothing is uploaded." />
+              <Button Classes="cmd" Content="Choose the zip myself..." Command="{Binding PickZipCommand}" HorizontalAlignment="Left"
+                      ToolTip.Tip="If your browser saves downloads somewhere else" />
+            </StackPanel>
+
+            <!-- copying -->
+            <StackPanel Spacing="10" IsVisible="{Binding IsCopying}">
+              <ProgressBar Minimum="0" Maximum="{Binding ProgressTotal}" Value="{Binding ProgressDone}" Height="8" AutomationProperties.Name="Copying the photos" />
+              <TextBlock x:Name="CopyLine" Text="{Binding ProgressText}" />
+            </StackPanel>
+          </Panel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <Button Grid.Column="1" x:Name="FieldCancel" Classes="cmd" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="100"
+                  ToolTip.Tip="Goes back a step (Esc). Nothing is changed." />
+          <Button Grid.Column="2" x:Name="CopyAndScan" Classes="cmd accent" Content="{Binding CopyText}" Command="{Binding CopyAndScanCommand}" IsVisible="{Binding IsWhich}" MinWidth="180"
+                  ToolTip.Tip="Copies the photos unchanged into their own folder, adds them to the library and opens the field day" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Panel>
+</UserControl>

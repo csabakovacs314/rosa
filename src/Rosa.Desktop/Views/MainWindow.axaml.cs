@@ -812,8 +812,17 @@ public partial class MainWindow : Window, IUiServices
         }
     }
 
+    /// <summary>For tests: receives the addresses that would open in the browser.</summary>
+    public static Action<string>? UrlOpener { get; set; }
+
     public void OpenUrl(string url)
     {
+        if (UrlOpener is { } open)
+        {
+            open(url);
+            return;
+        }
+
         try
         {
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });

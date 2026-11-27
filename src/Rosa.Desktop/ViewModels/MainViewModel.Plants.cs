@@ -421,6 +421,83 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
+    /// 0.15.0, field days: up to 5 photos of one plant in one request, each with the organ it shows, with Pl@ntNet's
+    /// reference pictures. The answer is kept on each photo (one group). Returns a message when there is nothing to show.
+    /// </summary>
+    internal async Task<string?> IdentifyPlantAsync(IReadOnlyList<(PhotoItemViewModel Photo, string Organ)> photos, CancellationToken ct)
+    {
+        var flora = string.IsNullOrWhiteSpace(Settings.PlantNetFlora) ? "all" : Settings.PlantNetFlora;
+        var group = photos.Take(PlantNetClient.MaxImages).ToList();
+        if (group.Count == 0)
+        {
+            return "This plant has no photo.";
+        }
+
+        string? message = null;
+        try
+        {
+            using var client = new PlantNetClient(Settings.PlantNetKey!);
+            var images = await Task.Run(() => group.Select(g => new PlantNetImage(PlantNetPictures.Prepare(g.Photo.FilePath).Jpeg, g.Organ)).ToList(), ct);
+            var groupId = group.Count > 1 ? Guid.NewGuid().ToString("N") : null;
+            var organ = group.Select(g => g.Organ).Distinct().Count() == 1 ? group[0].Organ : "mixed";
+            PlantIdentification id;
+            try
+            {
+                var answer = await client.IdentifyAsync(images, flora, false, "en", 5, ct, relatedImages: true);
+                id = new PlantIdentification
+                {
+                    WhenUtc = DateTime.UtcNow, Project = flora, Organ = organ, PredictedOrgan = answer.PredictedOrgan, Engine = answer.Engine,
+                    PhotosTogether = group.Count, Group = groupId, Suggestions = answer.Suggestions.ToList(),
+                };
+                if (answer.Remaining is { } r)
+                {
+                    Settings.PlantNetRemaining = r;
+                    Settings.PlantNetRemainingDay = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                }
+
+                if (answer.Suggestions.Count == 0)
+                {
+                    message = "Pl@ntNet has no suggestion for these pictures.";
+                }
+            }
+            catch (PlantNetException ex) when (ex.Problem == PlantNetProblem.NoPlantFound)
+            {
+                id = new PlantIdentification { WhenUtc = DateTime.UtcNow, Project = flora, Organ = organ, PhotosTogether = group.Count, Group = groupId };
+                message = "Pl@ntNet found no plant in these pictures. A closer picture of a leaf or flower works best.";
+            }
+
+            foreach (var g in group)
+            {
+                g.Photo.Record.PlantId = id;
+                g.Photo.SpeciesChanged();
+            }
+
+            Repository.SaveSpecies(group.Select(g => g.Photo.Record).ToList());
+        }
+        catch (PlantNetException ex)
+        {
+            message = ex.Message;
+            if (ex.Problem == PlantNetProblem.DailyLimit)
+            {
+                Settings.PlantNetRemaining = 0;
+                Settings.PlantNetRemainingDay = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            message = "Stopped.";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ImageMagick.MagickException)
+        {
+            message = $"A picture could not be read: {ex.Message}";
+        }
+
+        OnPropertyChanged(nameof(PlantNetRemainingText));
+        OnPropertyChanged(nameof(HasPlantNetRemaining));
+        return message;
+    }
+
+    /// <summary>
     /// 0.14.1: one photo asked from another place than the photo details (the "Name the species" dialog of Maps for
     /// papers). The suggestions are kept on the photo as always. Returns a message when there is nothing to show.
     /// </summary>

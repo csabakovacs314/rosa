@@ -49,6 +49,41 @@ public sealed partial class PhotoMetadataReader
         return rec;
     }
 
+    /// <summary>
+    /// 0.15.0: the same for a photo that is not a file yet (an entry of a zip downloaded from a cloud drive). The
+    /// stream must be seekable; the record has the given name and size but no path.
+    /// </summary>
+    public PhotoRecord Read(Stream stream, string fileName, long size)
+    {
+        var rec = new PhotoRecord { FileName = Path.GetFileName(fileName), FileSize = size };
+        IReadOnlyList<MeDirectory> dirs;
+        try
+        {
+            stream.Position = 0;
+            dirs = ImageMetadataReader.ReadMetadata(stream);
+        }
+        catch (Exception ex) when (ex is ImageProcessingException or IOException)
+        {
+            rec.ReadError = ex.Message;
+            return rec;
+        }
+
+        Fill(rec, dirs);
+        stream.Position = 0;
+        var head = new byte[2];
+        if (stream.Read(head, 0, 2) == 2 && head[0] == 0xFF && head[1] == 0xD8)
+        {
+            stream.Position = 0;
+            rec.Jpeg = JpegInspector.Read(stream);
+            if (rec.Jpeg is { Width: > 0, Height: > 0 } j)
+            {
+                (rec.Width, rec.Height) = (j.Width, j.Height);
+            }
+        }
+
+        return rec;
+    }
+
     internal static void Fill(PhotoRecord rec, IReadOnlyList<MeDirectory> dirs)
     {
         var fileType = dirs.OfType<FileTypeDirectory>().FirstOrDefault();

@@ -7,7 +7,7 @@ namespace Rosa.Core.Figures;
 public sealed record FigurePoint(int Number, string Group, double Latitude, double Longitude, DateTime? Date, string? Note,
     string Source, string? OriginalPosition, double? UncertaintyM, long RecordId,
     string? Recorder = null, string? Determiner = null, string? Abundance = null, string? Habitat = null,
-    SiteStatus Status = SiteStatus.Present, int Site = 0, int Visit = 1, int Visits = 1);
+    SiteStatus Status = SiteStatus.Present, int Site = 0, int Visit = 1, int Visits = 1, string? Qualifier = null, string? IdRemarks = null);
 
 /// <summary>A filled grid square of a presence map.</summary>
 public sealed record FigureSquare(string Group, (double Lat, double Lon)[] Corners, int Records);
@@ -32,6 +32,7 @@ public static class FigureData
                     Date = p.Taken ?? r.Date, Note = r.Note, Source = r.Source, OriginalPosition = r.OriginalPosition,
                     UncertaintyM = r.UncertaintyM, Visible = r.Visible,
                     Recorder = r.Recorder, Determiner = r.Determiner, Abundance = r.Abundance, Habitat = r.Habitat, Status = r.Status,
+                    Qualifier = r.Qualifier, IdRemarks = r.IdRemarks,
                 });
             }
             else
@@ -75,7 +76,8 @@ public static class FigureData
             var site = sites.TryGetValue(r.Id, out var v) ? v : default;
             return new FigurePoint(++n, r.Group, lat, lon, r.Date, r.Note, r.Source, r.OriginalPosition,
                 spec.BlurKm > 0 ? spec.BlurKm * 1000 / Math.Sqrt(2) : r.UncertaintyM, r.Id,
-                r.Recorder, r.Determiner, r.Abundance, r.Habitat, r.Status, site.Site, Math.Max(1, site.Visit), Math.Max(1, site.Visits));
+                r.Recorder, r.Determiner, r.Abundance, r.Habitat, r.Status, site.Site, Math.Max(1, site.Visit), Math.Max(1, site.Visits),
+                r.Qualifier, r.IdRemarks);
         }).ToList();
     }
 
@@ -394,7 +396,8 @@ public static class DarwinCore
         var sb = new StringBuilder();
         sb.AppendLine("occurrenceID,basisOfRecord,scientificName,acceptedNameUsage,taxonID,family,eventDate,decimalLatitude,decimalLongitude,geodeticDatum," +
                       "coordinateUncertaintyInMeters,verbatimCoordinates,countryCode,recordedBy,identifiedBy,organismQuantity,habitat," +
-                      "establishmentMeans,degreeOfEstablishment,occurrenceRemarks,datasetName,associatedMedia,occurrenceStatus");
+                      "establishmentMeans,degreeOfEstablishment,occurrenceRemarks,datasetName,associatedMedia,occurrenceStatus," +
+                      "identificationQualifier,identificationRemarks");
         var checks = new Dictionary<string, Species.NameCheck>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in points)
         {
@@ -423,7 +426,8 @@ public static class DarwinCore
             var remark = p.Status == SiteStatus.Treated ? (string.IsNullOrWhiteSpace(p.Note) ? "treated" : "treated; " + p.Note) : p.Note ?? "";
             sb.Append(CultureInfo.InvariantCulture, $"{Esc(remark)},{Esc(datasetName)},");
             sb.Append(p.Source.StartsWith("Photo", StringComparison.Ordinal) ? Esc(p.Source[(p.Source.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim()) : "");
-            sb.AppendLine(p.Status == SiteStatus.Gone ? ",absent" : ",present");
+            sb.Append(p.Status == SiteStatus.Gone ? ",absent" : ",present");
+            sb.AppendLine(CultureInfo.InvariantCulture, $",{Esc(p.Qualifier ?? "")},{Esc(p.IdRemarks ?? "")}");
         }
 
         return sb.ToString();

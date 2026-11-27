@@ -110,6 +110,20 @@ public static class FigureExport
             extra += 3;
         }
 
+        // 0.15.0: names from field days can be a best guess (cf.) and say how they were found
+        if (points.Any(p => !string.IsNullOrEmpty(p.Qualifier) || !string.IsNullOrEmpty(p.IdRemarks)))
+        {
+            ws.Cell(1, extra + 1).Value = "Qualifier";
+            ws.Cell(1, extra + 2).Value = "How the name was found";
+            for (var i = 0; i < points.Count; i++)
+            {
+                ws.Cell(i + 2, extra + 1).Value = points[i].Qualifier ?? "";
+                ws.Cell(i + 2, extra + 2).Value = points[i].IdRemarks ?? "";
+            }
+
+            extra += 2;
+        }
+
         if (nearestKnown != null)
         {
             ws.Cell(1, extra + 1).Value = "Nearest published record of the species (GBIF)";

@@ -136,6 +136,42 @@ public sealed class GbifClient : IDisposable
         return (fetch, records);
     }
 
+    /// <summary>
+    /// 0.15.0, field days: the plant species GBIF has published records of near a place, with how many records each
+    /// (one request, counted by GBIF: occurrence search with limit 0 and a speciesKey facet). Only the place is sent.
+    /// </summary>
+    public async Task<List<(long SpeciesKey, int Records)>> NearbySpeciesAsync(double lat, double lon, double radiusKm, int max = 150, CancellationToken ct = default)
+    {
+        var box = GeoMath.Box(new[] { (lat, lon) }, radiusKm);
+        var url = string.Create(CultureInfo.InvariantCulture,
+            $"{BaseUrl}occurrence/search?kingdomKey=6&hasCoordinate=true&hasGeospatialIssue=false&occurrenceStatus=PRESENT" +
+            $"&decimalLatitude={box.S:0.#####},{box.N:0.#####}&decimalLongitude={box.W:0.#####},{box.E:0.#####}" +
+            $"&limit=0&facet=speciesKey&speciesKey.facetLimit={Math.Clamp(max, 1, 1000)}");
+        using var doc = await GetAsync(url, ct).ConfigureAwait(false);
+        var list = new List<(long, int)>();
+        if (doc.RootElement.TryGetProperty("facets", out var facets) && facets.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var f in facets.EnumerateArray())
+            {
+                if (!f.TryGetProperty("counts", out var counts) || counts.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (var c in counts.EnumerateArray())
+                {
+                    var name = Text(c, "name");
+                    if (long.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var key) && Long(c, "count") is { } n)
+                    {
+                        list.Add((key, (int)Math.Min(n, int.MaxValue)));
+                    }
+                }
+            }
+        }
+
+        return list;
+    }
+
     private async Task<JsonDocument> GetAsync(string url, CancellationToken ct)
     {
         HttpResponseMessage response;

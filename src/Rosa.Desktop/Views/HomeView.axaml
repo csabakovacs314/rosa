@@ -43,19 +43,19 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- 0.14.0: the field day inbox, only when photos are waiting -->
+      <!-- 0.15.0: field days (0.14 inbox): from Google Drive, a folder, a zip, an SD card or the library -->
       <StackPanel Spacing="12" Margin="0,-12,12,0">
-      <Border x:Name="InboxCard" Classes="card" Padding="16" IsVisible="{Binding HasInbox}">
+      <Border x:Name="FieldDaysCard" Classes="card" Padding="16">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
           <Border Width="44" Height="44" CornerRadius="8" Background="{DynamicResource SelectedBrush}" VerticalAlignment="Center">
             <PathIcon Data="{StaticResource IconCalendar}" Width="22" Height="22" Foreground="{DynamicResource AccentTextBrush}" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-            <TextBlock Text="Field day inbox" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock x:Name="InboxLine" Text="{Binding InboxText}" Classes="body2" FontSize="13" TextWrapping="Wrap" />
+            <TextBlock Text="Field days" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="FieldDaysLine" Text="{Binding FieldDaysText}" Classes="body2" FontSize="13" TextWrapping="Wrap" />
           </StackPanel>
-          <Button x:Name="OpenInboxButton" Grid.Column="2" Classes="cmd" Content="Open the inbox" Command="{Binding OpenInboxCommand}" MinHeight="40" VerticalAlignment="Center"
-                  ToolTip.Tip="New photos sorted into visits: name the species and add each visit to a study with one button" />
+          <Button x:Name="OpenFieldDaysButton" Grid.Column="2" Classes="cmd" Content="Open field days" Command="{Binding OpenFieldDaysCommand}" MinHeight="40" VerticalAlignment="Center"
+                  ToolTip.Tip="Asks where the photos of the field day are, copies them for offline work, groups them into plants and helps name each one" />
         </Grid>
       </Border>
 

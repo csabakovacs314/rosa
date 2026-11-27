@@ -185,10 +185,21 @@ public class Features0110Tests
 
         vm.GoHomeCommand.Execute(null);
         Check("home");
-        vm.OpenInboxCommand.Execute(null);
-        Assert.True(vm.Inbox.HasVisits);
-        Check("field day inbox");
-        vm.Inbox.CloseCommand.Execute(null);
+        // 0.15.0: field days, both steps of the dialog and the screen
+        var fd = vm.FieldDays;
+        vm.OpenFieldDaysCommand.Execute(null);
+        Assert.True(fd.IsWhere);
+        Check("field days: where");
+        await fd.ChooseLibraryCommand.ExecuteAsync(null);
+        Assert.True(Ui.WaitFor(() => !fd.IsBusy && !fd.IsPreviewing && fd.CanCopy, 20000), fd.PreviewText);
+        fd.UseArea = true;
+        Check("field days: which");
+        fd.UseArea = false;
+        Assert.True(Ui.WaitFor(() => !fd.IsPreviewing && fd.CanCopy, 20000), fd.PreviewText);
+        await fd.CopyAndScanCommand.ExecuteAsync(null);
+        Assert.True(Ui.WaitFor(() => fd.Screen.IsOpen, 20000));
+        Check("field day screen");
+        fd.Screen.Close();
         vm.GoToLibraryCommand.Execute(null);
         Check("library");
         vm.ShowGridCommand.Execute(null);

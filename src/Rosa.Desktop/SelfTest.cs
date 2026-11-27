@@ -208,6 +208,41 @@ public static class SelfTest
                 var visits = Core.Field.VisitGrouper.Group(photos.Where(p => p.TakenLocal != null && p.Source != Core.Models.SourceKind.ScreenshotOrGraphic));
                 Check(visits.Count > 0 && visits.Sum(v => v.Photos.Count) > 0, $"field day inbox: {visits.Sum(v => v.Photos.Count)} photos in {visits.Count} visits");
 
+                // 0.15.0: a field day from a folder (as from Google Drive for desktop) and from a zip, copied unchanged
+                {
+                    var drive = Path.Combine(work, "My Drive", "Field days");
+                    Directory.CreateDirectory(drive);
+                    foreach (var f in Directory.EnumerateFiles(samples).Where(Core.Util.SupportedFiles.IsSupported))
+                    {
+                        File.Copy(f, Path.Combine(drive, Path.GetFileName(f)));
+                    }
+
+                    var found = Core.Field.FieldSources.Find(work, _ => null, Array.Empty<Core.Field.DriveEntry>());
+                    Check(found.Any(f => f.Kind == Core.Field.SourcePlaceKind.GoogleDrive), "Google Drive for desktop folder found by name");
+                    using var reader = new Core.Field.FieldSourceReader(Core.Field.FieldSourceKind.Folder, new[] { drive });
+                    var cands = reader.List();
+                    var days = Core.Field.FieldScanner.Days(reader, cands);
+                    var dayWith = days.OrderByDescending(d => d.Value).First().Key;
+                    var picked = Core.Field.FieldScanner.Select(reader, cands, new Core.Field.FieldFilter(dayWith, dayWith, null), _ => null);
+                    var copyTo = Path.Combine(work, "Field days", Core.Field.FieldDay.FolderName(dayWith, "Self-test"));
+                    var made = Core.Field.FieldScanner.Copy(reader, picked, copyTo);
+                    var same = made.All(f => picked.Chosen.Any(c => c.Sha256 == Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))));
+                    Check(made.Count == picked.Chosen.Count && same && made.Count > 0,
+                        $"field day of {Core.Field.FieldFilter.Day(dayWith)}: {made.Count} photos copied unchanged ({picked.Text})");
+
+                    var zip = Path.Combine(work, "Field days-selftest-001.zip");
+                    System.IO.Compression.ZipFile.CreateFromDirectory(drive, zip);
+                    var pickup = new Core.Field.ZipPickup(work, DateTime.UtcNow.AddMinutes(-1)) { Settle = TimeSpan.Zero };
+                    pickup.Check(DateTime.UtcNow);
+                    var zips = pickup.Check(DateTime.UtcNow.AddSeconds(1));
+                    using var zreader = new Core.Field.FieldSourceReader(Core.Field.FieldSourceKind.Zip, zips ?? new List<string>());
+                    var zpicked = Core.Field.FieldScanner.Select(zreader, zreader.List(), new Core.Field.FieldFilter(dayWith, dayWith, null), _ => null);
+                    Check(zips?.Count == 1 && zpicked.Chosen.Count == picked.Chosen.Count, $"zip download picked up and read ({zpicked.Chosen.Count} photos of the day inside)");
+                    var upload = Core.Field.UploadCheck.Evaluate(new Core.Metadata.PhotoMetadataReader().Read(Path.Combine(samples, "phone_dublin.jpg")));
+                    Check(upload.Ok, "upload check: a phone photo keeps its location");
+                    Check(Core.Field.NameDate.From("PXL_20261121_101233123.jpg") == new DateOnly(2026, 11, 21), "date read from a phone's file name");
+                }
+
                 var cobh = Core.Figures.GridRef.Parse("W 7570 6870");
                 Check(cobh != null && Core.Places.PlaceIndex.Shared.Nearest(cobh.Latitude, cobh.Longitude)?.Name is "Cobh" or "Passage West" or "Carrigaline" or "Ringaskiddy" or "Monkstown",
                     $"Irish grid reference W 7570 6870 lands near {Core.Places.PlaceIndex.Shared.Nearest(cobh!.Latitude, cobh.Longitude)?.Name}");
@@ -241,7 +276,7 @@ public static class SelfTest
                 balsamPhoto.Species = "Impatiens glandulifera";
                 balsamPhoto.SpeciesSource = Core.Models.SpeciesSource.You;
                 repo.SaveSpecies(new[] { balsamPhoto });
-                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 7)");
+                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 8)");
                 var copy = PlantNetPictures.Prepare(balsamPhoto.FilePath);
                 using var ms = new MemoryStream(copy.Jpeg);
                 var dirs = MetadataExtractor.ImageMetadataReader.ReadMetadata(ms);

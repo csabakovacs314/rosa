@@ -628,6 +628,18 @@ public sealed class SpeciesIndex
         return new NameCheck(NameMatch.NotFound, text, null, null, Close(c, key));
     }
 
+    /// <summary>0.15.0: a name by its GBIF taxon key (for the species GBIF counts near a place); null when not a plant here.</summary>
+    public PlantName? NameOf(long gbifKey)
+    {
+        if (!_ready)
+        {
+            return null;
+        }
+
+        using var c = Open();
+        return ById(c, gbifKey);
+    }
+
     private static PlantName? ById(SqliteConnection c, long id)
     {
         using var cmd = c.CreateCommand();

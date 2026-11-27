@@ -951,7 +951,8 @@
       <views:TableImportView DataContext="{Binding Figures.Wizard.Import}" IsVisible="{Binding IsOpen}" />
       <views:TableImportView x:Name="TableImport" DataContext="{Binding Figures.Import}" IsVisible="{Binding IsOpen}" />
       <views:LibraryPickerView x:Name="LibraryPicker" DataContext="{Binding Figures.Picker}" IsVisible="{Binding IsOpen}" />
-      <views:InboxView x:Name="InboxSheet" DataContext="{Binding Inbox}" IsVisible="{Binding IsOpen}" />
+      <views:FieldDayView x:Name="FieldDaySheet" DataContext="{Binding FieldDays.Screen}" IsVisible="{Binding IsOpen}" />
+      <views:FieldSourceView x:Name="FieldSourceSheet" DataContext="{Binding FieldDays}" IsVisible="{Binding IsOpen}" />
       <views:NameSpeciesView x:Name="NameSpeciesSheet" DataContext="{Binding Figures.Naming}" IsVisible="{Binding IsOpen}" />
       <views:OverlayViews />
 

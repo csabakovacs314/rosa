@@ -299,7 +299,7 @@ public sealed partial class FiguresViewModel
     }
 
     [RelayCommand]
-    private void OpenInbox() => _main.Inbox.Open();
+    private void OpenFieldDays() => _main.FieldDays.Open();
 
     // ----- Monitoring: status and stands -----
 

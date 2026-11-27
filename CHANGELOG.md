@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.15.0 (27 Nov 2026): field days, from Google Drive or any folder, with an identification helper
+
+- **Where are the photos?** Field days (Home, the command palette, Add photos in Maps for papers) open with a dialog
+  instead of the 0.14 inbox. It offers the places it finds on this PC by name: Google Drive for desktop (its drive
+  letter or mirrored folder), OneDrive, Dropbox and iCloud folders, and cameras, SD cards and phones that show up with
+  a DCIM folder; folders used before come first. Or: any folder, a zip file, or the photos already in the library.
+  ROSA only reads there; it never changes or deletes anything.
+- **Download from Drive** for PCs without Drive for desktop (colleagues on their own PCs): opens drive.google.com,
+  and when the folder is downloaded ROSA takes the zip from the Downloads folder by itself, all parts of a split
+  download, once the browser has finished. No Google sign-in, no Google Cloud project. Zips from OneDrive, Dropbox or
+  iCloud's websites work the same way ("Zip file...").
+- **Which field work?** The days that have photos, with how many ("Wed 14 Oct · 3"), the newest chosen already; or
+  dates from and to; or all dates; and "Only in an area" (a known place: favourite places, studies, earlier field
+  days; typed coordinates and a distance; or the middle of the photos found). Photos without a location stay when
+  taken within half an hour of one in the area. A preview says what will happen before anything is copied: "3 photos:
+  all with location. 111 KB will be copied to this PC", screenshots left out, photos already in ROSA.
+- **No needless downloads**: dates in file and folder names (PXL_20261121_..., IMG_20261121_..., a "2026-11-21"
+  folder) decide first, so photos of other days in a Drive or OneDrive folder that is online only are never opened.
+- **Copied for offline work**: the photos of the field day are copied unchanged (same bytes, same names) into
+  Field days\2026-10-14 Dublin\ next to the library (Settings, Field days: another folder), added to the library, and
+  the street map of the day and of each plant plus the species GBIF has records of nearby are kept on this PC.
+- **The field day screen**: the plants in time order, grouped into stops (45 minutes or 500 m) and plants (3 minutes
+  and 20 m: leaf, flower and habit pictures of one plant); split and join with buttons. The map of the day (no name
+  yet: grey dot, named: green square, this plant: orange triangle) switches to 300 m around the plant. The photos of
+  the plant, each with the organ it shows.
+- **Identification helper**: Pl@ntNet with all photos of the plant in one request (up to 5, with their organs) and
+  its reference pictures beside yours; "Seen here before" from your own named photos and records (this stand within
+  50 m, else within 1 km); "Recorded within 2 km" from GBIF (one request, only the place is sent); the invasive lists
+  of the place on the name and on each suggestion (icon and text, not colour alone). Each source keeps its own score.
+- **Decisions**: Use, Uncertain (cf.), Same as before, Not a record, Undo. Keys: Enter, 1 to 9 for a suggestion,
+  J/K next and previous plant, U, S, X, Ctrl+Z. The name goes onto the plant's photos too.
+- **Add N plants to the study**: one record per named plant with a location (its first located photo), with the
+  recorder, "cf." for best guesses and how the name was found. Records now have a qualifier and identification
+  remarks: in the library (schema 8), in .rosastudy files, in Excel ("Qualifier", "How the name was found") and in
+  Darwin Core (identificationQualifier, identificationRemarks).
+- **Upload check**: "Check one uploaded photo..." and "Check the newest photo" read a real photo and say whether its
+  location survived the way it was uploaded, with what to try on Android and on iPhone when it did not.
+- **Saved field days**: listed first in the dialog, open as they were left, "Check for new photos" adds photos
+  uploaded later to the same folder, "Forget..." takes one off the list (photos, copies and records stay).
+  Settings: open the last field day straight away.
+- Tests: core 259 (dates in names, filters, plant grouping, folder and zip sources, copies unchanged and once, cancel
+  leaves nothing, the zip pickup with parts and a running download, places found, the upload check, seen here,
+  GBIF facets, Pl@ntNet reference pictures, schema 8 and the upgrade, cf. through study files and Darwin Core);
+  UI: field day from Google Drive end to end, Download from Drive and the upload check, the library as a source;
+  the dialog and the screen are part of the accessibility audit (614 controls). Self-test: Drive folder found, a
+  field day copied unchanged, a zip picked up, the upload check, a date from a phone's file name.
+
 ## 0.14.1 (26 Nov 2026): the map follows the pointer, "Name the species", MP4 video
 
 - **Moving the map.** Until now the whole picture (map, legend, scale bar, inset) slid over the page while the mouse

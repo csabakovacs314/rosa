@@ -178,7 +178,7 @@ public sealed partial class PhotoRepository
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
             SELECT id, study_id, photo_id, grp, lat, lon, date, note, source, original_position, uncertainty_m, visible,
-                   recorder, determiner, abundance, habitat, status
+                   recorder, determiner, abundance, habitat, status, qualifier, id_remarks
             FROM study_records WHERE study_id = $id ORDER BY id
             """;
         cmd.Parameters.AddWithValue("$id", studyId);
@@ -205,6 +205,8 @@ public sealed partial class PhotoRepository
                 Abundance = r.IsDBNull(14) ? null : r.GetString(14),
                 Habitat = r.IsDBNull(15) ? null : r.GetString(15),
                 Status = (SiteStatus)Math.Clamp(r.GetInt32(16), 0, 2),
+                Qualifier = r.IsDBNull(17) ? null : r.GetString(17),
+                IdRemarks = r.IsDBNull(18) ? null : r.GetString(18),
             });
         }
 
@@ -222,13 +224,14 @@ public sealed partial class PhotoRepository
             cmd.CommandText = rec.Id == 0
                 ? """
                   INSERT INTO study_records(study_id, photo_id, grp, lat, lon, date, note, source, original_position, uncertainty_m, visible,
-                      recorder, determiner, abundance, habitat, status)
-                  VALUES ($s, $p, $g, $la, $lo, $d, $n, $src, $op, $u, $v, $rec, $det, $ab, $hab, $st); SELECT last_insert_rowid();
+                      recorder, determiner, abundance, habitat, status, qualifier, id_remarks)
+                  VALUES ($s, $p, $g, $la, $lo, $d, $n, $src, $op, $u, $v, $rec, $det, $ab, $hab, $st, $q, $idr); SELECT last_insert_rowid();
                   """
                 : """
                   UPDATE study_records SET photo_id = $p, grp = $g, lat = $la, lon = $lo, date = $d, note = $n, source = $src,
                       original_position = $op, uncertainty_m = $u, visible = $v,
-                      recorder = $rec, determiner = $det, abundance = $ab, habitat = $hab, status = $st WHERE id = $id; SELECT $id;
+                      recorder = $rec, determiner = $det, abundance = $ab, habitat = $hab, status = $st,
+                      qualifier = $q, id_remarks = $idr WHERE id = $id; SELECT $id;
                   """;
             cmd.Parameters.AddWithValue("$id", rec.Id);
             cmd.Parameters.AddWithValue("$s", rec.StudyId);
@@ -247,6 +250,8 @@ public sealed partial class PhotoRepository
             cmd.Parameters.AddWithValue("$ab", (object?)rec.Abundance ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$hab", (object?)rec.Habitat ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$st", (int)rec.Status);
+            cmd.Parameters.AddWithValue("$q", (object?)rec.Qualifier ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$idr", (object?)rec.IdRemarks ?? DBNull.Value);
             rec.Id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
         }
 

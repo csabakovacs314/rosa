@@ -786,7 +786,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task ImportPathsAsync(IReadOnlyList<string> paths) => ImportAsync(paths);
 
-    internal async Task ImportAsync(IReadOnlyCollection<string> paths, bool quiet = false)
+    internal async Task ImportAsync(IReadOnlyCollection<string> paths, bool quiet = false, bool silent = false)
     {
         _importCts = new CancellationTokenSource();
         IsImporting = true;
@@ -797,7 +797,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         ImportDone = 0;
         ImportTotal = 1;
-        ImportText = quiet ? "Adding new photos from a watched folder..." : "Looking for photos...";
+        ImportText = silent ? "Adding the field day's photos..." : quiet ? "Adding new photos from a watched folder..." : "Looking for photos...";
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var progress = new Progress<ImportProgress>(p =>
         {
@@ -812,7 +812,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var s = await _import.ImportAsync(paths, progress, _importCts.Token);
             Load();
-            if (quiet)
+            if (silent)
+            {
+                // the caller says what happened (field days open their own screen)
+            }
+            else if (quiet)
             {
                 if (s.Added > 0)
                 {
@@ -1109,9 +1113,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Figures.Naming.Close();
         }
-        else if (_inbox is { IsOpen: true })
+        else if (_fieldDays is { IsOpen: true })
         {
-            _inbox.IsOpen = false;
+            _fieldDays.CancelCommand.Execute(null);
+        }
+        else if (_fieldDays is { Screen.IsOpen: true })
+        {
+            _fieldDays.Screen.Close();
         }
         else if (Figures.Import.IsOpen)
         {

@@ -91,6 +91,12 @@ public sealed class StudyRecord
 
     /// <summary>0.14.0, monitoring: what was found at this visit. Revisits of the same stand are records near each other.</summary>
     public SiteStatus Status { get; set; }
+
+    /// <summary>0.15.0: "cf." when the name is a best guess that still needs checking (Darwin Core identificationQualifier).</summary>
+    public string? Qualifier { get; set; }
+
+    /// <summary>0.15.0: how the name was found, "Pl@ntNet 87 %, checked" (Darwin Core identificationRemarks).</summary>
+    public string? IdRemarks { get; set; }
 }
 
 /// <summary>What a visit to a stand found. "Gone" is a record of absence: looked for and not found.</summary>

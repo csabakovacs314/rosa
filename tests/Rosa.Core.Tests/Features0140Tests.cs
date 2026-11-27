@@ -243,11 +243,12 @@ public class Features0140Tests
         var recs = rows.Select((r, i) => { var x = r.ToRecord("t.csv", 1); x.Id = i + 1; return x; }).ToList();
         var pts = FigureData.Points(recs, new FigureSpec(), new[] { GroupDefaults.For("Reynoutria japonica", 0) });
         var lines = DarwinCore.Csv(pts, "t").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToList();
-        Assert.EndsWith(",occurrenceStatus", lines[0]);
-        Assert.EndsWith(",present", lines[1]);
+        // 0.15.0 added identificationQualifier and identificationRemarks after occurrenceStatus
+        Assert.EndsWith(",occurrenceStatus,identificationQualifier,identificationRemarks", lines[0]);
+        Assert.EndsWith(",present,,", lines[1]);
         Assert.Contains(",treated,", lines[1]);
-        Assert.EndsWith(",absent", lines[2]);
-        Assert.EndsWith(",present", lines[3]);
+        Assert.EndsWith(",absent,,", lines[2]);
+        Assert.EndsWith(",present,,", lines[3]);
     }
 
     // ----- Field day inbox -----

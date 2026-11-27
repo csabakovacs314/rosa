@@ -30,8 +30,14 @@ public sealed class PlantSuggestion
     public long? GbifId { get; init; }
     public List<string> CommonNames { get; init; } = new();
 
+    /// <summary>0.15.0: small reference pictures Pl@ntNet showed for the species (when asked for), to compare by eye.</summary>
+    public List<PlantImage> Images { get; init; } = new();
+
     public int Percent => (int)Math.Round(Score * 100, MidpointRounding.AwayFromZero);
 }
+
+/// <summary>A reference picture of a species from Pl@ntNet: its small and medium address and who took it.</summary>
+public sealed record PlantImage(string Small, string? Medium, string? Organ, string? Credit);
 
 /// <summary>The last Pl@ntNet answer for a photo, kept so it can be shown again without using the daily quota.</summary>
 public sealed class PlantIdentification

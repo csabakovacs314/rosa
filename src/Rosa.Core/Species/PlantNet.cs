@@ -78,7 +78,7 @@ public sealed class PlantNetClient : IDisposable
     /// picture shows no plant (its own advice for research use, when a real plant was rejected).
     /// </summary>
     public async Task<PlantNetAnswer> IdentifyAsync(IReadOnlyList<PlantNetImage> images, string project = "all", bool noReject = false,
-        string lang = "en", int results = 5, CancellationToken ct = default)
+        string lang = "en", int results = 5, CancellationToken ct = default, bool relatedImages = false)
     {
         if (_key.Length == 0)
         {
@@ -92,7 +92,7 @@ public sealed class PlantNetClient : IDisposable
 
         var flora = string.IsNullOrWhiteSpace(project) ? "all" : project.Trim();
         var url = $"{BaseUrl}identify/{Uri.EscapeDataString(flora)}?api-key={Uri.EscapeDataString(_key)}&lang={Uri.EscapeDataString(lang)}" +
-                  $"&nb-results={Math.Clamp(results, 1, 20)}&include-related-images=false&no-reject={(noReject ? "true" : "false")}";
+                  $"&nb-results={Math.Clamp(results, 1, 20)}&include-related-images={(relatedImages ? "true" : "false")}&no-reject={(noReject ? "true" : "false")}";
         using var form = new MultipartFormDataContent();
         for (var i = 0; i < images.Count; i++)
         {
@@ -245,8 +245,23 @@ public sealed class PlantNetClient : IDisposable
                     };
                 }
 
+                var pictures = new List<PlantImage>();
+                if (r.TryGetProperty("images", out var imgs) && imgs.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var im in imgs.EnumerateArray().Take(4))
+                    {
+                        if (im.ValueKind == JsonValueKind.Object && im.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.Object &&
+                            Str(u, "s") is { Length: > 0 } small && small.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var credit = Str(im, "citation") ?? Str(im, "author");
+                            pictures.Add(new PlantImage(small, Str(u, "m"), Str(im, "organ"), credit));
+                        }
+                    }
+                }
+
                 list.Add(new PlantSuggestion
                 {
+                    Images = pictures,
                     Name = name.Trim(),
                     Author = Str(sp, "scientificNameAuthorship"),
                     Family = sp.TryGetProperty("family", out var fam) && fam.ValueKind == JsonValueKind.Object ? Str(fam, "scientificNameWithoutAuthor") ?? Str(fam, "scientificName") : null,

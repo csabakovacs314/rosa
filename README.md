@@ -41,8 +41,12 @@ New in 0.14.1: drag the map of a figure and it follows the pointer inside its fr
 species that is not a species name opens a window to find it (plant list, Pl@ntNet, GBIF); the spread over time can
 be saved as an MP4 video (Windows writes it) as well as a GIF.
 
-- **Field day inbox** (Home, or Ctrl+K): new photos sorted into visits by time and place. Name the species of a
-  visit and add it to a study with one button, or set it aside.
+- **Field days** (Home, or Ctrl+K; 0.15.0): ROSA asks where the photos are (Google Drive for desktop, a folder,
+  OneDrive, Dropbox, iCloud, an SD card or phone drive, a zip downloaded from a cloud's website, or the library) and
+  which field work (a day, dates, an area). The photos are copied unchanged into a folder of their own, so the field
+  day also works offline, and grouped into stops and plants. An identification helper sits beside each plant:
+  Pl@ntNet with all its photos at once, your own records nearby, the species GBIF has records of within 2 km, and the
+  invasive lists of the place. Named plants become records of a study with one button (cf. kept for best guesses).
 - **Published records (GBIF)** in Maps for papers: what was already known, as small grey dots behind your records,
   with the distance from each of your records to the nearest published one. "Not in GBIF" is not the same as new:
   GBIF holds what was published through it. Cite the datasets (Save > GBIF datasets used).

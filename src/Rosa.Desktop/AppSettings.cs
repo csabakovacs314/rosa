@@ -87,6 +87,21 @@ public sealed class AppSettings
     /// <summary>The one-off 0.12.0 pass that copies plant-name tags into the new species field has run.</summary>
     public bool SpeciesFromTagsDone { get; set; }
 
+    // 0.15.0: field days
+    /// <summary>Where field day copies are kept; null means "Field days" next to the library.</summary>
+    public string? FieldDaysFolder { get; set; }
+
+    /// <summary>Folders field photos came from, most recent first (offered first next time).</summary>
+    public List<RecentFieldSource> FieldSources { get; set; } = new();
+
+    /// <summary>The recorder last typed for a field day.</summary>
+    public string? FieldRecorder { get; set; }
+
+    /// <summary>Open the last field day straight away instead of asking where the photos are.</summary>
+    public bool FieldOpenLast { get; set; }
+
+    public long? LastFieldDayId { get; set; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string DefaultPath => Path.Combine(AppPaths.DataFolder, "settings.json");
@@ -118,6 +133,15 @@ public sealed class AppSettings
             // settings are a convenience only
         }
     }
+}
+
+/// <summary>0.15.0: a folder field photos came from.</summary>
+public sealed class RecentFieldSource
+{
+    public string Label { get; set; } = "";
+    public string Path { get; set; } = "";
+    public string Kind { get; set; } = "Folder";
+    public DateTime UsedUtc { get; set; }
 }
 
 public sealed class FavouritePlace

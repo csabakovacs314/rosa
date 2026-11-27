@@ -40,7 +40,7 @@ public sealed partial class MainViewModel
         new("Show grid", "View", "Ctrl+2", ShowGridCommand),
         new("Show map", "View", "Ctrl+3", ShowMapCommand),
         new("Figures for papers", "View", "Ctrl+4", OpenFiguresCommand),
-        new("Field day inbox: new photos sorted into visits", "View", "", OpenInboxCommand),
+        new("Field days: copy and name the photos of a field day", "View", "", OpenFieldDaysCommand),
         new("Get published records from GBIF for this study", "Figures", "", Figures.FetchKnownCommand),
         new("Save everything for the paper (zip)", "Figures", "", Figures.SavePackCommand),
         new("Save voucher sheets (PDF)", "Figures", "", Figures.SaveVouchersCommand),

@@ -51,6 +51,20 @@
             </StackPanel>
 
             <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Field days" />
+              <TextBlock TextWrapping="Wrap" Classes="body2"
+                         Text="The photos of each field day are copied unchanged into a folder of their own here, so a field day can be worked on later, also without internet." />
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <PathIcon Data="{StaticResource IconFolder}" />
+                <TextBlock x:Name="FieldDaysFolderLine" Grid.Column="1" Text="{Binding FieldDaysFolderText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FieldDaysFolderText}" />
+                <Button Grid.Column="2" Classes="cmd" Content="Open" Command="{Binding ShowFieldDaysFolderCommand}" MinHeight="32" AutomationProperties.Name="Open the field days folder" />
+                <Button Grid.Column="3" Classes="cmd" Content="Change..." Command="{Binding ChooseFieldDaysFolderCommand}" MinHeight="32" AutomationProperties.Name="Change the field days folder"
+                        ToolTip.Tip="For example a bigger disk. Field days copied before stay where they are." />
+              </Grid>
+              <CheckBox IsChecked="{Binding FieldOpenLast}" Content="Field days opens the last field day instead of asking where the photos are" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="Adding photos from File Explorer" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
                          Text="Right-click photos or folders, Send to, ROSA. The installer adds this entry (you can untick it during setup). The open window adds the files; a second window is never started." />
