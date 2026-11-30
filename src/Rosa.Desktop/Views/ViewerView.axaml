@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              xmlns:views="using:Rosa.Desktop.Views"
@@ -10,27 +11,27 @@
   <Grid RowDefinitions="Auto,*,Auto">
     <Border Background="#FF1E1E1E" Padding="12,8">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-        <Button Classes="cmd" Command="{Binding CloseViewerCommand}" ToolTip.Tip="Back to the library (Esc)">
+        <Button Classes="cmd" Command="{Binding CloseViewerCommand}" ToolTip.Tip="{l:T 'Back to the library (Esc)'}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <PathIcon Data="{StaticResource IconBack}" />
-            <TextBlock Text="Back" VerticalAlignment="Center" />
+            <TextBlock Text="{l:T 'Back'}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="8,0">
-          <Button Classes="icon" Command="{Binding PreviousPhotoCommand}" AutomationProperties.Name="Previous photo" ToolTip.Tip="Previous photo (Page Up)"><PathIcon Data="{StaticResource IconBack}" /></Button>
-          <Button Classes="icon" Command="{Binding NextPhotoCommand}" AutomationProperties.Name="Next photo" ToolTip.Tip="Next photo (Page Down)"><PathIcon Data="{StaticResource IconForward}" /></Button>
+          <Button Classes="icon" Command="{Binding PreviousPhotoCommand}" AutomationProperties.Name="{l:T 'Previous photo'}" ToolTip.Tip="{l:T 'Previous photo (Page Up)'}"><PathIcon Data="{StaticResource IconBack}" /></Button>
+          <Button Classes="icon" Command="{Binding NextPhotoCommand}" AutomationProperties.Name="{l:T 'Next photo'}" ToolTip.Tip="{l:T 'Next photo (Page Down)'}"><PathIcon Data="{StaticResource IconForward}" /></Button>
         </StackPanel>
         <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0">
-          <TextBlock Text="{Binding SelectedPhoto.FileName}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding ViewerStatus}" Foreground="#FFC8C8C8" FontSize="12" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding SelectedPhoto.FileName, Converter={x:Static l:Tr.Ui}}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding ViewerStatus, Converter={x:Static l:Tr.Ui}}" Foreground="#FFC8C8C8" FontSize="12" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
-          <Button Classes="icon" Click="OnFit" AutomationProperties.Name="Fit to window" ToolTip.Tip="Fit (0)"><PathIcon Data="{StaticResource IconFit}" /></Button>
-          <Button Classes="cmd" Content="1:1" Click="OnActual" ToolTip.Tip="Actual pixels (1)" MinWidth="44" />
-          <Button Classes="icon" Click="OnZoomIn" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in (+)"><PathIcon Data="{StaticResource IconAdd}" /></Button>
-          <Button Classes="icon" Click="OnZoomOut" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out (-)"><PathIcon Data="{StaticResource IconMinus}" /></Button>
-          <Button Classes="icon" Command="{Binding RotateViewerCommand}" AutomationProperties.Name="Rotate the view" ToolTip.Tip="Rotate the view (R). The file is not changed."><PathIcon Data="{StaticResource IconRotate}" /></Button>
-          <ToggleButton Classes="icon" IsChecked="{Binding LoupeOn}" AutomationProperties.Name="Loupe" ToolTip.Tip="Loupe: 4 times larger under the pointer (L)"><PathIcon Data="{StaticResource IconLoupe}" /></ToggleButton>
+          <Button Classes="icon" Click="OnFit" AutomationProperties.Name="{l:T 'Fit to window'}" ToolTip.Tip="{l:T 'Fit (0)'}"><PathIcon Data="{StaticResource IconFit}" /></Button>
+          <Button Classes="cmd" Content="1:1" Click="OnActual" ToolTip.Tip="{l:T 'Actual pixels (1)'}" MinWidth="44" />
+          <Button Classes="icon" Click="OnZoomIn" AutomationProperties.Name="{l:T 'Zoom in'}" ToolTip.Tip="{l:T 'Zoom in (+)'}"><PathIcon Data="{StaticResource IconAdd}" /></Button>
+          <Button Classes="icon" Click="OnZoomOut" AutomationProperties.Name="{l:T 'Zoom out'}" ToolTip.Tip="{l:T 'Zoom out (-)'}"><PathIcon Data="{StaticResource IconMinus}" /></Button>
+          <Button Classes="icon" Command="{Binding RotateViewerCommand}" AutomationProperties.Name="{l:T 'Rotate the view'}" ToolTip.Tip="{l:T 'Rotate the view (R). The file is not changed.'}"><PathIcon Data="{StaticResource IconRotate}" /></Button>
+          <ToggleButton Classes="icon" IsChecked="{Binding LoupeOn}" AutomationProperties.Name="{l:T 'Loupe'}" ToolTip.Tip="{l:T 'Loupe: 4 times larger under the pointer (L)'}"><PathIcon Data="{StaticResource IconLoupe}" /></ToggleButton>
         </StackPanel>
       </Grid>
     </Border>
@@ -39,7 +40,7 @@
       <paz:ZoomBorder x:Name="Zoom" Stretch="Uniform" ZoomSpeed="1.2" ClipToBounds="True" Focusable="True"
                       PanButton="Left" EnableConstrains="False" Background="Transparent">
         <Image x:Name="Picture" Source="{Binding ViewerImage}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
-               AutomationProperties.Name="{Binding SelectedPhoto.FileName, StringFormat='Large view of {0}'}" />
+               AutomationProperties.Name="{Binding SelectedPhoto.FileName, Converter={x:Static l:Tr.Format}, ConverterParameter='Large view of {0}'}" />
       </paz:ZoomBorder>
       <!-- Loupe: a circle that follows the pointer -->
       <Canvas IsHitTestVisible="False">
@@ -58,22 +59,22 @@
           <Style Selector="TextBlock"><Setter Property="Foreground" Value="#FFE0E0E0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
           <Style Selector="CheckBox"><Setter Property="Foreground" Value="#FFE0E0E0" /></Style>
         </WrapPanel.Styles>
-        <TextBlock Text="Look closer (the file is not changed):" FontWeight="SemiBold" />
+        <TextBlock Text="{l:T 'Look closer (the file is not changed):'}" FontWeight="SemiBold" />
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Text="Brightness" />
-          <Slider Minimum="-60" Maximum="60" Value="{Binding Brightness}" Width="120" AutomationProperties.Name="Brightness" />
+          <TextBlock Text="{l:T 'Brightness'}" />
+          <Slider Minimum="-60" Maximum="60" Value="{Binding Brightness}" Width="120" AutomationProperties.Name="{l:T 'Brightness'}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Text="Contrast" />
-          <Slider Minimum="-60" Maximum="80" Value="{Binding Contrast}" Width="120" AutomationProperties.Name="Contrast" />
+          <TextBlock Text="{l:T 'Contrast'}" />
+          <Slider Minimum="-60" Maximum="80" Value="{Binding Contrast}" Width="120" AutomationProperties.Name="{l:T 'Contrast'}" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Text="Channel" />
-          <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding Channel}" MinWidth="150" AutomationProperties.Name="Colour channel" />
+          <TextBlock Text="{l:T 'Channel'}" />
+          <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding Channel}" MinWidth="150" AutomationProperties.Name="{l:T 'Colour channel'}" />
         </StackPanel>
-        <CheckBox IsChecked="{Binding Equalise}" Content="Equalise (shows faint edges)" />
-        <CheckBox IsChecked="{Binding Invert}" Content="Invert" />
-        <Button Classes="cmd" Content="Reset" Command="{Binding ResetAdjustmentsCommand}" IsVisible="{Binding HasAdjustments}" />
+        <CheckBox IsChecked="{Binding Equalise}" Content="{l:T 'Equalise (shows faint edges)'}" />
+        <CheckBox IsChecked="{Binding Invert}" Content="{l:T 'Invert'}" />
+        <Button Classes="cmd" Content="{l:T 'Reset'}" Command="{Binding ResetAdjustmentsCommand}" IsVisible="{Binding HasAdjustments}" />
       </WrapPanel>
     </Border>
   </Grid>

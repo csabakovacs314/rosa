@@ -12,7 +12,7 @@ namespace Rosa.Desktop.ViewModels;
 /// <summary>"The picture shows": what Pl@ntNet is told about each picture.</summary>
 public sealed record OrganChoice(string Value, string Label)
 {
-    public override string ToString() => Label;
+    public override string ToString() => Rosa.Core.Text.L.T(Label);
 }
 
 /// <summary>One Pl@ntNet suggestion in the photo details.</summary>
@@ -108,7 +108,7 @@ public sealed partial class MainViewModel
                 return "";
             }
 
-            var parts = new List<string> { "Pl@ntNet, " + id.WhenUtc.ToLocalTime().ToString("d MMM yyyy HH:mm", CultureInfo.InvariantCulture) };
+            var parts = new List<string> { "Pl@ntNet, " + id.WhenUtc.ToLocalTime().ToString("d MMM yyyy HH:mm", Rosa.Core.Text.L.UiCulture) };
             parts.Add(id.Project == "all" ? "all floras" : FloraTitle(id.Project));
             if (id.PhotosTogether > 1)
             {

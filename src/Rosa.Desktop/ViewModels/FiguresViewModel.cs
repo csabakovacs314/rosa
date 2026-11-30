@@ -992,6 +992,14 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
         OnPropertyChanged(nameof(CaptionText));
     }
 
+    /// <summary>0.16.0: the language of figures and captions changed in Settings: draw again.</summary>
+    public void LanguageChanged()
+    {
+        OnPropertyChanged(nameof(DefaultCaption));
+        OnPropertyChanged(nameof(CaptionText));
+        Preview.Refresh();
+    }
+
     public string PointsText => _points.Count == _records.Count ? $"{_points.Count} on this figure" : $"{_points.Count} of {_records.Count} on this figure";
 
     private void RebuildRecords()
@@ -1532,7 +1540,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
     public FigureInput? CurrentInput => BuildInput();
 
     public string DefaultCaption => CurrentSpec is { } s
-        ? FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "") + KnownCaption(s)
+        ? Rosa.Core.Text.L.X(FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "") + KnownCaption(s))
         : "";
 
     public string CaptionText => string.IsNullOrWhiteSpace(CurrentSpec?.Caption) ? DefaultCaption : CurrentSpec!.Caption!;

@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              xmlns:core="using:Rosa.Core.Figures"
@@ -12,39 +13,39 @@
 
       <!-- top bar: name, counts, the one main action -->
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-        <Button x:Name="FieldDayBack" Classes="cmd" Command="{Binding CloseCommand}" AutomationProperties.Name="Close the field day" ToolTip.Tip="Back to where you were (Esc)">
-          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconBack}" /><TextBlock Text="Close" VerticalAlignment="Center" /></StackPanel>
+        <Button x:Name="FieldDayBack" Classes="cmd" Command="{Binding CloseCommand}" AutomationProperties.Name="{l:T 'Close the field day'}" ToolTip.Tip="{l:T 'Back to where you were (Esc)'}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconBack}" /><TextBlock Text="{l:T 'Close'}" VerticalAlignment="Center" /></StackPanel>
         </Button>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
-          <TextBlock x:Name="FieldDayName" Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock x:Name="FieldDaySub" Text="{Binding SubText}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="FieldDayName" Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="FieldDaySub" Text="{Binding SubText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
         </StackPanel>
-        <Button Grid.Column="2" Classes="cmd" Content="New field day..." Command="{Binding NewFieldDayCommand}" VerticalAlignment="Center"
-                ToolTip.Tip="Another day or another source: back to the first step" />
+        <Button Grid.Column="2" Classes="cmd" Content="{l:T 'New field day...'}" Command="{Binding NewFieldDayCommand}" VerticalAlignment="Center"
+                ToolTip.Tip="{l:T 'Another day or another source: back to the first step'}" />
         <ComboBox Grid.Column="3" x:Name="FieldStudy" ItemsSource="{Binding Studies}" SelectedItem="{Binding Study}" MinWidth="200" VerticalAlignment="Center"
-                  AutomationProperties.Name="Study the plants are added to">
-          <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Study"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                  AutomationProperties.Name="{l:T 'Study the plants are added to'}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Study"><TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" /></DataTemplate></ComboBox.ItemTemplate>
         </ComboBox>
-        <Button Grid.Column="4" x:Name="AddPlants" Classes="cmd accent" Content="{Binding AddText}" Command="{Binding AddToStudyCommand}" MinWidth="200" VerticalAlignment="Center"
-                ToolTip.Tip="One record for each named plant with a location: its photo, date, recorder, cf. when uncertain, and how the name was found" />
+        <Button Grid.Column="4" x:Name="AddPlants" Classes="cmd accent" Content="{Binding AddText, Converter={x:Static l:Tr.Ui}}" Command="{Binding AddToStudyCommand}" MinWidth="200" VerticalAlignment="Center"
+                ToolTip.Tip="{l:T 'One record for each named plant with a location: its photo, date, recorder, cf. when uncertain, and how the name was found'}" />
       </Grid>
 
       <!-- notes: offline state, photos without location, what just happened -->
       <StackPanel Grid.Row="1" Spacing="6">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
           <PathIcon Data="{StaticResource IconInfo}" Width="14" Height="14" IsVisible="{Binding HasOffline}" VerticalAlignment="Center" />
-          <TextBlock x:Name="OfflineLine" Grid.Column="1" Text="{Binding OfflineText}" Classes="secondary" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
-          <Button Grid.Column="2" Classes="cmd" Content="Check for new photos" Command="{Binding CheckForNewCommand}" IsVisible="{Binding CanCheckForNew}" MinHeight="30"
-                  ToolTip.Tip="Looks at the source again for photos of this field work uploaded later, and adds them" />
-          <Button Grid.Column="3" Classes="cmd" Content="Open the folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding HasFolder}" MinHeight="30"
-                  ToolTip.Tip="The copies of this field day's photos on this PC" />
-          <ProgressBar Grid.Column="4" IsIndeterminate="True" Width="40" Height="4" MinHeight="4" IsVisible="{Binding IsChecking}" AutomationProperties.Name="Looking for new photos" />
+          <TextBlock x:Name="OfflineLine" Grid.Column="1" Text="{Binding OfflineText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Classes="cmd" Content="{l:T 'Check for new photos'}" Command="{Binding CheckForNewCommand}" IsVisible="{Binding CanCheckForNew}" MinHeight="30"
+                  ToolTip.Tip="{l:T 'Looks at the source again for photos of this field work uploaded later, and adds them'}" />
+          <Button Grid.Column="3" Classes="cmd" Content="{l:T 'Open the folder'}" Command="{Binding OpenFolderCommand}" IsVisible="{Binding HasFolder}" MinHeight="30"
+                  ToolTip.Tip="{l:T 'The copies of this field day’s photos on this PC'}" />
+          <ProgressBar Grid.Column="4" IsIndeterminate="True" Width="40" Height="4" MinHeight="4" IsVisible="{Binding IsChecking}" AutomationProperties.Name="{l:T 'Looking for new photos'}" />
         </Grid>
         <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6" IsVisible="{Binding HasUnlocated}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock x:Name="UnlocatedLine" Text="{Binding UnlocatedText}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="cmd" Content="Place them..." Command="{Binding PlaceUnlocatedCommand}" MinHeight="28"
-                    ToolTip.Tip="Selects them in the library, where Find locations reads a phone timeline or GPX track of the day" />
+            <TextBlock x:Name="UnlocatedLine" Text="{Binding UnlocatedText, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Place them...'}" Command="{Binding PlaceUnlocatedCommand}" MinHeight="28"
+                    ToolTip.Tip="{l:T 'Selects them in the library, where Find locations reads a phone timeline or GPX track of the day'}" />
           </Grid>
         </Border>
       </StackPanel>
@@ -53,25 +54,25 @@
 
         <!-- left: stops and plants -->
         <Border Classes="card" Padding="6">
-          <ListBox x:Name="PlantList" ItemsSource="{Binding Plants}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Plants of the field day"
+          <ListBox x:Name="PlantList" ItemsSource="{Binding Plants}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:T 'Plants of the field day'}"
                    Background="Transparent">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:PlantItem">
-                <StackPanel Spacing="4" AutomationProperties.Name="{Binding AccessibleText}">
-                  <TextBlock Text="{Binding StopText}" IsVisible="{Binding IsFirstInStop}" Classes="secondary" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+                <StackPanel Spacing="4" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
+                  <TextBlock Text="{Binding StopText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding IsFirstInStop}" Classes="secondary" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
                   <Grid ColumnDefinitions="52,*" ColumnSpacing="8">
                     <Border Width="52" Height="52" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}">
                       <Image Source="{Binding Cover.Thumbnail}" Stretch="UniformToFill" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontStyle="{Binding IsItalic, Converter={x:Static vm:FieldConverters.Italic}}" />
-                      <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Title, Converter={x:Static l:Tr.Ui}}" TextTrimming="CharacterEllipsis" FontStyle="{Binding IsItalic, Converter={x:Static vm:FieldConverters.Italic}}" />
+                      <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis" />
                       <StackPanel Orientation="Horizontal" Spacing="4">
                         <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding IsNamed}" />
                         <PathIcon Data="{StaticResource IconAlert}" Width="12" Height="12" IsVisible="{Binding IsUncertain}" />
                         <PathIcon Data="{StaticResource IconMinus}" Width="12" Height="12" IsVisible="{Binding IsSkipped}" />
                         <PathIcon Data="{StaticResource IconHelp}" Width="12" Height="12" IsVisible="{Binding NoName}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding StatusText}" FontSize="12" />
+                        <TextBlock Text="{Binding StatusText, Converter={x:Static l:Tr.Ui}}" FontSize="12" />
                       </StackPanel>
                     </StackPanel>
                   </Grid>
@@ -85,51 +86,51 @@
         <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="10">
           <Border CornerRadius="8" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" Height="300">
             <Panel>
-              <Image x:Name="FieldMap" Source="{Binding MapImage}" Stretch="Uniform" AutomationProperties.Name="Map of the field day: grey dots have no name yet, green squares are named, the orange triangle is this plant" />
+              <Image x:Name="FieldMap" Source="{Binding MapImage}" Stretch="Uniform" AutomationProperties.Name="{l:T 'Map of the field day: grey dots have no name yet, green squares are named, the orange triangle is this plant'}" />
               <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" Padding="6,2" CornerRadius="3" Background="#E6FFFFFF">
-                <TextBlock Text="{Binding MapText}" FontSize="11" Foreground="#FF1B1B1B" />
+                <TextBlock Text="{Binding MapText, Converter={x:Static l:Tr.Ui}}" FontSize="11" Foreground="#FF1B1B1B" />
               </Border>
               <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Classes="cmd" MinHeight="28" Padding="10,0" Background="White"
-                      Command="{Binding ToggleMapZoomCommand}" AutomationProperties.Name="Switch the map between the whole day and this plant"
-                      ToolTip.Tip="The whole field day, or 300 m around this plant">
-                <TextBlock Text="Whole day / this plant" Foreground="#FF1B1B1B" />
+                      Command="{Binding ToggleMapZoomCommand}" AutomationProperties.Name="{l:T 'Switch the map between the whole day and this plant'}"
+                      ToolTip.Tip="{l:T 'The whole field day, or 300 m around this plant'}">
+                <TextBlock Text="{l:T 'Whole day / this plant'}" Foreground="#FF1B1B1B" />
               </Button>
               <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Orientation="Horizontal" Spacing="4">
-                <Border Padding="6,2" CornerRadius="3" Background="#E6FFFFFF"><TextBlock Text="● no name yet  ■ named  ▲ this plant" FontSize="11" Foreground="#FF1B1B1B" /></Border>
+                <Border Padding="6,2" CornerRadius="3" Background="#E6FFFFFF"><TextBlock Text="{l:T '● no name yet  ■ named  ▲ this plant'}" FontSize="11" Foreground="#FF1B1B1B" /></Border>
               </StackPanel>
             </Panel>
           </Border>
 
           <Border Grid.Row="1" Classes="card" Padding="10" IsVisible="{Binding HasSelected}">
             <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
-              <TextBlock x:Name="PlantTitle" Text="{Binding SelectedTitle}" FontWeight="SemiBold" />
+              <TextBlock x:Name="PlantTitle" Text="{Binding SelectedTitle, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" />
               <Border Grid.Row="1" Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" ClipToBounds="True" MinHeight="120">
                 <Panel>
                   <Image Source="{Binding BigPhoto.Thumbnail}" Stretch="Uniform" IsVisible="{Binding !BigPhoto.HasPreview}" />
-                  <Image Source="{Binding BigPhoto.Preview}" Stretch="Uniform" AutomationProperties.Name="{Binding BigPictureName}" />
+                  <Image Source="{Binding BigPhoto.Preview}" Stretch="Uniform" AutomationProperties.Name="{Binding BigPictureName, Converter={x:Static l:Tr.Ui}}" />
                 </Panel>
               </Border>
-              <ListBox Grid.Row="2" x:Name="PlantPhotoStrip" ItemsSource="{Binding PlantPhotos}" SelectedItem="{Binding SelectedPhoto}" AutomationProperties.Name="Photos of this plant"
+              <ListBox Grid.Row="2" x:Name="PlantPhotoStrip" ItemsSource="{Binding PlantPhotos}" SelectedItem="{Binding SelectedPhoto}" AutomationProperties.Name="{l:T 'Photos of this plant'}"
                        ScrollViewer.HorizontalScrollBarVisibility="Auto" Background="Transparent">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:FieldPhotoItem">
-                    <StackPanel Spacing="4" Width="176" AutomationProperties.Name="{Binding FileName}">
-                      <Border Width="176" Height="96" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" ToolTip.Tip="{Binding FileName}">
+                    <StackPanel Spacing="4" Width="176" AutomationProperties.Name="{Binding FileName, Converter={x:Static l:Tr.Ui}}">
+                      <Border Width="176" Height="96" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" ToolTip.Tip="{Binding FileName, Converter={x:Static l:Tr.Ui}}">
                         <Image Source="{Binding Photo.Thumbnail}" Stretch="UniformToFill" />
                       </Border>
-                      <TextBlock Text="{Binding TimeText}" FontSize="11" Classes="secondary" />
+                      <TextBlock Text="{Binding TimeText, Converter={x:Static l:Tr.Ui}}" FontSize="11" Classes="secondary" />
                       <ComboBox ItemsSource="{Binding Organs}" SelectedItem="{Binding Organ}" HorizontalAlignment="Stretch"
-                                FontSize="12" MinHeight="28" AutomationProperties.Name="{Binding OrganName}" ToolTip.Tip="What the picture shows: helps Pl@ntNet" />
+                                FontSize="12" MinHeight="28" AutomationProperties.Name="{Binding OrganName, Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{l:T 'What the picture shows: helps Pl@ntNet'}" />
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
               <WrapPanel Grid.Row="3">
-                <Button Classes="cmd" Content="Split here" Command="{Binding SplitHereCommand}" Margin="0,0,8,0" MinHeight="30"
-                        ToolTip.Tip="This photo and the ones after it are another plant" />
-                <Button Classes="cmd" Content="Join with the plant before" Command="{Binding JoinWithBeforeCommand}" MinHeight="30"
-                        ToolTip.Tip="These photos show the same plant as the one before" />
+                <Button Classes="cmd" Content="{l:T 'Split here'}" Command="{Binding SplitHereCommand}" Margin="0,0,8,0" MinHeight="30"
+                        ToolTip.Tip="{l:T 'This photo and the ones after it are another plant'}" />
+                <Button Classes="cmd" Content="{l:T 'Join with the plant before'}" Command="{Binding JoinWithBeforeCommand}" MinHeight="30"
+                        ToolTip.Tip="{l:T 'These photos show the same plant as the one before'}" />
               </WrapPanel>
             </Grid>
           </Border>
@@ -140,73 +141,77 @@
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="12" Margin="0,0,10,0">
               <StackPanel Spacing="6">
-                <TextBlock Text="Species" FontWeight="SemiBold" />
-                <AutoCompleteBox x:Name="FieldNameBox" Text="{Binding Species, Mode=TwoWay}" Watermark="Scientific name (3 letters search the plant list)"
-                                 AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" AutomationProperties.Name="Species of this plant" />
-                <TextBlock x:Name="FieldNameCheck" Text="{Binding CheckText}" IsVisible="{Binding HasCheck}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock Text="{l:T 'Species'}" FontWeight="SemiBold" />
+                <AutoCompleteBox x:Name="FieldNameBox" Text="{Binding Species, Mode=TwoWay}" Watermark="{l:T 'Scientific name (3 letters search the plant list)'}"
+                                 AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" AutomationProperties.Name="{l:T 'Species of this plant'}" />
+                <TextBlock x:Name="FieldNameCheck" Text="{Binding CheckText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasCheck}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
                 <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
                         HorizontalAlignment="Left" IsVisible="{Binding HasListed}">
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
                     <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-                    <TextBlock x:Name="FieldListed" Grid.Column="1" Text="{Binding ListedText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="FieldListed" Grid.Column="1" Text="{Binding ListedText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
                   </Grid>
                 </Border>
                 <WrapPanel>
-                  <Button x:Name="FieldUse" Classes="cmd accent" Content="Use" Command="{Binding UseCommand}" Margin="0,0,6,6" MinWidth="70" ToolTip.Tip="Names this plant and its photos (Enter)" />
-                  <Button x:Name="FieldUncertain" Classes="cmd" Content="Uncertain (cf.)" Command="{Binding UncertainCommand}" Margin="0,0,6,6"
-                          ToolTip.Tip="A best guess: kept as cf. and listed to check (U)" />
-                  <Button x:Name="FieldSame" Classes="cmd" Content="Same as before" Command="{Binding SameAsBeforeCommand}" Margin="0,0,6,6"
-                          ToolTip.Tip="The species of the last named plant before this one (S)" />
-                  <Button x:Name="FieldSkip" Classes="cmd" Content="Not a record" Command="{Binding SkipCommand}" Margin="0,0,6,6"
-                          ToolTip.Tip="A habitat picture or a blurred one: not added to a study; press again to undo (X)" />
+                  <Button x:Name="FieldUse" Classes="cmd accent" Content="{l:T 'Use'}" Command="{Binding UseCommand}" Margin="0,0,6,6" MinWidth="70" ToolTip.Tip="{l:T 'Names this plant and its photos (Enter)'}" />
+                  <Button x:Name="FieldUncertain" Classes="cmd" Content="{l:T 'Uncertain (cf.)'}" Command="{Binding UncertainCommand}" Margin="0,0,6,6"
+                          ToolTip.Tip="{l:T 'A best guess: kept as cf. and listed to check (U)'}" />
+                  <Button x:Name="FieldSame" Classes="cmd" Content="{l:T 'Same as before'}" Command="{Binding SameAsBeforeCommand}" Margin="0,0,6,6"
+                          ToolTip.Tip="{l:T 'The species of the last named plant before this one (S)'}" />
+                  <Button x:Name="FieldSkip" Classes="cmd" Content="{l:T 'Not a record'}" Command="{Binding SkipCommand}" Margin="0,0,6,6"
+                          ToolTip.Tip="{l:T 'A habitat picture or a blurred one: not added to a study; press again to undo (X)'}" />
+                  <Button x:Name="FieldUndo" Classes="cmd" Command="{Binding UndoCommand}" Margin="0,0,6,6"
+                          ToolTip.Tip="{Binding UndoTip, Converter={x:Static l:Tr.Ui}}" AutomationProperties.Name="{l:T 'Undo the last decision'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconUndo}" Width="14" Height="14" /><TextBlock Text="{l:T 'Undo'}" VerticalAlignment="Center" /></StackPanel>
+                  </Button>
                 </WrapPanel>
-                <TextBlock x:Name="FieldNote" Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock x:Name="FieldNote" Text="{Binding Note, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasNote}" FontSize="12" TextWrapping="Wrap" />
               </StackPanel>
 
               <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Pl@ntNet" FontWeight="SemiBold" />
+                  <TextBlock Text="{l:T 'Pl@ntNet'}" FontWeight="SemiBold" />
                   <StackPanel Spacing="6" IsVisible="{Binding NeedsKey}">
                     <TextBlock Classes="secondary" TextWrapping="Wrap" FontSize="12"
-                               Text="Plant recognition needs your own free Pl@ntNet key (500 identifications a day). Paste it in Settings, Licence and online services." />
-                    <Button Classes="cmd" Content="Open Settings" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Left" />
+                               Text="{l:T 'Plant recognition needs your own free Pl@ntNet key (500 identifications a day). Paste it in Settings, Licence and online services.'}" />
+                    <Button Classes="cmd" Content="{l:T 'Open Settings'}" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Left" />
                   </StackPanel>
                   <Button x:Name="FieldIdentify" Classes="cmd" Command="{Binding IdentifyCommand}" IsVisible="{Binding HasKey}" HorizontalAlignment="Left"
-                          AutomationProperties.Name="Ask Pl@ntNet about all photos of this plant"
-                          ToolTip.Tip="Sends smaller copies without location or camera data, with the organ each shows. Uses 1 identification for up to 5 photos.">
-                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconLeaf}" /><TextBlock Text="Ask Pl@ntNet (all photos of this plant)" VerticalAlignment="Center" /></StackPanel>
+                          AutomationProperties.Name="{l:T 'Ask Pl@ntNet about all photos of this plant'}"
+                          ToolTip.Tip="{l:T 'Sends smaller copies without location or camera data, with the organ each shows. Uses 1 identification for up to 5 photos.'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconLeaf}" /><TextBlock Text="{l:T 'Ask Pl@ntNet (all photos of this plant)'}" VerticalAlignment="Center" /></StackPanel>
                   </Button>
-                  <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" IsVisible="{Binding IsIdentifying}" AutomationProperties.Name="Waiting for Pl@ntNet" />
-                  <ItemsControl x:Name="FieldSuggestions" ItemsSource="{Binding Suggestions}" IsVisible="{Binding HasSuggestions}" AutomationProperties.Name="Pl@ntNet suggestions">
+                  <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" IsVisible="{Binding IsIdentifying}" AutomationProperties.Name="{l:T 'Waiting for Pl@ntNet'}" />
+                  <ItemsControl x:Name="FieldSuggestions" ItemsSource="{Binding Suggestions}" IsVisible="{Binding HasSuggestions}" AutomationProperties.Name="{l:T 'Pl@ntNet suggestions'}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:HelpSuggestion">
-                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,6" AutomationProperties.Name="{Binding AccessibleText}">
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,6" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
                           <StackPanel Spacing="4">
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
-                              <Border Width="20" Height="20" CornerRadius="4" Background="{DynamicResource ControlSurfaceBrush}" VerticalAlignment="Top" ToolTip.Tip="Press this number to use it">
-                                <TextBlock Text="{Binding KeyText}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              <Border Width="20" Height="20" CornerRadius="4" Background="{DynamicResource ControlSurfaceBrush}" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Press this number to use it'}">
+                                <TextBlock Text="{Binding KeyText, Converter={x:Static l:Tr.Ui}}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
                               </Border>
                               <StackPanel Grid.Column="1">
-                                <TextBlock Text="{Binding Name}" FontStyle="Italic" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                                <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontStyle="Italic" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
                               </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding PercentText}" FontWeight="SemiBold" VerticalAlignment="Top" />
-                              <Button Grid.Column="3" Classes="cmd" Content="Use" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName}" VerticalAlignment="Top" />
+                              <TextBlock Grid.Column="2" Text="{Binding PercentText, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" VerticalAlignment="Top" />
+                              <Button Grid.Column="3" Classes="cmd" Content="{l:T 'Use'}" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Top" />
                             </Grid>
-                            <TextBlock Text="{Binding NearbyText}" IsVisible="{Binding HasNearby}" FontSize="12" Classes="secondary" Margin="26,0,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding NearbyText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasNearby}" FontSize="12" Classes="secondary" Margin="26,0,0,0" TextWrapping="Wrap" />
                             <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
                                     HorizontalAlignment="Left" IsVisible="{Binding HasListed}" Margin="26,0,0,0">
                               <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
                                 <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" />
-                                <TextBlock Grid.Column="1" Text="{Binding ListedText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Text="{Binding ListedText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
                               </Grid>
                             </Border>
-                            <ItemsControl ItemsSource="{Binding Pictures}" IsVisible="{Binding HasPictures}" Margin="26,0,0,0" ToolTip.Tip="{Binding PicturesCredit}">
+                            <ItemsControl ItemsSource="{Binding Pictures}" IsVisible="{Binding HasPictures}" Margin="26,0,0,0" ToolTip.Tip="{Binding PicturesCredit, Converter={x:Static l:Tr.Ui}}">
                               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                               <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                   <Border Width="72" Height="72" CornerRadius="4" ClipToBounds="True">
-                                    <Image Source="{Binding}" Stretch="UniformToFill" AutomationProperties.Name="Reference picture from Pl@ntNet" />
+                                    <Image Source="{Binding}" Stretch="UniformToFill" AutomationProperties.Name="{l:T 'Reference picture from Pl@ntNet'}" />
                                   </Border>
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
@@ -216,25 +221,25 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding RemainingText}" IsVisible="{Binding HasKey}" />
-                  <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" HorizontalAlignment="Left" ToolTip.Tip="Plant recognition powered by Pl@ntNet (my.plantnet.org)" />
+                  <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding RemainingText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasKey}" />
+                  <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" HorizontalAlignment="Left" ToolTip.Tip="{l:T 'Plant recognition powered by Pl@ntNet (my.plantnet.org)'}" />
                 </StackPanel>
               </Border>
 
               <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                 <StackPanel Spacing="6">
-                  <TextBlock Text="Seen here before (your records)" FontWeight="SemiBold" />
+                  <TextBlock Text="{l:T 'Seen here before (your records)'}" FontWeight="SemiBold" />
                   <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding NoSeenHere}"
-                             Text="None of your named photos or records is within 1 km of this plant yet." />
-                  <ItemsControl x:Name="FieldSeenHere" ItemsSource="{Binding SeenHere}" AutomationProperties.Name="Species of your records near this plant">
+                             Text="{l:T 'None of your named photos or records is within 1 km of this plant yet.'}" />
+                  <ItemsControl x:Name="FieldSeenHere" ItemsSource="{Binding SeenHere}" AutomationProperties.Name="{l:T 'Species of your records near this plant'}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:HelpSpecies">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
                           <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontStyle="Italic" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" />
+                            <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontStyle="Italic" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" />
                           </StackPanel>
-                          <Button Grid.Column="1" Classes="cmd" Content="Use" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName}" VerticalAlignment="Center" />
+                          <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Use'}" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -244,18 +249,18 @@
 
               <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" IsVisible="{Binding HasNearby}">
                 <StackPanel Spacing="6">
-                  <TextBlock Text="Recorded within 2 km (GBIF)" FontWeight="SemiBold" />
+                  <TextBlock Text="{l:T 'Recorded within 2 km (GBIF)'}" FontWeight="SemiBold" />
                   <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                             Text="Plant species with published records near this field day, most records first. A hint only: check the plant before you use a name." />
-                  <ItemsControl x:Name="FieldNearby" ItemsSource="{Binding Nearby}" AutomationProperties.Name="Species recorded nearby">
+                             Text="{l:T 'Plant species with published records near this field day, most records first. A hint only: check the plant before you use a name.'}" />
+                  <ItemsControl x:Name="FieldNearby" ItemsSource="{Binding Nearby}" AutomationProperties.Name="{l:T 'Species recorded nearby'}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:HelpSpecies">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
                           <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontStyle="Italic" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" />
+                            <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontStyle="Italic" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" />
                           </StackPanel>
-                          <Button Grid.Column="1" Classes="cmd" Content="Use" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName}" VerticalAlignment="Center" />
+                          <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Use'}" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -264,7 +269,7 @@
               </Border>
 
               <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                         Text="Suggestions only: you decide. Keys: Enter use, 1 to 9 a Pl@ntNet suggestion, J and K next and previous plant, U uncertain, S same as before, X not a record, Ctrl+Z undo." />
+                         Text="{l:T 'Suggestions only: you decide. Keys: Enter use, 1 to 9 a Pl@ntNet suggestion, J and K next and previous plant, U uncertain, S same as before, X not a record, Ctrl+Z undo the last decision.'}" />
             </StackPanel>
           </ScrollViewer>
         </Border>

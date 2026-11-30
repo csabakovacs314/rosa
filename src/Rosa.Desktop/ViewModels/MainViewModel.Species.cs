@@ -9,7 +9,7 @@ namespace Rosa.Desktop.ViewModels;
 /// <summary>An area a species list applies to: everywhere, a country, an island area or the island of Ireland.</summary>
 public sealed record ListArea(string Code, string Text)
 {
-    public override string ToString() => Text;
+    public override string ToString() => Rosa.Core.Text.L.T(Text);
 }
 
 /// <summary>One of the user's own species lists in Settings.</summary>

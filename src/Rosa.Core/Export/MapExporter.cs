@@ -14,7 +14,7 @@ public static class MapExporter
     private static string Describe(PhotoRecord p) =>
         string.Join("<br/>", new[]
         {
-            p.TakenLocal?.ToString("dd MMM yyyy HH:mm", Inv),
+            p.TakenLocal?.ToString("dd MMM yyyy HH:mm", Rosa.Core.Text.L.ExportCulture),
             string.Join(" ", new[] { p.CameraMake, p.CameraModel }.Where(s => !string.IsNullOrWhiteSpace(s))),
             p.Place,
             ExcelExporter.VerdictText(p.Verdict),

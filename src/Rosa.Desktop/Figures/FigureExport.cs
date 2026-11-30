@@ -147,6 +147,7 @@ public static class FigureExport
             ws.Cell(row + 2, 1).Style.Font.FontSize = 9;
         }
 
+        Rosa.Core.Export.ExcelText.Translate(wb);
         wb.SaveAs(path);
     }
 

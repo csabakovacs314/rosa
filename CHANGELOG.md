@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.16.0 (30 Nov 2026): ROSA in Spanish, a new name for the letters, an Undo button
+
+- **A new meaning for ROSA: Real Observations, Spatially Arranged.** In Spanish: *Registro de Observaciones
+  Situadas y Auténticas*. The program now does field work, puts photos on the map and makes figures, so the letters
+  say that: real (the photo checks), observations (the field work), spatially arranged (maps and figures). In About,
+  the README and the installer.
+- **Spanish interface.** Every screen, message, tooltip and screen-reader name in neutral Latin American Spanish
+  (about 2,400 texts): Home, field days, the identification helper, the library, details and checks, the inspector,
+  the viewer, Maps for papers, table import, Settings, the tour, file dialogs and the installer. Dates in Spanish
+  ("sáb 21 nov 2026"); numbers and coordinates keep the dot.
+- **The language is chosen in the installer** (English or Español, the Windows language offered first) and kept in
+  `HKCU\Software\ROSA\Language`. **Settings > Language · Idioma**, written in both languages, changes it later;
+  ROSA restarts for it (**Restart · Reiniciar**). The portable exe follows the language of Windows until one is
+  chosen.
+- **Figures and tables have a language of their own** (Settings, "Figures and tables": same as ROSA, English or
+  Español), applied at once: the figure (legend, scale, notes), the caption, the methods paragraph, Excel tables,
+  voucher sheets, PDF reports and the paper pack. A Spanish interface can make an English paper, and the other way
+  round. Darwin Core stays English, as the standard asks.
+- **Undo button** on the field day screen, next to Not a record: it says which plant it puts back. Ctrl+Z and the
+  message bar's Undo still work.
+- **The tour** (F1) starts with Home and field days.
+- The details tabs (Summary, Checks, File) are a little smaller, so they fit in one row in both languages.
+- **Docs**: docs/field-guide.md (new in 0.15.0, now with the Undo button and languages), its Spanish version
+  docs/guia-de-campo.md, and docs/translation-glossary.md (the words chosen, for a native speaker to check).
+  Both guides are installed next to ROSA in a docs folder.
+- How it works: English is the key. Views use `{l:T '...'}`, texts from view models go through a converter, and
+  texts built at run time are matched against keys with numbered places (Rosa.Core.Text.L). tools/i18n.py marks new
+  texts and lists the ones without Spanish.
+- Tests: core 265 (the Spanish table and its places, texts with numbers, sentences, lines, Excel in the export
+  language); UI: ROSA in Spanish from the installer on every screen (a test fails when a text that reads as English
+  is left; screenshots of each screen), Settings change the interface after a restart and the exports at once,
+  where the language comes from. All English tests unchanged. Self-test: the Spanish table and a Spanish Excel table.
+
 ## 0.15.0 (27 Nov 2026): field days, from Google Drive or any folder, with an identification helper
 
 - **Where are the photos?** Field days (Home, the command palette, Add photos in Maps for papers) open with a dialog

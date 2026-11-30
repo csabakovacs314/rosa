@@ -37,7 +37,7 @@ public sealed partial class MainViewModel
 
             var last = to.AddMonths(-1);
             var inv = CultureInfo.InvariantCulture;
-            return from == last ? from.ToString("MMM yyyy", inv) : $"{from.ToString("MMM yyyy", inv)} to {last.ToString("MMM yyyy", inv)}";
+            return from == last ? from.ToString("MMM yyyy", Rosa.Core.Text.L.UiCulture) : $"{from.ToString("MMM yyyy", Rosa.Core.Text.L.UiCulture)} to {last.ToString("MMM yyyy", Rosa.Core.Text.L.UiCulture)}";
         }
     }
 

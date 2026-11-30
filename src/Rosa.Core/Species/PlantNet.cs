@@ -39,7 +39,7 @@ public sealed record PlantNetAnswer(IReadOnlyList<PlantSuggestion> Suggestions, 
 public sealed record PlantNetFlora(string Id, string Title, int? SpeciesCount)
 {
     public string Display => SpeciesCount is { } n ? $"{Title} ({n.ToString("N0", CultureInfo.InvariantCulture)} species)" : Title;
-    public override string ToString() => Display;
+    public override string ToString() => Rosa.Core.Text.L.T(Display);
 }
 
 /// <summary>

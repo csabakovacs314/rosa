@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              x:Class="Rosa.Desktop.Views.TableImportView"
@@ -8,72 +9,72 @@
     <Border MaxWidth="860" Margin="32" Padding="20" VerticalAlignment="Center" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" BoxShadow="0 8 28 0 #60000000">
       <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="760">
         <StackPanel Spacing="12">
-          <TextBlock Classes="h1" Text="{Binding FileName, StringFormat='Import records from {0}'}" TextWrapping="Wrap" />
+          <TextBlock Classes="h1" Text="{Binding FileName, Converter={x:Static l:Tr.Format}, ConverterParameter='Import records from {0}'}" TextWrapping="Wrap" />
           <Border Background="{DynamicResource ErrorCardBrush}" CornerRadius="4" Padding="10,8" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Error, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" />
           </Border>
-          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="The columns were guessed. Change any that are wrong: the nearest town below shows at once whether the positions are right." />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{l:T 'The columns were guessed. Change any that are wrong: the nearest town below shows at once whether the positions are right.'}" />
           <Grid ColumnDefinitions="Auto,*,24,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-            <TextBlock Text="Species or group" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding GroupColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Species column" />
-            <TextBlock Grid.Column="3" Text="Date" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding DateColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Date column" />
-            <TextBlock Grid.Row="1" Text="Latitude" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding LatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Latitude column" />
-            <TextBlock Grid.Row="1" Grid.Column="3" Text="Longitude" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="1" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding LonColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Longitude column" />
-            <TextBlock Grid.Row="2" Text="Grid reference" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding RefColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Grid reference column" />
-            <TextBlock Grid.Row="2" Grid.Column="3" Text="Note" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="2" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NoteColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Note column" />
-            <TextBlock Grid.Row="3" Text="Easting" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding EastColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Easting column" />
-            <TextBlock Grid.Row="3" Grid.Column="3" Text="Northing" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NorthColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Northing column" />
-            <TextBlock Grid.Row="4" Text="Recorder" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding RecorderColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Recorder column" />
-            <TextBlock Grid.Row="4" Grid.Column="3" Text="Determiner" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="4" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding DeterminerColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Determiner column" ToolTip.Tip="Who identified the species" />
-            <TextBlock Grid.Row="5" Text="Abundance" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding AbundanceColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Abundance column" ToolTip.Tip="How many or how much: a count, an area, a DAFOR or Domin value" />
-            <TextBlock Grid.Row="5" Grid.Column="3" Text="Habitat" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="5" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding HabitatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Habitat column" />
-            <TextBlock Grid.Row="6" Text="Status" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding StatusColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="Status column"
-                      ToolTip.Tip="For monitoring: present, treated (sprayed, cut, removed) or no longer found (absent, eradicated). Empty cells count as present." />
-            <TextBlock Grid.Row="7" Text="Positions are in" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Coordinate system" />
+            <TextBlock Text="{l:T 'Species or group'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding GroupColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Species column'}" />
+            <TextBlock Grid.Column="3" Text="{l:T 'Date'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding DateColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Date column'}" />
+            <TextBlock Grid.Row="1" Text="{l:T 'Latitude'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding LatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Latitude column'}" />
+            <TextBlock Grid.Row="1" Grid.Column="3" Text="{l:T 'Longitude'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding LonColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Longitude column'}" />
+            <TextBlock Grid.Row="2" Text="{l:T 'Grid reference'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding RefColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Grid reference column'}" />
+            <TextBlock Grid.Row="2" Grid.Column="3" Text="{l:T 'Note'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NoteColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Note column'}" />
+            <TextBlock Grid.Row="3" Text="{l:T 'Easting'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding EastColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Easting column'}" />
+            <TextBlock Grid.Row="3" Grid.Column="3" Text="{l:T 'Northing'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding NorthColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Northing column'}" />
+            <TextBlock Grid.Row="4" Text="{l:T 'Recorder'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding RecorderColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Recorder column'}" />
+            <TextBlock Grid.Row="4" Grid.Column="3" Text="{l:T 'Determiner'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding DeterminerColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Determiner column'}" ToolTip.Tip="{l:T 'Who identified the species'}" />
+            <TextBlock Grid.Row="5" Text="{l:T 'Abundance'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding AbundanceColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Abundance column'}" ToolTip.Tip="{l:T 'How many or how much: a count, an area, a DAFOR or Domin value'}" />
+            <TextBlock Grid.Row="5" Grid.Column="3" Text="{l:T 'Habitat'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="5" Grid.Column="4" ItemsSource="{Binding Columns}" SelectedIndex="{Binding HabitatColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Habitat column'}" />
+            <TextBlock Grid.Row="6" Text="{l:T 'Status'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding Columns}" SelectedIndex="{Binding StatusColumn}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Status column'}"
+                      ToolTip.Tip="{l:T 'For monitoring: present, treated (sprayed, cut, removed) or no longer found (absent, eradicated). Empty cells count as present.'}" />
+            <TextBlock Grid.Row="7" Text="{l:T 'Positions are in'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="4" ItemsSource="{Binding CoordinateNames}" SelectedIndex="{Binding CoordinateIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Coordinate system'}" />
           </Grid>
           <Border Classes="card" Padding="0">
             <StackPanel>
               <Grid ColumnDefinitions="50,1.4*,1.2*,1.4*,90,1.2*" Margin="10,8">
-                <TextBlock Text="Row" Classes="label" />
-                <TextBlock Grid.Column="1" Text="Species" Classes="label" />
-                <TextBlock Grid.Column="2" Text="Position" Classes="label" />
-                <TextBlock Grid.Column="3" Text="Nearest town" Classes="label" />
-                <TextBlock Grid.Column="4" Text="Date" Classes="label" />
-                <TextBlock Grid.Column="5" Text="Problem" Classes="label" />
+                <TextBlock Text="{l:T 'Row'}" Classes="label" />
+                <TextBlock Grid.Column="1" Text="{l:T 'Species'}" Classes="label" />
+                <TextBlock Grid.Column="2" Text="{l:T 'Position'}" Classes="label" />
+                <TextBlock Grid.Column="3" Text="{l:T 'Nearest town'}" Classes="label" />
+                <TextBlock Grid.Column="4" Text="{l:T 'Date'}" Classes="label" />
+                <TextBlock Grid.Column="5" Text="{l:T 'Problem'}" Classes="label" />
               </Grid>
               <ItemsControl ItemsSource="{Binding PreviewRows}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ImportPreviewRow">
                     <Grid ColumnDefinitions="50,1.4*,1.2*,1.4*,90,1.2*" Margin="10,4">
-                      <TextBlock Text="{Binding Row}" Classes="secondary" />
-                      <TextBlock Grid.Column="1" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="2" Text="{Binding Position}" />
-                      <TextBlock Grid.Column="3" Text="{Binding Place}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="4" Text="{Binding Date}" />
-                      <TextBlock Grid.Column="5" Text="{Binding Problem}" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" FontSize="12" />
+                      <TextBlock Text="{Binding Row, Converter={x:Static l:Tr.Ui}}" Classes="secondary" />
+                      <TextBlock Grid.Column="1" Text="{Binding Group, Converter={x:Static l:Tr.Ui}}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding Position, Converter={x:Static l:Tr.Ui}}" />
+                      <TextBlock Grid.Column="3" Text="{Binding Place, Converter={x:Static l:Tr.Ui}}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="4" Text="{Binding Date, Converter={x:Static l:Tr.Ui}}" />
+                      <TextBlock Grid.Column="5" Text="{Binding Problem, Converter={x:Static l:Tr.Ui}}" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" FontSize="12" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
           </Border>
-          <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Summary, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" FontWeight="SemiBold" />
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button Classes="cmd accent" Content="{Binding ReadyCount, StringFormat='Import {0} records'}" Command="{Binding ImportCommand}" />
-            <Button Classes="cmd" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Classes="cmd accent" Content="{Binding ReadyCount, Converter={x:Static l:Tr.Format}, ConverterParameter='Import {0} records'}" Command="{Binding ImportCommand}" />
+            <Button Classes="cmd" Content="{l:T 'Cancel'}" Command="{Binding CancelCommand}" />
           </StackPanel>
         </StackPanel>
       </ScrollViewer>

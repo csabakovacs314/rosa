@@ -23,5 +23,7 @@
     <EmbeddedResource Include="Species\plantnames.gz" LogicalName="Rosa.Core.Species.plantnames.gz" WithCulture="false" />
     <EmbeddedResource Include="Species\invasive.gz" LogicalName="Rosa.Core.Species.invasive.gz" WithCulture="false" />
     <EmbeddedResource Include="Figures\naturalearth10m.gz" LogicalName="Rosa.Core.Figures.naturalearth10m.gz" WithCulture="false" />
+    <!-- 0.16.0: the Spanish interface and exports (English is the key); see Text/L.cs and tools/i18n.py -->
+    <EmbeddedResource Include="Text\spanish.json" LogicalName="Rosa.Core.Text.spanish.json" WithCulture="false" />
   </ItemGroup>
 </Project>

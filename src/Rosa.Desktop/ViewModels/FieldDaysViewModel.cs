@@ -47,7 +47,7 @@ public sealed partial class DayChip : ObservableObject
     public DateOnly Day { get; }
     public int Count { get; }
     public IRelayCommand PickCommand { get; }
-    public string Text => $"{Day.ToString("ddd d MMM", CultureInfo.InvariantCulture)} · {Count.ToString("N0", CultureInfo.InvariantCulture)}";
+    public string Text => $"{Day.ToString("ddd d MMM", Rosa.Core.Text.L.UiCulture)} · {Count.ToString("N0", CultureInfo.InvariantCulture)}";
     public string AccessibleName => $"{FieldFilter.Day(Day)}: {Count} photos";
 
     [ObservableProperty]
@@ -77,7 +77,7 @@ public sealed class RecentDayItem
 /// <summary>An area to limit the field work to: a favourite place, the area of a study, an earlier field day.</summary>
 public sealed record AreaChoice(string Name, double Latitude, double Longitude, double RadiusM)
 {
-    public override string ToString() => Name;
+    public override string ToString() => Rosa.Core.Text.L.T(Name);
 }
 
 public enum FieldStep

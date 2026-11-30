@@ -196,7 +196,26 @@ public sealed partial class FieldDayViewModel : ObservableObject
     private CancellationTokenSource _life = new();
     private readonly List<Task> _background = new();
     private int _mapVersion;
-    private (PlantItem Plant, FieldPlant Before, List<(PhotoItemViewModel Photo, string? Species, SpeciesSource Source, double? Score)> Photos)? _undo;
+    private (PlantItem Plant, FieldPlant Before, List<(PhotoItemViewModel Photo, string? Species, SpeciesSource Source, double? Score)> Photos)? _undoState;
+
+    /// <summary>The last decision, for Undo (one step). 0.15.1: a button of its own, not only Ctrl+Z and the message bar.</summary>
+    private (PlantItem Plant, FieldPlant Before, List<(PhotoItemViewModel Photo, string? Species, SpeciesSource Source, double? Score)> Photos)? _undo
+    {
+        get => _undoState;
+        set
+        {
+            _undoState = value;
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(UndoTip));
+            UndoCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public bool CanUndo => _undoState != null;
+
+    public string UndoTip => _undoState is { } u
+        ? $"Puts plant {u.Plant.Index} back as it was before the last decision (Ctrl+Z)"
+        : "Nothing to undo yet (Ctrl+Z)";
 
     public FieldDayViewModel(MainViewModel main, FieldDaysViewModel owner)
     {
@@ -925,7 +944,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
         _undo = (plant, before, plant.Photos.Select(p => (p.Photo, p.Photo.Record.Species, p.Photo.Record.SpeciesSource, p.Photo.Record.SpeciesScore)).ToList());
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
     {
         if (_undo is not { } u || Day is not { } day)

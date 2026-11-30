@@ -30,10 +30,10 @@ public sealed class Visit
     {
         get
         {
-            var day = Start.ToString("ddd d MMM yyyy", CultureInfo.InvariantCulture);
+            var day = Start.ToString("ddd d MMM yyyy", Rosa.Core.Text.L.UiCulture);
             var from = Start.ToString("HH:mm", CultureInfo.InvariantCulture);
             var to = End.ToString("HH:mm", CultureInfo.InvariantCulture);
-            return from == to ? $"{day}, {from}" : End.Date == Start.Date ? $"{day}, {from} to {to}" : $"{day}, {from} to {End.ToString("ddd HH:mm", CultureInfo.InvariantCulture)}";
+            return from == to ? $"{day}, {from}" : End.Date == Start.Date ? $"{day}, {from} to {to}" : $"{day}, {from} to {End.ToString("ddd HH:mm", Rosa.Core.Text.L.UiCulture)}";
         }
     }
 

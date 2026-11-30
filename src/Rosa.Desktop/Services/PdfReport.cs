@@ -1,3 +1,4 @@
+using Rosa.Core.Text;
 using System.Globalization;
 using Rosa.Core.Export;
 using Rosa.Core.Models;
@@ -50,16 +51,16 @@ public static class PdfReport
                         page.DefaultTextStyle(t => t.FontFamily("Lato").FontSize(9.5f).FontColor(Colors.Black));
                         page.Header().Column(h =>
                         {
-                            h.Item().Text("Photo check report").FontSize(9).FontColor(Colors.Grey.Darken2);
-                            h.Item().Text(p.FileName).FontSize(16).SemiBold();
+                            h.Item().Text(L.X("Photo check report")).FontSize(9).FontColor(Colors.Grey.Darken2);
+                            h.Item().Text(L.X(p.FileName)).FontSize(16).SemiBold();
                         });
                         page.Content().PaddingVertical(8).Column(col =>
                         {
                             col.Spacing(10);
                             col.Item().Background(VerdictColour(p.Record.Verdict)).Padding(8).Column(v =>
                             {
-                                v.Item().Text(p.VerdictText).SemiBold().FontSize(12);
-                                v.Item().Text(p.VerdictSummary);
+                                v.Item().Text(L.X(p.VerdictText)).SemiBold().FontSize(12);
+                                v.Item().Text(L.X(p.VerdictSummary));
                             });
 
                             if (images.Preview != null || images.Ela != null)
@@ -72,7 +73,7 @@ public static class PdfReport
                                         row.RelativeItem().Column(c =>
                                         {
                                             c.Item().Height(68, Unit.Millimetre).AlignCenter().Image(images.Preview).FitArea();
-                                            c.Item().Text("The photo").FontSize(8).FontColor(Colors.Grey.Darken2);
+                                            c.Item().Text(L.X("The photo")).FontSize(8).FontColor(Colors.Grey.Darken2);
                                         });
                                     }
 
@@ -81,7 +82,7 @@ public static class PdfReport
                                         row.RelativeItem().Column(c =>
                                         {
                                             c.Item().Height(68, Unit.Millimetre).AlignCenter().Image(images.Ela).FitArea();
-                                            c.Item().Text("Error level: areas saved differently look brighter").FontSize(8).FontColor(Colors.Grey.Darken2);
+                                            c.Item().Text(L.X("Error level: areas saved differently look brighter")).FontSize(8).FontColor(Colors.Grey.Darken2);
                                         });
                                     }
                                 });
@@ -94,7 +95,7 @@ public static class PdfReport
                                 ("Type and size", $"{p.FileTypeText}, {p.SizeText}"),
                                 ("Probable source", SourceClassifier.Text(p.Record.Source)),
                                 ("Added to library", p.ImportedText),
-                                ("Checked", p.Record.CheckedUtc is { } checkedAt ? $"{checkedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", Inv)} (checks version {p.Record.EngineVersion})" : "Not checked"),
+                                ("Checked", p.Record.CheckedUtc is { } checkedAt ? $"{checkedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", Rosa.Core.Text.L.ExportCulture)} (checks version {p.Record.EngineVersion})" : "Not checked"),
                             }));
                             col.Item().Element(c => Section(c, "Capture", new[]
                             {
@@ -113,7 +114,7 @@ public static class PdfReport
                                 }
                                 : new[] { ("Coordinates", "The photo has no GPS position.") }));
 
-                            col.Item().Text("Checks").SemiBold().FontSize(11);
+                            col.Item().Text(L.X("Checks")).SemiBold().FontSize(11);
                             col.Item().Table(t =>
                             {
                                 t.ColumnsDefinition(cd =>
@@ -127,41 +128,41 @@ public static class PdfReport
                                 {
                                     foreach (var title in new[] { "ID", "Check", "Result", "What it found" })
                                     {
-                                        hd.Cell().BorderBottom(1).BorderColor(Colors.Grey.Medium).PaddingVertical(3).Text(title).SemiBold();
+                                        hd.Cell().BorderBottom(1).BorderColor(Colors.Grey.Medium).PaddingVertical(3).Text(L.X(title)).SemiBold();
                                     }
                                 });
                                 foreach (var ch in p.Checks)
                                 {
-                                    t.Cell().Element(Row).Text(ch.Id);
-                                    t.Cell().Element(Row).Text(ch.Name);
-                                    t.Cell().Element(Row).Background(ResultColour(ch.Outcome.Result)).PaddingHorizontal(3).Text(ch.ResultText).SemiBold();
-                                    t.Cell().Element(Row).Text(ch.Detail);
+                                    t.Cell().Element(Row).Text(L.X(ch.Id));
+                                    t.Cell().Element(Row).Text(L.X(ch.Name));
+                                    t.Cell().Element(Row).Background(ResultColour(ch.Outcome.Result)).PaddingHorizontal(3).Text(L.X(ch.ResultText)).SemiBold();
+                                    t.Cell().Element(Row).Text(L.X(ch.Detail));
                                 }
                             });
 
                             if (similar.Count > 0)
                             {
-                                col.Item().Text("Files in the library that show the same picture").SemiBold().FontSize(11);
+                                col.Item().Text(L.X("Files in the library that show the same picture")).SemiBold().FontSize(11);
                                 foreach (var s in similar.Take(10))
                                 {
-                                    col.Item().Text($"{s.Photo.FileName}: {s.Percent} % alike, {ExcelExporter.VerdictText(s.Photo.Verdict)}, {s.Photo.FilePath}");
+                                    col.Item().Text(L.X($"{s.Photo.FileName}: {s.Percent} % alike, {ExcelExporter.VerdictText(s.Photo.Verdict)}, {s.Photo.FilePath}"));
                                 }
                             }
                         });
                         page.Footer().Column(f =>
                         {
-                            f.Item().Text("Checks look for evidence of editing. They cannot prove a photo is original, and GPS positions can be faked without a trace.")
+                            f.Item().Text(L.X("Checks look for evidence of editing. They cannot prove a photo is original, and GPS positions can be faked without a trace."))
                                 .FontSize(7.5f).FontColor(Colors.Grey.Darken2);
                             f.Item().Row(r =>
                             {
-                                r.RelativeItem().Text($"ROSA {AppPaths.Version}, {made.ToString("dd MMM yyyy, HH:mm", Inv)}")
+                                r.RelativeItem().Text(L.X($"ROSA {AppPaths.Version}, {made.ToString("dd MMM yyyy, HH:mm", Rosa.Core.Text.L.ExportCulture)}"))
                                     .FontSize(7.5f).FontColor(Colors.Grey.Darken2);
                                 r.AutoItem().Text(x =>
                                 {
                                     x.DefaultTextStyle(s => s.FontSize(7.5f).FontColor(Colors.Grey.Darken2));
-                                    x.Span("Page ");
+                                    x.Span(L.X("Page "));
                                     x.CurrentPageNumber();
-                                    x.Span(" of ");
+                                    x.Span(L.X(" of "));
                                     x.TotalPages();
                                 });
                             });
@@ -189,7 +190,7 @@ public static class PdfReport
     {
         container.Column(c =>
         {
-            c.Item().Text(title).SemiBold().FontSize(11);
+            c.Item().Text(L.X(title)).SemiBold().FontSize(11);
             c.Item().Table(t =>
             {
                 t.ColumnsDefinition(cd =>
@@ -199,8 +200,8 @@ public static class PdfReport
                 });
                 foreach (var (k, v) in rows)
                 {
-                    t.Cell().PaddingVertical(1.5f).Text(k).FontColor(Colors.Grey.Darken2);
-                    t.Cell().PaddingVertical(1.5f).Text(v);
+                    t.Cell().PaddingVertical(1.5f).Text(L.X(k)).FontColor(Colors.Grey.Darken2);
+                    t.Cell().PaddingVertical(1.5f).Text(L.X(v));
                 }
             });
         });

@@ -51,6 +51,7 @@ public sealed class ExcelExporter
         }
 
         WriteSummary(wb, photos, options);
+        Rosa.Core.Export.ExcelText.Translate(wb);
         wb.SaveAs(path);
     }
 

@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              xmlns:core="using:Rosa.Core.Figures"
@@ -9,76 +10,76 @@
     <!-- One species: show or hide it, its symbol (click to change), name and count -->
     <DataTemplate x:Key="GroupRow" x:DataType="vm:GroupItem">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" MinHeight="40">
-        <CheckBox IsChecked="{Binding Visible}" AutomationProperties.Name="{Binding Name, StringFormat='Show {0} on this figure'}" MinWidth="0" />
+        <CheckBox IsChecked="{Binding Visible}" AutomationProperties.Name="{Binding Name, Converter={x:Static l:Tr.Format}, ConverterParameter='Show {0} on this figure'}" MinWidth="0" />
         <Button Grid.Column="1" Width="36" Height="36" Padding="0" Background="White" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1"
-                AutomationProperties.Name="{Binding Name, StringFormat='Symbol of {0}'}" ToolTip.Tip="Change the symbol (shape, colour) or the name">
+                AutomationProperties.Name="{Binding Name, Converter={x:Static l:Tr.Format}, ConverterParameter='Symbol of {0}'}" ToolTip.Tip="{l:T 'Change the symbol (shape, colour) or the name'}">
           <Image Source="{Binding Symbol}" Width="20" Height="20" />
           <Button.Flyout>
             <Flyout Placement="RightEdgeAlignedTop">
               <StackPanel Spacing="10" Width="300">
-                <TextBlock Text="Shape" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T 'Shape'}" FontWeight="SemiBold" />
                 <ItemsControl ItemsSource="{Binding Shapes}">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="core:MarkerShape">
-                      <Button Classes="cmd" Content="{Binding}" MinWidth="0" Padding="8,0"
+                      <Button Classes="cmd" Content="{Binding, Converter={x:Static l:Tr.Ui}}" MinWidth="0" Padding="8,0"
                               Command="{Binding $parent[ItemsControl].((vm:GroupItem)DataContext).SetShapeCommand}" CommandParameter="{Binding}" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="Colour" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T 'Colour'}" FontWeight="SemiBold" />
                 <ItemsControl ItemsSource="{Binding Colours}">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="x:String">
                       <Button Width="32" Height="32" Background="{Binding}" BorderBrush="#FF555555" BorderThickness="1" CornerRadius="4"
-                              AutomationProperties.Name="{Binding StringFormat='Colour {0}'}" ToolTip.Tip="{Binding}"
+                              AutomationProperties.Name="{Binding StringFormat='Colour {0}', Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{Binding, Converter={x:Static l:Tr.Ui}}"
                               Command="{Binding $parent[ItemsControl].((vm:GroupItem)DataContext).SetColourCommand}" CommandParameter="{Binding}" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="Name (changes it on every record)" FontWeight="SemiBold" />
+                <TextBlock Text="{l:T 'Name (changes it on every record)'}" FontWeight="SemiBold" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                  <AutoCompleteBox Text="{Binding NewName}" Watermark="{Binding Name}" AutomationProperties.Name="New name"
+                  <AutoCompleteBox Text="{Binding NewName}" Watermark="{Binding Name, Converter={x:Static l:Tr.Ui}}" AutomationProperties.Name="{l:T 'New name'}"
                                    AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" />
-                  <Button Grid.Column="1" Classes="cmd" Content="Rename" Command="{Binding RenameCommand}" />
+                  <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Rename'}" Command="{Binding RenameCommand}" />
                 </Grid>
               </StackPanel>
             </Flyout>
           </Button.Flyout>
         </Button>
         <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3" Margin="0,4">
-          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontStyle="{Binding IsItalic, Converter={x:Static views:Conv.ItalicIf}}" />
+          <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" TextTrimming="CharacterEllipsis" FontStyle="{Binding IsItalic, Converter={x:Static views:Conv.ItalicIf}}" />
           <!-- 0.10.0: the name against the plant list (GBIF), icon + text (rule V1) -->
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding HasNameStatus}" ToolTip.Tip="{Binding NameTooltip}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding HasNameStatus}" ToolTip.Tip="{Binding NameTooltip, Converter={x:Static l:Tr.Ui}}">
             <PathIcon Data="{StaticResource IconCheck}" Width="12" Height="12" IsVisible="{Binding !NameNeedsAttention}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
             <PathIcon Data="{StaticResource IconAlert}" Width="12" Height="12" IsVisible="{Binding NameNeedsAttention}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-            <TextBlock Grid.Column="1" Text="{Binding NameStatus}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding NameStatus, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
           </Grid>
-          <Button Classes="cmd" Content="{Binding BetterNameText}" Command="{Binding UseBetterNameCommand}" IsVisible="{Binding HasBetterName}"
+          <Button Classes="cmd" Content="{Binding BetterNameText, Converter={x:Static l:Tr.Ui}}" Command="{Binding UseBetterNameCommand}" IsVisible="{Binding HasBetterName}"
                   FontSize="12" MinHeight="28" Padding="8,0" HorizontalAlignment="Left"
-                  ToolTip.Tip="{Binding BetterNameTooltip}" AutomationProperties.HelpText="{Binding BetterNameTooltip}" />
+                  ToolTip.Tip="{Binding BetterNameTooltip, Converter={x:Static l:Tr.Ui}}" AutomationProperties.HelpText="{Binding BetterNameTooltip, Converter={x:Static l:Tr.Ui}}" />
           <!-- 0.14.1: not a species name yet: a window to find it (plant list, Pl@ntNet, GBIF) -->
-          <Button Classes="cmd" Content="Name the species..." Command="{Binding NameSpeciesCommand}" IsVisible="{Binding CanNameSpecies}"
+          <Button Classes="cmd" Content="{l:T 'Name the species...'}" Command="{Binding NameSpeciesCommand}" IsVisible="{Binding CanNameSpecies}"
                   FontSize="12" MinHeight="28" Padding="8,0" HorizontalAlignment="Left"
-                  ToolTip.Tip="{Binding NameSpeciesTooltip}" AutomationProperties.HelpText="{Binding NameSpeciesTooltip}" />
+                  ToolTip.Tip="{Binding NameSpeciesTooltip, Converter={x:Static l:Tr.Ui}}" AutomationProperties.HelpText="{Binding NameSpeciesTooltip, Converter={x:Static l:Tr.Ui}}" />
           <!-- invasive or introduced in the records' countries: the list is named in the text, details in the tooltip -->
           <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
-                  HorizontalAlignment="Left" IsVisible="{Binding IsInvasive}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">
+                  HorizontalAlignment="Left" IsVisible="{Binding IsInvasive}" ToolTip.Tip="{Binding StatusTooltip, Converter={x:Static l:Tr.Ui}}" AutomationProperties.Name="{Binding StatusTooltip, Converter={x:Static l:Tr.Ui}}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
               <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-              <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1" Text="{Binding StatusText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
             </Grid>
           </Border>
           <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
-                  HorizontalAlignment="Left" IsVisible="{Binding IsIntroducedOnly}" ToolTip.Tip="{Binding StatusTooltip}" AutomationProperties.Name="{Binding StatusTooltip}">
+                  HorizontalAlignment="Left" IsVisible="{Binding IsIntroducedOnly}" ToolTip.Tip="{Binding StatusTooltip, Converter={x:Static l:Tr.Ui}}" AutomationProperties.Name="{Binding StatusTooltip, Converter={x:Static l:Tr.Ui}}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
               <PathIcon Data="{StaticResource IconInfo}" Width="12" Height="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-              <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1" Text="{Binding StatusText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
             </Grid>
           </Border>
         </StackPanel>
-        <TextBlock Grid.Column="3" Text="{Binding Count}" Classes="secondary" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="3" Text="{Binding Count, Converter={x:Static l:Tr.Ui}}" Classes="secondary" VerticalAlignment="Center" />
       </Grid>
     </DataTemplate>
   </UserControl.Resources>
@@ -87,50 +88,50 @@
     <!-- Top bar: back, which study and figure, layout switch, export -->
     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="12,8">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
-        <Button Classes="cmd" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseFiguresCommand}" ToolTip.Tip="Back to the photos (Esc)">
-          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconBack}" /><TextBlock Text="Back to photos" VerticalAlignment="Center" /></StackPanel>
+        <Button Classes="cmd" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseFiguresCommand}" ToolTip.Tip="{l:T 'Back to the photos (Esc)'}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconBack}" /><TextBlock Text="{l:T 'Back to photos'}" VerticalAlignment="Center" /></StackPanel>
         </Button>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Classes="h2" Text="Maps for papers" />
+          <TextBlock Classes="h2" Text="{l:T 'Maps for papers'}" />
           <TextBlock Classes="secondary" FontSize="12" TextTrimming="CharacterEllipsis">
-            <Run Text="{Binding CurrentStudy.Name}" /><Run Text=" · " /><Run Text="{Binding RecordCountText}" />
+            <Run Text="{Binding CurrentStudy.Name, Converter={x:Static l:Tr.Ui}}" /><Run Text=" · " /><Run Text="{Binding RecordCountText, Converter={x:Static l:Tr.Ui}}" />
           </TextBlock>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="Layout" VerticalAlignment="Center" Classes="secondary" />
+          <TextBlock Text="{l:T 'Layout'}" VerticalAlignment="Center" Classes="secondary" />
           <Border Background="{DynamicResource ControlSurfaceBrush}" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="7" Padding="2"
-                  ToolTip.Tip="How this screen is laid out. The same figures in each.">
+                  ToolTip.Tip="{l:T 'How this screen is laid out. The same figures in each.'}">
             <StackPanel Orientation="Horizontal" Spacing="2">
-              <ToggleButton x:Name="LayoutStudio" Classes="viewtab" Content="Studio" IsChecked="{Binding IsStudio, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Studio"
-                            ToolTip.Tip="Studio: one figure, every option beside it (Ctrl+Shift+1)" AutomationProperties.Name="Layout Studio" />
-              <ToggleButton x:Name="LayoutWizard" Classes="viewtab" Content="Wizard" IsChecked="{Binding IsWizardLayout, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Wizard"
-                            ToolTip.Tip="Wizard: three steps, what to show, how it looks, save (Ctrl+Shift+2)" AutomationProperties.Name="Layout Wizard" />
-              <ToggleButton x:Name="LayoutStudy" Classes="viewtab" Content="Study" IsChecked="{Binding IsStudy, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Study"
-                            ToolTip.Tip="Study: several figures, the records table, share with colleagues (Ctrl+Shift+3)" AutomationProperties.Name="Layout Study" />
+              <ToggleButton x:Name="LayoutStudio" Classes="viewtab" Content="{l:T 'Studio'}" IsChecked="{Binding IsStudio, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Studio"
+                            ToolTip.Tip="{l:T 'Studio: one figure, every option beside it (Ctrl+Shift+1)'}" AutomationProperties.Name="{l:T 'Layout Studio'}" />
+              <ToggleButton x:Name="LayoutWizard" Classes="viewtab" Content="{l:T 'Wizard'}" IsChecked="{Binding IsWizardLayout, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Wizard"
+                            ToolTip.Tip="{l:T 'Wizard: three steps, what to show, how it looks, save (Ctrl+Shift+2)'}" AutomationProperties.Name="{l:T 'Layout Wizard'}" />
+              <ToggleButton x:Name="LayoutStudy" Classes="viewtab" Content="{l:T 'Study'}" IsChecked="{Binding IsStudy, Mode=OneWay}" Command="{Binding SetLayoutCommand}" CommandParameter="Study"
+                            ToolTip.Tip="{l:T 'Study: several figures, the records table, share with colleagues (Ctrl+Shift+3)'}" AutomationProperties.Name="{l:T 'Layout Study'}" />
             </StackPanel>
           </Border>
         </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsWizardLayout}">
-          <Button Classes="cmd" Command="{Binding CopyPictureCommand}" IsVisible="{Binding CanCopyPicture}" ToolTip.Tip="Copy the figure, then paste it into Word or Google Docs (Ctrl+V)">
-            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconCopy}" /><TextBlock Text="Copy picture" VerticalAlignment="Center" /></StackPanel>
+          <Button Classes="cmd" Command="{Binding CopyPictureCommand}" IsVisible="{Binding CanCopyPicture}" ToolTip.Tip="{l:T 'Copy the figure, then paste it into Word or Google Docs (Ctrl+V)'}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconCopy}" /><TextBlock Text="{l:T 'Copy picture'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button Classes="cmd accent" ToolTip.Tip="Save the figure as a file">
-            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconExport}" /><TextBlock Text="Save figure" VerticalAlignment="Center" /></StackPanel>
+          <Button Classes="cmd accent" ToolTip.Tip="{l:T 'Save the figure as a file'}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconExport}" /><TextBlock Text="{l:T 'Save figure'}" VerticalAlignment="Center" /></StackPanel>
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
-                <MenuItem Header="PNG picture (for Word and Google Docs)..." Command="{Binding SavePictureCommand}" CommandParameter="png" />
-                <MenuItem Header="PDF (for printing, sharp at any size)..." Command="{Binding SavePictureCommand}" CommandParameter="pdf" />
-                <MenuItem Header="SVG drawing (to edit in Inkscape or Illustrator)..." Command="{Binding SavePictureCommand}" CommandParameter="svg" />
+                <MenuItem Header="{l:T 'PNG picture (for Word and Google Docs)...'}" Command="{Binding SavePictureCommand}" CommandParameter="png" />
+                <MenuItem Header="{l:T 'PDF (for printing, sharp at any size)...'}" Command="{Binding SavePictureCommand}" CommandParameter="pdf" />
+                <MenuItem Header="{l:T 'SVG drawing (to edit in Inkscape or Illustrator)...'}" Command="{Binding SavePictureCommand}" CommandParameter="svg" />
                 <Separator />
-                <MenuItem Header="Table of the records (Excel, numbers as on the map)..." Command="{Binding SaveTableCommand}" CommandParameter="xlsx" />
-                <MenuItem Header="Records for GBIF or a data centre (Darwin Core CSV)..." Command="{Binding SaveTableCommand}" CommandParameter="dwc" />
-                <MenuItem Header="Copy the caption" Command="{Binding CopyCaptionCommand}" />
+                <MenuItem Header="{l:T 'Table of the records (Excel, numbers as on the map)...'}" Command="{Binding SaveTableCommand}" CommandParameter="xlsx" />
+                <MenuItem Header="{l:T 'Records for GBIF or a data centre (Darwin Core CSV)...'}" Command="{Binding SaveTableCommand}" CommandParameter="dwc" />
+                <MenuItem Header="{l:T 'Copy the caption'}" Command="{Binding CopyCaptionCommand}" />
                 <Separator />
-                <MenuItem Header="Everything for the paper (zip: figure, caption, methods, tables, voucher sheets)..." Command="{Binding SavePackCommand}" />
-                <MenuItem Header="Voucher sheets (PDF, one page for each record)..." Command="{Binding SaveVouchersCommand}" />
-                <MenuItem Header="Animation of the spread, year by year (GIF)..." Command="{Binding SaveAnimationCommand}" />
-                <MenuItem Header="Copy a paragraph for the methods section" Command="{Binding CopyMethodsCommand}" />
-                <MenuItem Header="GBIF datasets used, for citing (CSV)..." Command="{Binding SaveGbifDatasetsCommand}" />
+                <MenuItem Header="{l:T 'Everything for the paper (zip: figure, caption, methods, tables, voucher sheets)...'}" Command="{Binding SavePackCommand}" />
+                <MenuItem Header="{l:T 'Voucher sheets (PDF, one page for each record)...'}" Command="{Binding SaveVouchersCommand}" />
+                <MenuItem Header="{l:T 'Animation of the spread, year by year (GIF)...'}" Command="{Binding SaveAnimationCommand}" />
+                <MenuItem Header="{l:T 'Copy a paragraph for the methods section'}" Command="{Binding CopyMethodsCommand}" />
+                <MenuItem Header="{l:T 'GBIF datasets used, for citing (CSV)...'}" Command="{Binding SaveGbifDatasetsCommand}" />
               </MenuFlyout>
             </Button.Flyout>
           </Button>
@@ -144,20 +145,20 @@
         <StackPanel Spacing="12" Margin="0,0,10,0">
           <Border Classes="card">
             <StackPanel Spacing="8">
-              <TextBlock Classes="label" Text="Figure" />
+              <TextBlock Classes="label" Text="{l:T 'Figure'}" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                <ComboBox ItemsSource="{Binding Figures}" SelectedItem="{Binding CurrentFigure}" HorizontalAlignment="Stretch" AutomationProperties.Name="Figure">
-                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FigureItem"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox ItemsSource="{Binding Figures}" SelectedItem="{Binding CurrentFigure}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Figure'}">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FigureItem"><TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" /></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="More about figures" ToolTip.Tip="New, copy, rename, delete">
+                <Button Grid.Column="1" Classes="icon" AutomationProperties.Name="{l:T 'More about figures'}" ToolTip.Tip="{l:T 'New, copy, rename, delete'}">
                   <PathIcon Data="{StaticResource IconMore}" />
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedRight">
                       <StackPanel Spacing="8" Width="260">
-                        <TextBox Text="{Binding CurrentFigure.Name}" AutomationProperties.Name="Figure name" />
-                        <Button Classes="cmd" Content="New figure" Command="{Binding NewFigureCommand}" HorizontalAlignment="Stretch" />
-                        <Button Classes="cmd" Content="Copy of this figure" Command="{Binding DuplicateFigureCommand}" HorizontalAlignment="Stretch" />
-                        <Button Classes="cmd" Content="Delete this figure..." Command="{Binding DeleteFigureCommand}" HorizontalAlignment="Stretch" />
+                        <TextBox Text="{Binding CurrentFigure.Name}" AutomationProperties.Name="{l:T 'Figure name'}" />
+                        <Button Classes="cmd" Content="{l:T 'New figure'}" Command="{Binding NewFigureCommand}" HorizontalAlignment="Stretch" />
+                        <Button Classes="cmd" Content="{l:T 'Copy of this figure'}" Command="{Binding DuplicateFigureCommand}" HorizontalAlignment="Stretch" />
+                        <Button Classes="cmd" Content="{l:T 'Delete this figure...'}" Command="{Binding DeleteFigureCommand}" HorizontalAlignment="Stretch" />
                       </StackPanel>
                     </Flyout>
                   </Button.Flyout>
@@ -167,43 +168,43 @@
           </Border>
           <Border Classes="card">
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Species on this figure" />
+              <TextBlock Classes="label" Text="{l:T 'Species on this figure'}" />
               <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !HasRecords}"
-                         Text="No records yet. Add photos from the library or from this PC, import a colleague's table, or click points on the map. A photo's Species (set in the photo details, or its first tag) becomes its species here." />
+                         Text="{l:T 'No records yet. Add photos from the library or from this PC, import a colleague’s table, or click points on the map. A photo’s Species (set in the photo details, or its first tag) becomes its species here.'}" />
               <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource GroupRow}" />
-              <TextBlock Text="{Binding PointsText}" Classes="secondary" FontSize="12" />
+              <TextBlock Text="{Binding PointsText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" />
             </StackPanel>
           </Border>
           <Border Classes="card">
             <StackPanel Spacing="8">
-              <TextBlock Classes="label" Text="Add records" />
+              <TextBlock Classes="label" Text="{l:T 'Add records'}" />
               <Button x:Name="StudioAddPhotos" Classes="cmd accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                      ToolTip.Tip="From the library (search, tag, tick) or photo files from this PC. Files from the PC are added to the library too." AutomationProperties.Name="Add photos">
-                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAdd}" /><TextBlock Text="Add photos" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
+                      ToolTip.Tip="{l:T 'From the library (search, tag, tick) or photo files from this PC. Files from the PC are added to the library too.'}" AutomationProperties.Name="{l:T 'Add photos'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAdd}" /><TextBlock Text="{l:T 'Add photos'}" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
                 <Button.Flyout>
                   <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                  <MenuItem Header="Choose from the library..." Command="{Binding ChooseFromLibraryCommand}">
+                  <MenuItem Header="{l:T 'Choose from the library...'}" Command="{Binding ChooseFromLibraryCommand}">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconImage}" /></MenuItem.Icon>
                   </MenuItem>
-                  <MenuItem Header="The photos selected in the library" Command="{Binding AddSelectedPhotosCommand}" />
-                    <MenuItem Header="From a field day (Google Drive, a folder, a zip, an SD card)..." Command="{Binding OpenFieldDaysCommand}" />
+                  <MenuItem Header="{l:T 'The photos selected in the library'}" Command="{Binding AddSelectedPhotosCommand}" />
+                    <MenuItem Header="{l:T 'From a field day (Google Drive, a folder, a zip, an SD card)...'}" Command="{Binding OpenFieldDaysCommand}" />
                   <Separator />
-                  <MenuItem Header="Photo files from this PC..." Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
+                  <MenuItem Header="{l:T 'Photo files from this PC...'}" Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconOpen}" /></MenuItem.Icon>
                   </MenuItem>
-                  <MenuItem Header="A folder of photos from this PC..." Command="{Binding AddPhotoFolderCommand}">
+                  <MenuItem Header="{l:T 'A folder of photos from this PC...'}" Command="{Binding AddPhotoFolderCommand}">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconFolder}" /></MenuItem.Icon>
                   </MenuItem>
                   </MenuFlyout>
                 </Button.Flyout>
               </Button>
-              <Button Classes="cmd" Content="Import a table (CSV, Excel)..." Command="{Binding ImportTableCommand}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="A colleague's records: degrees, grid references (W 7570 6870), ITM or Irish Grid" />
+              <Button Classes="cmd" Content="{l:T 'Import a table (CSV, Excel)...'}" Command="{Binding ImportTableCommand}" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="{l:T 'A colleague’s records: degrees, grid references (W 7570 6870), ITM or Irish Grid'}" />
               <ToggleButton Classes="cmd" IsChecked="{Binding IsAddingPoints}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                            Content="Add points by clicking the map" ToolTip.Tip="Records without a photo: click where each one was found" />
-              <AutoCompleteBox Text="{Binding NewPointGroup}" Watermark="Species of new points" HorizontalAlignment="Stretch"
+                            Content="{l:T 'Add points by clicking the map'}" ToolTip.Tip="{l:T 'Records without a photo: click where each one was found'}" />
+              <AutoCompleteBox Text="{Binding NewPointGroup}" Watermark="{l:T 'Species of new points'}" HorizontalAlignment="Stretch"
                                AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="2" FilterMode="None"
-                               IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="Species of new points" />
+                               IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="{l:T 'Species of new points'}" />
             </StackPanel>
           </Border>
           <views:FigureKnownView x:Name="StudioKnown" />
@@ -215,9 +216,9 @@
         <views:FigureTimeBar x:Name="StudioTime" Grid.Row="1" Margin="0,10,0,0" />
         <Border Grid.Row="2" Classes="card" Margin="0,10,0,0">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox Text="{Binding Spec.Caption}" Watermark="{Binding DefaultCaption}" TextWrapping="Wrap" AcceptsReturn="False" MaxHeight="64"
-                     AutomationProperties.Name="Caption (empty: the suggested one)" />
-            <Button Grid.Column="1" Classes="cmd" Content="Copy caption" Command="{Binding CopyCaptionCommand}" VerticalAlignment="Top" />
+            <TextBox Text="{Binding Spec.Caption}" Watermark="{Binding DefaultCaption, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" AcceptsReturn="False" MaxHeight="64"
+                     AutomationProperties.Name="{l:T 'Caption (empty: the suggested one)'}" />
+            <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Copy caption'}" Command="{Binding CopyCaptionCommand}" VerticalAlignment="Top" />
           </Grid>
         </Border>
       </Grid>
@@ -233,21 +234,21 @@
         <StackPanel Spacing="12" Margin="0,0,10,0">
           <Border Classes="card">
             <StackPanel Spacing="8">
-              <TextBlock Classes="label" Text="Study" />
-              <ComboBox ItemsSource="{Binding Studies}" SelectedItem="{Binding CurrentStudy}" HorizontalAlignment="Stretch" AutomationProperties.Name="Study">
-                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Study"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+              <TextBlock Classes="label" Text="{l:T 'Study'}" />
+              <ComboBox ItemsSource="{Binding Studies}" SelectedItem="{Binding CurrentStudy}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Study'}">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Study"><TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" /></DataTemplate></ComboBox.ItemTemplate>
               </ComboBox>
               <WrapPanel ItemSpacing="6" LineSpacing="6">
-                <Button Classes="cmd" Content="Share..." Command="{Binding ShareStudyCommand}" ToolTip.Tip="Save the study as one file for a colleague" />
-                <Button Classes="cmd" Content="Open a study file..." Command="{Binding OpenStudyFileCommand}" ToolTip.Tip="A study a colleague sent you" />
-                <Button Classes="cmd" Content="More">
+                <Button Classes="cmd" Content="{l:T 'Share...'}" Command="{Binding ShareStudyCommand}" ToolTip.Tip="{l:T 'Save the study as one file for a colleague'}" />
+                <Button Classes="cmd" Content="{l:T 'Open a study file...'}" Command="{Binding OpenStudyFileCommand}" ToolTip.Tip="{l:T 'A study a colleague sent you'}" />
+                <Button Classes="cmd" Content="{l:T 'More'}">
                   <Button.Flyout>
                     <Flyout Placement="BottomEdgeAlignedLeft">
                       <StackPanel Spacing="8" Width="260">
-                        <TextBox Text="{Binding NewStudyName}" Watermark="Name" AutomationProperties.Name="Study name" />
-                        <Button Classes="cmd" Content="New study with this name" Command="{Binding NewStudyCommand}" HorizontalAlignment="Stretch" />
-                        <Button Classes="cmd" Content="Rename this study" Command="{Binding RenameStudyCommand}" HorizontalAlignment="Stretch" />
-                        <Button Classes="cmd" Content="Delete this study..." Command="{Binding DeleteStudyCommand}" HorizontalAlignment="Stretch" />
+                        <TextBox Text="{Binding NewStudyName}" Watermark="{l:T 'Name'}" AutomationProperties.Name="{l:T 'Study name'}" />
+                        <Button Classes="cmd" Content="{l:T 'New study with this name'}" Command="{Binding NewStudyCommand}" HorizontalAlignment="Stretch" />
+                        <Button Classes="cmd" Content="{l:T 'Rename this study'}" Command="{Binding RenameStudyCommand}" HorizontalAlignment="Stretch" />
+                        <Button Classes="cmd" Content="{l:T 'Delete this study...'}" Command="{Binding DeleteStudyCommand}" HorizontalAlignment="Stretch" />
                       </StackPanel>
                     </Flyout>
                   </Button.Flyout>
@@ -257,29 +258,29 @@
           </Border>
           <Border Classes="card">
             <StackPanel Spacing="8">
-              <TextBlock Classes="label" Text="Figures in this study" />
-              <ListBox ItemsSource="{Binding Figures}" SelectedItem="{Binding CurrentFigure}" AutomationProperties.Name="Figures in this study" Background="Transparent">
+              <TextBlock Classes="label" Text="{l:T 'Figures in this study'}" />
+              <ListBox ItemsSource="{Binding Figures}" SelectedItem="{Binding CurrentFigure}" AutomationProperties.Name="{l:T 'Figures in this study'}" Background="Transparent">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:FigureItem">
                     <StackPanel Margin="0,2">
-                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" />
+                      <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" />
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
-              <TextBox Text="{Binding CurrentFigure.Name}" AutomationProperties.Name="Name of this figure" />
+              <TextBox Text="{Binding CurrentFigure.Name}" AutomationProperties.Name="{l:T 'Name of this figure'}" />
               <WrapPanel ItemSpacing="6" LineSpacing="6">
-                <Button Classes="cmd" Content="New" Command="{Binding NewFigureCommand}" />
-                <Button Classes="cmd" Content="Copy" Command="{Binding DuplicateFigureCommand}" />
-                <Button Classes="cmd" Content="Delete..." Command="{Binding DeleteFigureCommand}" />
+                <Button Classes="cmd" Content="{l:T 'New'}" Command="{Binding NewFigureCommand}" />
+                <Button Classes="cmd" Content="{l:T 'Copy'}" Command="{Binding DuplicateFigureCommand}" />
+                <Button Classes="cmd" Content="{l:T 'Delete...'}" Command="{Binding DeleteFigureCommand}" />
               </WrapPanel>
             </StackPanel>
           </Border>
           <Border Classes="card">
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Species and symbols" />
-              <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="The same in every figure of the study. Untick to leave one out of this figure." />
+              <TextBlock Classes="label" Text="{l:T 'Species and symbols'}" />
+              <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{l:T 'The same in every figure of the study. Untick to leave one out of this figure.'}" />
               <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource GroupRow}" />
             </StackPanel>
           </Border>
@@ -292,82 +293,82 @@
         <views:FigureTimeBar x:Name="StudyTime" Grid.Row="1" Margin="0,10,0,0" />
         <Border Grid.Row="2" Classes="card" Margin="0,10,0,0" Padding="8">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox Text="{Binding Spec.Caption}" Watermark="{Binding DefaultCaption}" TextWrapping="Wrap" MaxHeight="48" AutomationProperties.Name="Caption (empty: the suggested one)" />
-            <Button Grid.Column="1" Classes="cmd" Content="Copy caption" Command="{Binding CopyCaptionCommand}" VerticalAlignment="Top" />
+            <TextBox Text="{Binding Spec.Caption}" Watermark="{Binding DefaultCaption, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" MaxHeight="48" AutomationProperties.Name="{l:T 'Caption (empty: the suggested one)'}" />
+            <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Copy caption'}" Command="{Binding CopyCaptionCommand}" VerticalAlignment="Top" />
           </Grid>
         </Border>
         <Border Grid.Row="3" Classes="card" Margin="0,10,0,0" Padding="8">
           <Grid RowDefinitions="Auto,*">
             <WrapPanel ItemSpacing="6" LineSpacing="6" Margin="0,0,0,6">
-              <TextBlock Classes="label" Text="Records" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <Button Classes="cmd accent" ToolTip.Tip="From the library (search, tag, tick) or photo files from this PC" AutomationProperties.Name="Add photos">
-                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAdd}" /><TextBlock Text="Add photos" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
+              <TextBlock Classes="label" Text="{l:T 'Records'}" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <Button Classes="cmd accent" ToolTip.Tip="{l:T 'From the library (search, tag, tick) or photo files from this PC'}" AutomationProperties.Name="{l:T 'Add photos'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAdd}" /><TextBlock Text="{l:T 'Add photos'}" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
                 <Button.Flyout>
                   <MenuFlyout Placement="TopEdgeAlignedLeft">
-                    <MenuItem Header="Choose from the library..." Command="{Binding ChooseFromLibraryCommand}">
+                    <MenuItem Header="{l:T 'Choose from the library...'}" Command="{Binding ChooseFromLibraryCommand}">
                       <MenuItem.Icon><PathIcon Data="{StaticResource IconImage}" /></MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="The photos selected in the library" Command="{Binding AddSelectedPhotosCommand}" />
-                    <MenuItem Header="From a field day (Google Drive, a folder, a zip, an SD card)..." Command="{Binding OpenFieldDaysCommand}" />
+                    <MenuItem Header="{l:T 'The photos selected in the library'}" Command="{Binding AddSelectedPhotosCommand}" />
+                    <MenuItem Header="{l:T 'From a field day (Google Drive, a folder, a zip, an SD card)...'}" Command="{Binding OpenFieldDaysCommand}" />
                     <Separator />
-                    <MenuItem Header="Photo files from this PC..." Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
+                    <MenuItem Header="{l:T 'Photo files from this PC...'}" Command="{Binding AddPhotoFilesCommand}" InputGesture="Ctrl+O">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconOpen}" /></MenuItem.Icon>
                   </MenuItem>
-                    <MenuItem Header="A folder of photos from this PC..." Command="{Binding AddPhotoFolderCommand}">
+                    <MenuItem Header="{l:T 'A folder of photos from this PC...'}" Command="{Binding AddPhotoFolderCommand}">
                     <MenuItem.Icon><PathIcon Data="{StaticResource IconFolder}" /></MenuItem.Icon>
                   </MenuItem>
                   </MenuFlyout>
                 </Button.Flyout>
               </Button>
-              <Button Classes="cmd" Content="Import a table..." Command="{Binding ImportTableCommand}" />
-              <ToggleButton Classes="cmd" Content="Add points on the map" IsChecked="{Binding IsAddingPoints}" />
-              <AutoCompleteBox Text="{Binding NewPointGroup}" Watermark="Species of new points" Width="220"
+              <Button Classes="cmd" Content="{l:T 'Import a table...'}" Command="{Binding ImportTableCommand}" />
+              <ToggleButton Classes="cmd" Content="{l:T 'Add points on the map'}" IsChecked="{Binding IsAddingPoints}" />
+              <AutoCompleteBox Text="{Binding NewPointGroup}" Watermark="{l:T 'Species of new points'}" Width="220"
                                AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="2" FilterMode="None"
-                               IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="Species of new points" />
-              <ToggleButton Classes="cmd" Content="Move the selected record" IsChecked="{Binding IsMovingRecord}" IsEnabled="{Binding SelectedRecord, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <Button x:Name="StatusMenu" Classes="cmd" ToolTip.Tip="For monitoring: what the visit found, for the selected records" AutomationProperties.Name="Status of the selected records">
-                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Status" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
+                               IsVisible="{Binding IsAddingPoints}" AutomationProperties.Name="{l:T 'Species of new points'}" />
+              <ToggleButton Classes="cmd" Content="{l:T 'Move the selected record'}" IsChecked="{Binding IsMovingRecord}" IsEnabled="{Binding SelectedRecord, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Button x:Name="StatusMenu" Classes="cmd" ToolTip.Tip="{l:T 'For monitoring: what the visit found, for the selected records'}" AutomationProperties.Name="{l:T 'Status of the selected records'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{l:T 'Status'}" VerticalAlignment="Center" /><PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" /></StackPanel>
                 <Button.Flyout>
                   <MenuFlyout Placement="TopEdgeAlignedLeft">
-                    <MenuItem Header="Selected records: present" Command="{Binding MarkPresentCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
-                    <MenuItem Header="Selected records: treated" Command="{Binding MarkTreatedCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
-                    <MenuItem Header="Selected records: no longer found" Command="{Binding MarkGoneCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+                    <MenuItem Header="{l:T 'Selected records: present'}" Command="{Binding MarkPresentCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+                    <MenuItem Header="{l:T 'Selected records: treated'}" Command="{Binding MarkTreatedCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+                    <MenuItem Header="{l:T 'Selected records: no longer found'}" Command="{Binding MarkGoneCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
                     <Separator />
-                    <MenuItem Header="I went back today: still present" Command="{Binding AddRevisitCommand}" CommandParameter="Present" />
-                    <MenuItem Header="I went back today: treated" Command="{Binding AddRevisitCommand}" CommandParameter="Treated" />
-                    <MenuItem Header="I went back today: no longer found" Command="{Binding AddRevisitCommand}" CommandParameter="Gone" />
+                    <MenuItem Header="{l:T 'I went back today: still present'}" Command="{Binding AddRevisitCommand}" CommandParameter="Present" />
+                    <MenuItem Header="{l:T 'I went back today: treated'}" Command="{Binding AddRevisitCommand}" CommandParameter="Treated" />
+                    <MenuItem Header="{l:T 'I went back today: no longer found'}" Command="{Binding AddRevisitCommand}" CommandParameter="Gone" />
                   </MenuFlyout>
                 </Button.Flyout>
               </Button>
-              <Button Classes="cmd" Content="Remove..." Command="{Binding DeleteSelectedRecordsCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
+              <Button Classes="cmd" Content="{l:T 'Remove...'}" Command="{Binding DeleteSelectedRecordsCommand}" CommandParameter="{Binding #RecordsGrid.SelectedItems}" />
             </WrapPanel>
             <DataGrid x:Name="RecordsGrid" Grid.Row="1" ItemsSource="{Binding Records}" SelectedItem="{Binding SelectedRecord}" AutoGenerateColumns="False"
                       CanUserResizeColumns="True" CanUserSortColumns="True" SelectionMode="Extended" GridLinesVisibility="Horizontal"
-                      AutomationProperties.Name="Records of this study">
+                      AutomationProperties.Name="{l:T 'Records of this study'}">
               <DataGrid.Columns>
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="No." Binding="{Binding NumberText}" IsReadOnly="True" Width="50" SortMemberPath="Number" />
-                <DataGridCheckBoxColumn x:DataType="vm:RecordItem" Header="Show" Binding="{Binding Visible}" Width="60" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Species" Binding="{Binding Group}" Width="1.4*" MinWidth="170" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Listed as" Binding="{Binding StatusText}" IsReadOnly="True" Width="1.1*" MinWidth="120" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Date" Binding="{Binding DateText}" Width="100" />
-                <DataGridTemplateColumn Header="Found" Width="160" SortMemberPath="StatusIndex">
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'No.'}" Binding="{Binding NumberText, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="50" SortMemberPath="Number" />
+                <DataGridCheckBoxColumn x:DataType="vm:RecordItem" Header="{l:T 'Show'}" Binding="{Binding Visible, Converter={x:Static l:Tr.Ui}}" Width="60" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Species'}" Binding="{Binding Group, Converter={x:Static l:Tr.Ui}}" Width="1.4*" MinWidth="170" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Listed as'}" Binding="{Binding StatusText, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="1.1*" MinWidth="120" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Date'}" Binding="{Binding DateText, Converter={x:Static l:Tr.Ui}}" Width="100" />
+                <DataGridTemplateColumn Header="{l:T 'Found'}" Width="160" SortMemberPath="StatusIndex">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="vm:RecordItem">
                       <ComboBox ItemsSource="{Binding StatusNames}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinHeight="28" Padding="6,0"
-                                BorderThickness="0" Background="Transparent" AutomationProperties.Name="What the visit found" />
+                                BorderThickness="0" Background="Transparent" AutomationProperties.Name="{l:T 'What the visit found'}" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Stand" Binding="{Binding SiteText}" IsReadOnly="True" Width="160" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Nearest published (GBIF)" Binding="{Binding NearestKnownText}" IsReadOnly="True" Width="190" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Grid reference" Binding="{Binding GridRefText}" IsReadOnly="True" Width="*" MinWidth="120" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Nearest place" Binding="{Binding PlaceText}" IsReadOnly="True" Width="*" MinWidth="130" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Abundance" Binding="{Binding Abundance}" Width="90" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Habitat" Binding="{Binding Habitat}" Width="*" MinWidth="100" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Recorder" Binding="{Binding Recorder}" Width="*" MinWidth="100" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Determiner" Binding="{Binding Determiner}" Width="*" MinWidth="100" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Note" Binding="{Binding Note}" Width="*" MinWidth="110" />
-                <DataGridTextColumn x:DataType="vm:RecordItem" Header="Came from" Binding="{Binding Source}" IsReadOnly="True" Width="*" MinWidth="120" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Stand'}" Binding="{Binding SiteText, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="160" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Nearest published (GBIF)'}" Binding="{Binding NearestKnownText, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="190" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Grid reference'}" Binding="{Binding GridRefText, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="*" MinWidth="120" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Nearest place'}" Binding="{Binding PlaceText, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="*" MinWidth="130" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Abundance'}" Binding="{Binding Abundance, Converter={x:Static l:Tr.Ui}}" Width="90" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Habitat'}" Binding="{Binding Habitat, Converter={x:Static l:Tr.Ui}}" Width="*" MinWidth="100" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Recorder'}" Binding="{Binding Recorder, Converter={x:Static l:Tr.Ui}}" Width="*" MinWidth="100" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Determiner'}" Binding="{Binding Determiner, Converter={x:Static l:Tr.Ui}}" Width="*" MinWidth="100" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Note'}" Binding="{Binding Note, Converter={x:Static l:Tr.Ui}}" Width="*" MinWidth="110" />
+                <DataGridTextColumn x:DataType="vm:RecordItem" Header="{l:T 'Came from'}" Binding="{Binding Source, Converter={x:Static l:Tr.Ui}}" IsReadOnly="True" Width="*" MinWidth="120" />
               </DataGrid.Columns>
             </DataGrid>
           </Grid>
@@ -381,14 +382,14 @@
 
     <!-- ===== Wizard layout: the start page behind the wizard ===== -->
     <StackPanel Grid.Row="1" IsVisible="{Binding IsWizardLayout}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="560">
-      <TextBlock Classes="h1" Text="Make a map for a document" HorizontalAlignment="Center" />
+      <TextBlock Classes="h1" Text="{l:T 'Make a map for a document'}" HorizontalAlignment="Center" />
       <TextBlock TextWrapping="Wrap" TextAlignment="Center" Classes="body2"
-                 Text="Three steps: choose the photos or a table, choose a look, save a picture for Word or Google Docs. Select photos in the library first, or choose them in step 1." />
+                 Text="{l:T 'Three steps: choose the photos or a table, choose a look, save a picture for Word or Google Docs. Select photos in the library first, or choose them in step 1.'}" />
       <Button Classes="cmd accent" HorizontalAlignment="Center" Command="{Binding Wizard.StartAgainCommand}" MinHeight="44" Padding="20,0">
-        <StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource IconMap}" /><TextBlock Text="Start" VerticalAlignment="Center" FontSize="16" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource IconMap}" /><TextBlock Text="{l:T 'Start'}" VerticalAlignment="Center" FontSize="16" /></StackPanel>
       </Button>
       <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
-                 Text="Maps you chose to keep are studies: switch to Studio or Study above to change them." />
+                 Text="{l:T 'Maps you chose to keep are studies: switch to Studio or Study above to change them.'}" />
     </StackPanel>
   </Grid>
 </UserControl>

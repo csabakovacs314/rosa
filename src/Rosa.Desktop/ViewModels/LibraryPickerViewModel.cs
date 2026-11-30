@@ -25,7 +25,7 @@ public sealed partial class PickItem : ObservableObject
     public string TagText => Photo.HasSpecies
         ? Photo.Record.Species + (Photo.Record.Tags.Count > 0 ? " · " + string.Join(", ", Photo.Record.Tags) : "")
         : Photo.Record.Tags.Count == 0 ? "No species or tag" : string.Join(", ", Photo.Record.Tags);
-    public string DateText => Photo.Taken?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "Date unknown";
+    public string DateText => Photo.Taken?.ToString("d MMM yyyy", Rosa.Core.Text.L.UiCulture) ?? "Date unknown";
     public string AccessibleName => $"{Photo.FileName}, {Photo.PlaceText}, {TagText}, {DateText}{(IsChosen ? ", chosen" : "")}";
 }
 

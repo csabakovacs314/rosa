@@ -102,6 +102,13 @@ public sealed class AppSettings
 
     public long? LastFieldDayId { get; set; }
 
+    // 0.16.0: languages
+    /// <summary>"en" or "es"; null: the language chosen in the installer, else the language of Windows.</summary>
+    public string? Language { get; set; }
+
+    /// <summary>Language of figures, captions, tables and reports: "en", "es", or null for the interface language.</summary>
+    public string? ExportLanguage { get; set; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string DefaultPath => Path.Combine(AppPaths.DataFolder, "settings.json");

@@ -255,7 +255,7 @@ public static class GbifCitation
             return "";
         }
 
-        var day = fetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+        var day = fetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMMM yyyy", Rosa.Core.Text.L.ExportCulture);
         var datasets = Datasets(known).Count;
         return $"Published records: GBIF.org occurrence search, accessed {day} ({known.Count.ToString("N0", CultureInfo.InvariantCulture)} records" +
                (datasets > 0 ? $" from {datasets} dataset{(datasets == 1 ? "" : "s")}" : "") + ").";

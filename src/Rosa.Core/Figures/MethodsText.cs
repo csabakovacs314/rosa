@@ -1,3 +1,4 @@
+using Rosa.Core.Text;
 using System.Globalization;
 using System.Text;
 using Rosa.Core.Species;
@@ -34,10 +35,10 @@ public static class MethodsText
         var species = points.Select(p => p.Group).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         var years = points.Where(p => p.Date != null).Select(p => p.Date!.Value.Year).ToList();
 
-        sb.Append(inv, $"The map shows {points.Count} record{(points.Count == 1 ? "" : "s")} of {species} species");
+        sb.Append(L.X(string.Create(inv, $"The map shows {points.Count} record{(points.Count == 1 ? "" : "s")} of {species} species")));
         if (years.Count > 0)
         {
-            sb.Append(years.Min() == years.Max() ? string.Create(inv, $" from {years.Min()}") : string.Create(inv, $" from {years.Min()} to {years.Max()}"));
+            sb.Append(L.X(years.Min() == years.Max() ? string.Create(inv, $" from {years.Min()}") : string.Create(inv, $" from {years.Min()} to {years.Max()}")));
         }
 
         sb.Append(". ");
@@ -59,61 +60,61 @@ public static class MethodsText
 
         if (sources.Count > 0)
         {
-            sb.Append("Positions come from ").Append(Join(sources)).Append("; coordinates are WGS84. ");
+            sb.Append(L.X("Positions come from ")).Append(Join(sources.Select(L.X).ToList())).Append(L.X("; coordinates are WGS84. "));
         }
 
         if (spec.BlurKm > 0)
         {
-            sb.Append(inv, $"Positions were rounded to {spec.BlurKm} km before mapping. ");
+            sb.Append(L.X(string.Create(inv, $"Positions were rounded to {spec.BlurKm} km before mapping. ")));
         }
 
         if (spec.GridSquareKm > 0)
         {
-            sb.Append(inv, $"Records are shown as presence in {spec.GridSquareKm} km grid squares. ");
+            sb.Append(L.X(string.Create(inv, $"Records are shown as presence in {spec.GridSquareKm} km grid squares. ")));
         }
 
         if (spec.LatestPerSite || spec.StatusSymbols)
         {
-            sb.Append(inv, $"Records of one species within {spec.SiteRadiusM} m of each other were treated as visits to the same stand");
-            sb.Append(spec.LatestPerSite ? "; each stand is shown once, with the result of its latest visit. " : ". ");
+            sb.Append(L.X(string.Create(inv, $"Records of one species within {spec.SiteRadiusM} m of each other were treated as visits to the same stand")));
+            sb.Append(spec.LatestPerSite ? L.X("; each stand is shown once, with the result of its latest visit. ") : ". ");
         }
 
         if (facts.NamesChecked)
         {
-            sb.Append("Species names follow the GBIF Backbone Taxonomy (GBIF Secretariat 2023). ");
+            sb.Append(L.X("Species names follow the GBIF Backbone Taxonomy (GBIF Secretariat 2023). "));
         }
 
         if (facts.InvasiveMarked)
         {
-            sb.Append("Invasive status follows the Global Register of Introduced and Invasive Species (Pagad et al. 2022) and, in EU member states, the list of invasive alien species of Union concern. ");
+            sb.Append(L.X("Invasive status follows the Global Register of Introduced and Invasive Species (Pagad et al. 2022) and, in EU member states, the list of invasive alien species of Union concern. "));
         }
 
         if (facts.PlantNetPhotos > 0)
         {
-            sb.Append(inv, $"For {facts.PlantNetPhotos} photograph{(facts.PlantNetPhotos == 1 ? "" : "s")} the identification started from a Pl@ntNet suggestion that was then checked by the determiner. ");
+            sb.Append(L.X(string.Create(inv, $"For {facts.PlantNetPhotos} photograph{(facts.PlantNetPhotos == 1 ? "" : "s")} the identification started from a Pl@ntNet suggestion that was then checked by the determiner. ")));
         }
 
         if (spec.KnownRecords && facts.KnownFetches.Count > 0)
         {
-            var day = facts.KnownFetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMMM yyyy", inv);
+            var day = facts.KnownFetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMMM yyyy", Rosa.Core.Text.L.ExportCulture);
             var datasets = GbifCitation.Datasets(facts.Known).Count;
-            sb.Append(inv, $"Previously published records ({facts.Known.Count.ToString("N0", inv)} occurrences from {datasets} dataset{(datasets == 1 ? "" : "s")}) were taken from the GBIF occurrence search (GBIF.org, accessed {day}) with coordinates, without flagged geospatial issues");
+            sb.Append(L.X(string.Create(inv, $"Previously published records ({facts.Known.Count.ToString("N0", inv)} occurrences from {datasets} dataset{(datasets == 1 ? "" : "s")}) were taken from the GBIF occurrence search (GBIF.org, accessed {day}) with coordinates, without flagged geospatial issues")));
             if (facts.KnownFetches.Any(f => f.Truncated))
             {
-                sb.Append(inv, $"; for species with more than {GbifClient.MaxRecords.ToString("N0", inv)} records in the area only the first {GbifClient.MaxRecords.ToString("N0", inv)} were used");
+                sb.Append(L.X(string.Create(inv, $"; for species with more than {GbifClient.MaxRecords.ToString("N0", inv)} records in the area only the first {GbifClient.MaxRecords.ToString("N0", inv)} were used")));
             }
 
-            sb.Append(". [Register the datasets listed in gbif-datasets.csv as a derived dataset at GBIF.org and cite its DOI here.] ");
+            sb.Append(L.X(". [Register the datasets listed in gbif-datasets.csv as a derived dataset at GBIF.org and cite its DOI here.] "));
         }
 
-        sb.Append(inv, $"The map was drawn with ROSA {facts.AppVersion}. {facts.BaseMapCredit}");
+        sb.Append(L.X(string.Create(inv, $"The map was drawn with ROSA {facts.AppVersion}. {facts.BaseMapCredit}")));
         return sb.ToString().Trim();
     }
 
     private static string Join(List<string> parts) => parts.Count switch
     {
         1 => parts[0],
-        2 => parts[0] + " and " + parts[1],
-        _ => string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1],
+        2 => parts[0] + L.X(" and ") + parts[1],
+        _ => string.Join(", ", parts.Take(parts.Count - 1)) + L.X(" and ") + parts[^1],
     };
 }

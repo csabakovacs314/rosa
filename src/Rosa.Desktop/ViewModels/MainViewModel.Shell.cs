@@ -66,6 +66,9 @@ public sealed partial class MainViewModel
 
         TourSteps = new[]
         {
+            new TourStep("Home and field days",
+                "ROSA opens on Home. Field days brings in the photos of a day in the field from Google Drive, a folder, a zip or a phone, copies them for offline work and helps you name each plant. The five steps below lead from photos to a map. Alt+Home comes back here.",
+                HorizontalAlignment.Center, VerticalAlignment.Top),
             new TourStep("Add photos",
                 "Drag photos or folders onto the window, or use Add photos and Add folder. Nothing is uploaded and your original files are never changed.",
                 HorizontalAlignment.Left, VerticalAlignment.Top),
@@ -113,7 +116,7 @@ public sealed partial class MainViewModel
     public bool HasWatchedFolders => WatchedFolders.Count > 0;
 
     public string AboutText =>
-        $"ROSA {AppPaths.Version} (Reads Origin, Spots Alterations). Idea by Csaba Kovacs. Free for research, teaching and non-profit use. " +
+        $"ROSA {AppPaths.Version} (Real Observations, Spatially Arranged; in Spanish: Registro de Observaciones Situadas y Auténticas). Idea by Csaba Kovacs. Free for research, teaching and non-profit use. " +
         $"Checks version {Core.Checks.AuthenticityEngine.Version}. " + Core.Species.SpeciesIndex.Credits + " " +
         "Published records on figures: GBIF.org occurrence search, fetched only when you ask for them (the species and a map area are sent; no account is needed). " +
         "Place names: GeoNames (CC BY 4.0). Maps: OpenStreetMap contributors (ODbL), OpenTopoMap (CC BY-SA), " +

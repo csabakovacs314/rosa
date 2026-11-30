@@ -23,6 +23,7 @@ public partial class App : Application
             var repo = new PhotoRepository(AppPaths.DatabasePath);
             Core.Species.SpeciesIndex.Shared = new Core.Species.SpeciesIndex(AppPaths.DataFolder);
             var settings = AppSettings.Load();
+            Languages.Apply(settings, this);
             var window = new MainWindow();
             window.ApplySettings(settings);
             window.ApplyTheme(settings.Theme);

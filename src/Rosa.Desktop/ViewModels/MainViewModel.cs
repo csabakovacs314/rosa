@@ -86,7 +86,7 @@ public sealed partial class MonthBucket : ObservableObject
     public int Count { get; }
     public double BarHeight { get; }
     public DateTime Start => new(Year, Month, 1);
-    public string Label => Start.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    public string Label => Start.ToString("MMM yyyy", Rosa.Core.Text.L.UiCulture);
     public string YearLabel => Month == 1 || IsFirst ? Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
     public bool IsFirst { get; init; }
 
@@ -741,8 +741,8 @@ public sealed partial class MainViewModel : ObservableObject
             if (dated.Count > 0)
             {
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
-                var from = dated.Min().ToString("dd MMM yyyy", inv);
-                var to = dated.Max().ToString("dd MMM yyyy", inv);
+                var from = dated.Min().ToString("dd MMM yyyy", Rosa.Core.Text.L.UiCulture);
+                var to = dated.Max().ToString("dd MMM yyyy", Rosa.Core.Text.L.UiCulture);
                 parts.Add(from == to ? $"taken {from}" : $"taken {from} to {to}");
             }
 

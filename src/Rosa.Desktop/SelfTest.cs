@@ -270,6 +270,20 @@ public static class SelfTest
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             }
 
+            // 0.16.0: Spanish, for the interface and for exports (the table is built into the program)
+            {
+                var es = Core.Text.L.Entries(Core.Text.L.Spanish).Count;
+                Check(es > 2000 && Core.Text.L.In("es", "Add 3 plants to the study") == "Agregar 3 plantas al estudio"
+                      && Core.Text.L.In("es", "Field days") == "Jornadas de campo",
+                    $"Spanish table: {es} texts, texts with numbers translated");
+                using var wb = new ClosedXML.Excel.XLWorkbook();
+                var ws = wb.AddWorksheet("Records");
+                ws.Cell(1, 1).Value = "Species or group";
+                Core.Export.ExcelText.Translate(wb, "es");
+                Check(ws.Cell(1, 1).GetString() == "Especie o grupo" && ws.Name == "Registros", "Excel table written in Spanish");
+                Line($"      interface language now: {Core.Text.L.Ui}, installer choice: {Services.Languages.InstallerChoice() ?? "none"}");
+            }
+
             // 0.12.0: the species of a photo, and the copy that would go to Pl@ntNet
             {
                 var balsamPhoto = photos.First(p => p.FileName == "phone_dublin.jpg");

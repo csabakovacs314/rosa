@@ -1,3 +1,4 @@
+using Rosa.Core.Text;
 using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -85,10 +86,10 @@ public static class VoucherSheets
                         page.DefaultTextStyle(t => t.FontFamily("Lato").FontSize(9.5f).FontColor(Colors.Black));
                         page.Header().Column(h =>
                         {
-                            h.Item().Text($"Voucher sheet · {studyName} · record {it.Point.Number}").FontSize(9).FontColor(Colors.Grey.Darken2);
+                            h.Item().Text(L.X($"Voucher sheet · {studyName} · record {it.Point.Number}")).FontSize(9).FontColor(Colors.Grey.Darken2);
                             h.Item().Text(t =>
                             {
-                                var name = t.Span(it.Point.Group).FontSize(18).SemiBold();
+                                var name = t.Span(L.X(it.Point.Group)).FontSize(18).SemiBold();
                                 if (it.Italic)
                                 {
                                     name.Italic();
@@ -106,19 +107,19 @@ public static class VoucherSheets
                                     if (photo != null)
                                     {
                                         c.Item().Height(92, Unit.Millimetre).AlignCenter().AlignMiddle().Image(photo).FitArea();
-                                        c.Item().Text(it.Photo!.FileName).FontSize(8).FontColor(Colors.Grey.Darken2);
+                                        c.Item().Text(L.X(it.Photo!.FileName)).FontSize(8).FontColor(Colors.Grey.Darken2);
                                     }
                                     else
                                     {
                                         c.Item().Height(92, Unit.Millimetre).Background("#F3F2F1").AlignCenter().AlignMiddle().PaddingHorizontal(16)
-                                            .Text(it.Photo != null ? "The photo file could not be opened." : "No photo: this record came from " + Came(it.Point) + ".")
+                                            .Text(L.X(it.Photo != null ? "The photo file could not be opened." : "No photo: this record came from " + Came(it.Point) + "."))
                                             .FontColor(Colors.Grey.Darken3);
                                     }
                                 });
                                 row.RelativeItem(2).Column(c =>
                                 {
                                     c.Item().Height(92, Unit.Millimetre).AlignCenter().AlignMiddle().Image(map).FitArea();
-                                    c.Item().Text("Where the record is (red dot)").FontSize(8).FontColor(Colors.Grey.Darken2);
+                                    c.Item().Text(L.X("Where the record is (red dot)")).FontSize(8).FontColor(Colors.Grey.Darken2);
                                 });
                             });
 
@@ -137,7 +138,7 @@ public static class VoucherSheets
                                 record.Add(("Listed as", it.Listed));
                             }
 
-                            record.Add(("Date", it.Point.Date?.ToString("d MMMM yyyy", Inv) ?? "Not recorded"));
+                            record.Add(("Date", it.Point.Date?.ToString("d MMMM yyyy", Rosa.Core.Text.L.ExportCulture) ?? "Not recorded"));
                             record.Add(("Found", SiteStatusText.Name(it.Point.Status) + (it.Point.Visits > 1 ? $" (stand {it.Point.Site}, visit {it.Point.Visit} of {it.Point.Visits})" : "")));
                             Add(record, "Abundance", it.Point.Abundance);
                             Add(record, "Habitat", it.Point.Habitat);
@@ -185,18 +186,18 @@ public static class VoucherSheets
                         });
                         page.Footer().Column(f =>
                         {
-                            f.Item().Text("The photo checks look for signs of editing. They cannot prove a photo is original, and GPS positions can be changed without a trace. " +
-                                          "The SHA-256 value identifies this exact file: any change to the file gives another value.")
+                            f.Item().Text(L.X("The photo checks look for signs of editing. They cannot prove a photo is original, and GPS positions can be changed without a trace. " +
+                                          "The SHA-256 value identifies this exact file: any change to the file gives another value."))
                                 .FontSize(7.5f).FontColor(Colors.Grey.Darken2);
                             f.Item().Row(r =>
                             {
-                                r.RelativeItem().Text($"ROSA {AppPaths.Version}, {made.ToString("dd MMM yyyy, HH:mm", Inv)}").FontSize(7.5f).FontColor(Colors.Grey.Darken2);
+                                r.RelativeItem().Text(L.X($"ROSA {AppPaths.Version}, {made.ToString("dd MMM yyyy, HH:mm", Rosa.Core.Text.L.ExportCulture)}")).FontSize(7.5f).FontColor(Colors.Grey.Darken2);
                                 r.AutoItem().Text(x =>
                                 {
                                     x.DefaultTextStyle(s => s.FontSize(7.5f).FontColor(Colors.Grey.Darken2));
-                                    x.Span("Page ");
+                                    x.Span(L.X("Page "));
                                     x.CurrentPageNumber();
-                                    x.Span(" of ");
+                                    x.Span(L.X(" of "));
                                     x.TotalPages();
                                 });
                             });
@@ -268,7 +269,7 @@ public static class VoucherSheets
     {
         container.Column(c =>
         {
-            c.Item().Text(title).SemiBold().FontSize(11);
+            c.Item().Text(L.X(title)).SemiBold().FontSize(11);
             c.Item().Table(t =>
             {
                 t.ColumnsDefinition(cd =>
@@ -278,8 +279,8 @@ public static class VoucherSheets
                 });
                 foreach (var (k, v) in rows)
                 {
-                    t.Cell().PaddingVertical(1.5f).Text(k).FontColor(Colors.Grey.Darken2);
-                    t.Cell().PaddingVertical(1.5f).Text(v);
+                    t.Cell().PaddingVertical(1.5f).Text(L.X(k)).FontColor(Colors.Grey.Darken2);
+                    t.Cell().PaddingVertical(1.5f).Text(L.X(v));
                 }
             });
         });

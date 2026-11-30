@@ -1,8 +1,11 @@
-# ROSA 0.15.0
+# ROSA 0.16.0
 
-**ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
-The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
-users, botanists. Always written ROSA in capitals, so it is never read as the genus in a figure caption.
+**ROSA: Real Observations, Spatially Arranged.** In Spanish: *Registro de Observaciones Situadas y Auténticas*.
+"Real" stands for the photo checks, "Observations" for the field work, "Spatially Arranged" for the map and the
+figures. (Until 0.15 the letters stood for "Reads Origin, Spots Alterations"; before 0.10.0 the program was called
+Photo Location Identifier.) The name also means the compass rose (*rosa de los vientos*) on every map, and *Rosa*,
+the rose genus, for its main users, botanists. Always written ROSA in capitals, so it is never read as the genus in a
+figure caption.
 
 Windows app (Android later) for botanists and anyone who records what they find with a phone camera. It does
 three jobs, all on your own PC:
@@ -17,11 +20,15 @@ three jobs, all on your own PC:
    invasive species marked, published GBIF records for comparison, the spread over time, voucher sheets, Excel and
    Darwin Core.
 
+In **English or Spanish** (0.16.0): the installer asks, Settings changes it. Figures, captions, tables and reports
+have a language of their own, so a Spanish interface can still make an English paper.
+
 Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `ROSA-Setup-0.15.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
+- `ROSA-Setup-0.16.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. It
+  first asks for the language (English or Español; the Windows language is offered first) and ROSA starts in it.
   Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from
   Windows Settings > Apps.
 - `app\Rosa.exe` is the same app as a portable exe (no install, no .NET needed).
@@ -30,7 +37,9 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 - First start: drag the `samples` folder onto the window to try it with the 21 synthetic photos. A short tour
   explains the window (F1 shows it again).
 - First start of a new version may prepare the plant name list (about 10 to 50 seconds, once, in the background;
-  about 170 MB next to the library) and upgrade the library (schema 8 in 0.15.0), which is checked before use.
+  about 170 MB next to the library) and upgrade the library (schema 8 since 0.15.0), which is checked before use.
+- The portable exe (no installer) speaks the language of Windows when it is Spanish, else English, until a language
+  is chosen in Settings.
 - First start after 0.9.x: the library moves from `%LOCALAPPDATA%\PhotoLocator` to `%LOCALAPPDATA%\ROSA`. It is
   copied and checked (same number of photos, SQLite integrity check) before ROSA uses it; the old folder stays as a
   backup with a note in it. Map tiles, thumbnails and the AI pack are moved, not copied.
@@ -39,9 +48,24 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 - Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a `data` folder
   beside the exe instead of `%LOCALAPPDATA%\ROSA`.
 
+## Languages (0.16.0)
+
+- **Settings > Language · Idioma** (written in both languages, so it can always be found):
+  - *ROSA speaks*: English or Español. The window is made in one language, so ROSA restarts to change it
+    (**Restart · Reiniciar**).
+  - *Figures and tables*: "Same as ROSA", English or Español, at once: figures, captions, the methods paragraph,
+    Excel tables, voucher sheets, PDF reports and the paper pack. Darwin Core files stay English, as the standard
+    asks.
+- Which language ROSA starts in: the choice in Settings; else the one picked in the installer
+  (`HKCU\Software\ROSA\Language`); else Spanish when Windows is Spanish; else English.
+- Dates follow the language ("sáb 21 nov 2026"); numbers and coordinates keep the dot everywhere.
+- Spanish is neutral Latin American Spanish. The words chosen, and how to correct them, are in
+  [docs/translation-glossary.md](docs/translation-glossary.md). It was not yet read by a native-speaking botanist.
+
 ## Field work in five steps (0.15.0)
 
-The full guide, for you and for colleagues on their own PCs: **[docs/field-guide.md](docs/field-guide.md)**.
+The full guide, for you and for colleagues on their own PCs: **[docs/field-guide.md](docs/field-guide.md)**
+(Spanish: **[docs/guia-de-campo.md](docs/guia-de-campo.md)**).
 
 1. **Once:** let the phone camera save the location, then run the **upload check** for each phone: take one photo
    outdoors, upload it the way you will on field days, and in ROSA open **Field days > Check one uploaded
@@ -57,8 +81,8 @@ The full guide, for you and for colleagues on their own PCs: **[docs/field-guide
 4. **Name the plants** on the field day screen. Beside each plant: **Ask Pl@ntNet** with all its photos at once
    (and Pl@ntNet's reference pictures), **Seen here before** from your own records, **Recorded within 2 km** from
    GBIF, and an invasive badge when the name is listed for the place. Decide with **Use** (Enter or 1 to 9),
-   **Uncertain (cf.)** (U), **Same as before** (S) or **Not a record** (X); Ctrl+Z undoes, J and K move between
-   plants. **Split here** and **Join with the plant before** fix the grouping.
+   **Uncertain (cf.)** (U), **Same as before** (S) or **Not a record** (X); **Undo** (Ctrl+Z) takes the last
+   decision back, J and K move between plants. **Split here** and **Join with the plant before** fix the grouping.
 5. **Add N plants to the study**: one record per named plant with its location, recorder, "cf." for best guesses
    and how the name was found. From there the study goes on to a figure in Maps for papers.
 
@@ -169,6 +193,7 @@ left and Alt+Home bring it back from anywhere. Settings, Appearance: "Open ROSA 
 | Field days: photos from Google Drive, OneDrive, Dropbox, iCloud, phones, SD cards, folders or zips, copied for offline work | Done (0.15.0) |
 | Field day screen: stops and plants, identification helper, records with "cf." and how the name was found | Done (0.15.0) |
 | Upload check: does the phone's upload keep the location? | Done (0.15.0) |
+| English and Spanish, chosen in the installer and in Settings; figures and tables in their own language | Done (0.16.0) |
 | Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
 | Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |
@@ -227,12 +252,15 @@ tests/                      xUnit tests (core) and headless UI tests (c2pa/ hold
 installer/                  Inno Setup script
 samples/                    21 synthetic sample photos (made by tools/make_samples.py)
 docs/field-guide.md         field work step by step, for users and colleagues
+docs/guia-de-campo.md       the same in Spanish
+docs/translation-glossary.md  the Spanish words chosen, and how translation works
 docs/evaluation.md          how well the checks work, and what the numbers do not tell you
 tools/make_samples.py       regenerates the samples (pip install pillow piexif pillow-heif numpy)
 tools/make_corpus.py        makes the evaluation corpus (originals and six kinds of edit)
 tools/make_places.py        builds the offline place name table from GeoNames
 tools/make_basemap.py       packs the Natural Earth base map for figures
 tools/make_species.py       builds the plant name list and the invasive lists (sources in its header)
+tools/i18n.py               marks texts of the views for translation, lists texts without Spanish
 ```
 
 ## Third-party components

@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              x:Class="Rosa.Desktop.Views.FigureSettingsView"
@@ -6,72 +7,72 @@
   <StackPanel Spacing="12">
     <Border Classes="card">
       <StackPanel Spacing="8">
-        <TextBlock Classes="label" Text="Look" />
-        <TextBlock Text="Ready-made look" FontSize="12" Classes="secondary" />
-        <ComboBox ItemsSource="{Binding StyleNames}" SelectedIndex="{Binding StyleIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Ready-made look" />
-        <TextBlock Text="Base map" FontSize="12" Classes="secondary" />
-        <ComboBox ItemsSource="{Binding BaseMapNames}" SelectedIndex="{Binding BaseMapIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Base map" />
+        <TextBlock Classes="label" Text="{l:T 'Look'}" />
+        <TextBlock Text="{l:T 'Ready-made look'}" FontSize="12" Classes="secondary" />
+        <ComboBox ItemsSource="{Binding StyleNames}" SelectedIndex="{Binding StyleIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Ready-made look'}" />
+        <TextBlock Text="{l:T 'Base map'}" FontSize="12" Classes="secondary" />
+        <ComboBox ItemsSource="{Binding BaseMapNames}" SelectedIndex="{Binding BaseMapIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Base map'}" />
         <Border Background="{DynamicResource WarnBarBrush}" CornerRadius="4" Padding="8,6" IsVisible="{Binding CoarseWarning}">
           <TextBlock TextWrapping="Wrap" FontSize="12"
-                     Text="The plain coastline is rough at this size (about 1 km). For a harbour or a town choose Street map, pale grey." />
+                     Text="{l:T 'The plain coastline is rough at this size (about 1 km). For a harbour or a town choose Street map, pale grey.'}" />
         </Border>
-        <CheckBox IsChecked="{Binding BlackAndWhite}" Content="Black and white (shapes and greys)" />
+        <CheckBox IsChecked="{Binding BlackAndWhite}" Content="{l:T 'Black and white (shapes and greys)'}" />
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
-          <TextBlock Text="Symbol size (pt)" VerticalAlignment="Center" />
-          <NumericUpDown Grid.Column="1" Value="{Binding MarkerSizePt}" Increment="0.5" Minimum="3" Maximum="20" FormatString="0.#" Width="110" AutomationProperties.Name="Symbol size in points" />
-          <TextBlock Grid.Row="1" Text="Text size (pt)" VerticalAlignment="Center" />
-          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FontSizePt}" Increment="0.5" Minimum="5" Maximum="16" FormatString="0.#" Width="110" AutomationProperties.Name="Text size in points" />
+          <TextBlock Text="{l:T 'Symbol size (pt)'}" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Column="1" Value="{Binding MarkerSizePt}" Increment="0.5" Minimum="3" Maximum="20" FormatString="0.#" Width="110" AutomationProperties.Name="{l:T 'Symbol size in points'}" />
+          <TextBlock Grid.Row="1" Text="{l:T 'Text size (pt)'}" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FontSizePt}" Increment="0.5" Minimum="5" Maximum="16" FormatString="0.#" Width="110" AutomationProperties.Name="{l:T 'Text size in points'}" />
         </Grid>
       </StackPanel>
     </Border>
 
     <Border Classes="card">
       <StackPanel Spacing="8">
-        <TextBlock Classes="label" Text="Size in the document" />
-        <ComboBox ItemsSource="{Binding SizeNames}" SelectedIndex="{Binding SizeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Size in the document" />
+        <TextBlock Classes="label" Text="{l:T 'Size in the document'}" />
+        <ComboBox ItemsSource="{Binding SizeNames}" SelectedIndex="{Binding SizeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Size in the document'}" />
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
-          <TextBlock Text="Width (cm)" VerticalAlignment="Center" />
-          <NumericUpDown Grid.Column="1" Value="{Binding WidthCm}" Increment="0.5" Minimum="3" Maximum="40" FormatString="0.#" Width="110" AutomationProperties.Name="Width in centimetres" />
-          <TextBlock Grid.Row="1" Text="Height (cm)" VerticalAlignment="Center" />
-          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding HeightCm}" Increment="0.5" Minimum="3" Maximum="40" FormatString="0.#" Width="110" AutomationProperties.Name="Height in centimetres" />
+          <TextBlock Text="{l:T 'Width (cm)'}" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Column="1" Value="{Binding WidthCm}" Increment="0.5" Minimum="3" Maximum="40" FormatString="0.#" Width="110" AutomationProperties.Name="{l:T 'Width in centimetres'}" />
+          <TextBlock Grid.Row="1" Text="{l:T 'Height (cm)'}" VerticalAlignment="Center" />
+          <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding HeightCm}" Increment="0.5" Minimum="3" Maximum="40" FormatString="0.#" Width="110" AutomationProperties.Name="{l:T 'Height in centimetres'}" />
         </Grid>
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="Resolution (dpi)" VerticalAlignment="Center" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding DpiChoices}" SelectedItem="{Binding Dpi}" Width="110" AutomationProperties.Name="Resolution in dots per inch" />
+          <TextBlock Text="{l:T 'Resolution (dpi)'}" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding DpiChoices}" SelectedItem="{Binding Dpi}" Width="110" AutomationProperties.Name="{l:T 'Resolution in dots per inch'}" />
         </Grid>
-        <TextBlock Text="{Binding SizeText}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding SizeText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
 
     <Border Classes="card">
       <StackPanel Spacing="2">
-        <TextBlock Classes="label" Text="On the map" Margin="0,0,0,6" />
-        <CheckBox IsChecked="{Binding Legend}" Content="Legend" />
-        <CheckBox IsChecked="{Binding LegendCounts}" Content="Number of records in the legend" Margin="24,0,0,0" IsEnabled="{Binding Legend}" />
-        <CheckBox IsChecked="{Binding MarkInvasive}" Content="Mark invasive species (*) with a footnote" Margin="24,0,0,0" IsEnabled="{Binding Legend}"
-                  ToolTip.Tip="An asterisk after each species that the EU list, GRIIS, the Irish lists or your own lists have as invasive where its records are. The footnote and the caption name the lists." />
-        <TextBox Text="{Binding LegendTitle}" Watermark="Legend title (empty: Records, 2024 to 2026)" Margin="24,2,0,6" IsEnabled="{Binding Legend}"
-                 AutomationProperties.Name="Legend title" />
-        <CheckBox IsChecked="{Binding ScaleBar}" Content="Scale bar" />
-        <CheckBox IsChecked="{Binding NorthArrow}" Content="North arrow" />
-        <CheckBox IsChecked="{Binding Inset}" Content="Locator map (where the area is)" />
-        <CheckBox IsChecked="{Binding Grid}" Content="Latitude and longitude lines" />
-        <CheckBox IsChecked="{Binding Numbers}" Content="Numbers that match the table" />
-        <CheckBox IsChecked="{Binding PlaceLabels}" Content="Town names (plain and satellite maps)" />
-        <CheckBox IsChecked="{Binding Frame}" Content="Frame" />
-        <CheckBox x:Name="KnownCheck" IsChecked="{Binding KnownRecords}" Content="Published records (GBIF), small grey dots"
-                  ToolTip.Tip="What was known before, behind your own records. Get them first: Published records (GBIF) on the left. The legend and the caption say where they are from." />
-        <TextBox Text="{Binding Title}" Watermark="Title on the figure (usually left empty: the caption says it)" Margin="0,6,0,0" AutomationProperties.Name="Title on the figure" />
-        <Expander Header="Positions" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+        <TextBlock Classes="label" Text="{l:T 'On the map'}" Margin="0,0,0,6" />
+        <CheckBox IsChecked="{Binding Legend}" Content="{l:T 'Legend'}" />
+        <CheckBox IsChecked="{Binding LegendCounts}" Content="{l:T 'Number of records in the legend'}" Margin="24,0,0,0" IsEnabled="{Binding Legend}" />
+        <CheckBox IsChecked="{Binding MarkInvasive}" Content="{l:T 'Mark invasive species (*) with a footnote'}" Margin="24,0,0,0" IsEnabled="{Binding Legend}"
+                  ToolTip.Tip="{l:T 'An asterisk after each species that the EU list, GRIIS, the Irish lists or your own lists have as invasive where its records are. The footnote and the caption name the lists.'}" />
+        <TextBox Text="{Binding LegendTitle}" Watermark="{l:T 'Legend title (empty: Records, 2024 to 2026)'}" Margin="24,2,0,6" IsEnabled="{Binding Legend}"
+                 AutomationProperties.Name="{l:T 'Legend title'}" />
+        <CheckBox IsChecked="{Binding ScaleBar}" Content="{l:T 'Scale bar'}" />
+        <CheckBox IsChecked="{Binding NorthArrow}" Content="{l:T 'North arrow'}" />
+        <CheckBox IsChecked="{Binding Inset}" Content="{l:T 'Locator map (where the area is)'}" />
+        <CheckBox IsChecked="{Binding Grid}" Content="{l:T 'Latitude and longitude lines'}" />
+        <CheckBox IsChecked="{Binding Numbers}" Content="{l:T 'Numbers that match the table'}" />
+        <CheckBox IsChecked="{Binding PlaceLabels}" Content="{l:T 'Town names (plain and satellite maps)'}" />
+        <CheckBox IsChecked="{Binding Frame}" Content="{l:T 'Frame'}" />
+        <CheckBox x:Name="KnownCheck" IsChecked="{Binding KnownRecords}" Content="{l:T 'Published records (GBIF), small grey dots'}"
+                  ToolTip.Tip="{l:T 'What was known before, behind your own records. Get them first: Published records (GBIF) on the left. The legend and the caption say where they are from.'}" />
+        <TextBox Text="{Binding Title}" Watermark="{l:T 'Title on the figure (usually left empty: the caption says it)'}" Margin="0,6,0,0" AutomationProperties.Name="{l:T 'Title on the figure'}" />
+        <Expander Header="{l:T 'Positions'}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
-            <TextBlock Text="Legend" VerticalAlignment="Center" />
-            <ComboBox Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding LegendCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="Legend position" />
-            <TextBlock Grid.Row="1" Text="Scale bar" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding ScaleCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="Scale bar position" />
-            <TextBlock Grid.Row="2" Text="North arrow" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding NorthCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="North arrow position" />
-            <TextBlock Grid.Row="3" Text="Locator map" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding InsetCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="Locator map position" />
+            <TextBlock Text="{l:T 'Legend'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding LegendCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Legend position'}" />
+            <TextBlock Grid.Row="1" Text="{l:T 'Scale bar'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding ScaleCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Scale bar position'}" />
+            <TextBlock Grid.Row="2" Text="{l:T 'North arrow'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding NorthCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'North arrow position'}" />
+            <TextBlock Grid.Row="3" Text="{l:T 'Locator map'}" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding CornerNames}" SelectedIndex="{Binding InsetCorner}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Locator map position'}" />
           </Grid>
         </Expander>
       </StackPanel>
@@ -79,30 +80,30 @@
 
     <Border Classes="card">
       <StackPanel Spacing="8">
-        <TextBlock Classes="label" Text="Records" />
-        <ComboBox ItemsSource="{Binding PanelNames}" SelectedIndex="{Binding PanelsIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="One map or several" />
-        <ComboBox ItemsSource="{Binding GridSquareNames}" SelectedIndex="{Binding GridSquareIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Points or grid squares" />
-        <ComboBox ItemsSource="{Binding BlurNames}" SelectedIndex="{Binding BlurIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Exact or rounded positions" />
+        <TextBlock Classes="label" Text="{l:T 'Records'}" />
+        <ComboBox ItemsSource="{Binding PanelNames}" SelectedIndex="{Binding PanelsIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'One map or several'}" />
+        <ComboBox ItemsSource="{Binding GridSquareNames}" SelectedIndex="{Binding GridSquareIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Points or grid squares'}" />
+        <ComboBox ItemsSource="{Binding BlurNames}" SelectedIndex="{Binding BlurIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Exact or rounded positions'}" />
         <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
-          <TextBlock Text="Years" VerticalAlignment="Center" />
-          <TextBox Grid.Column="1" Text="{Binding FromYear}" Watermark="from" AutomationProperties.Name="From year" />
-          <TextBlock Grid.Column="2" Text="to" VerticalAlignment="Center" />
-          <TextBox Grid.Column="3" Text="{Binding ToYear}" Watermark="to" AutomationProperties.Name="To year" />
+          <TextBlock Text="{l:T 'Years'}" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding FromYear}" Watermark="{l:T 'from'}" AutomationProperties.Name="{l:T 'From year'}" />
+          <TextBlock Grid.Column="2" Text="{l:T 'to'}" VerticalAlignment="Center" />
+          <TextBox Grid.Column="3" Text="{Binding ToYear}" Watermark="{l:T 'to'}" AutomationProperties.Name="{l:T 'To year'}" />
         </Grid>
-        <TextBlock Text="{Binding AreaText}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
-        <Expander Header="Monitoring and published records" HorizontalAlignment="Stretch">
+        <TextBlock Text="{Binding AreaText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
+        <Expander Header="{l:T 'Monitoring and published records'}" HorizontalAlignment="Stretch">
           <StackPanel Spacing="6">
-            <CheckBox x:Name="StatusCheck" IsChecked="{Binding StatusSymbols}" Content="Status symbols: present, treated, no longer found"
-                      ToolTip.Tip="Filled: present. White centre: treated. Hollow: no longer found. Set the status of a record in the table of the Study layout, or import it from a table." />
-            <CheckBox x:Name="LatestCheck" IsChecked="{Binding LatestPerSite}" Content="One symbol for each stand: its latest visit"
-                      ToolTip.Tip="A stand visited three times shows once, with what the last visit found (up to the year shown)." />
+            <CheckBox x:Name="StatusCheck" IsChecked="{Binding StatusSymbols}" Content="{l:T 'Status symbols: present, treated, no longer found'}"
+                      ToolTip.Tip="{l:T 'Filled: present. White centre: treated. Hollow: no longer found. Set the status of a record in the table of the Study layout, or import it from a table.'}" />
+            <CheckBox x:Name="LatestCheck" IsChecked="{Binding LatestPerSite}" Content="{l:T 'One symbol for each stand: its latest visit'}"
+                      ToolTip.Tip="{l:T 'A stand visited three times shows once, with what the last visit found (up to the year shown).'}" />
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
-              <TextBlock Text="Same stand within (m)" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <TextBlock Text="{l:T 'Same stand within (m)'}" VerticalAlignment="Center" TextWrapping="Wrap" />
               <NumericUpDown Grid.Column="1" Value="{Binding SiteRadiusM}" Increment="10" Minimum="5" Maximum="2000" FormatString="0" Width="110"
-                             AutomationProperties.Name="Records of one species within this many metres are the same stand" />
-              <TextBlock Grid.Row="1" Text="Worth a mention: no published record within (km)" VerticalAlignment="Center" TextWrapping="Wrap" />
+                             AutomationProperties.Name="{l:T 'Records of one species within this many metres are the same stand'}" />
+              <TextBlock Grid.Row="1" Text="{l:T 'Worth a mention: no published record within (km)'}" VerticalAlignment="Center" TextWrapping="Wrap" />
               <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding NoveltyKm}" Increment="5" Minimum="1" Maximum="200" FormatString="0" Width="110"
-                             AutomationProperties.Name="Distance in kilometres without a published record that is worth a mention" />
+                             AutomationProperties.Name="{l:T 'Distance in kilometres without a published record that is worth a mention'}" />
             </Grid>
           </StackPanel>
         </Expander>

@@ -54,20 +54,20 @@ public sealed record FieldFilter(DateOnly? From, DateOnly? To, FieldArea? Area)
             var dates = (From, To) switch
             {
                 ({ } f, { } t) when f == t => Day(f),
-                ({ } f, { } t) => $"{Short(f, t)} to {t.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}",
-                ({ } f, null) => $"since {f.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}",
-                (null, { } t) => $"until {t.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}",
+                ({ } f, { } t) => $"{Short(f, t)} to {t.ToString("d MMM yyyy", Rosa.Core.Text.L.UiCulture)}",
+                ({ } f, null) => $"since {f.ToString("d MMM yyyy", Rosa.Core.Text.L.UiCulture)}",
+                (null, { } t) => $"until {t.ToString("d MMM yyyy", Rosa.Core.Text.L.UiCulture)}",
                 _ => "all dates",
             };
             return Area is { } a ? $"{dates}, {a.Text}" : dates;
         }
     }
 
-    public static string Day(DateOnly d) => d.ToString("ddd d MMM yyyy", CultureInfo.InvariantCulture);
+    public static string Day(DateOnly d) => d.ToString("ddd d MMM yyyy", Rosa.Core.Text.L.UiCulture);
 
     private static string Short(DateOnly f, DateOnly t) =>
-        f.Year != t.Year ? f.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
-        : f.Month != t.Month ? f.ToString("d MMM", CultureInfo.InvariantCulture)
+        f.Year != t.Year ? f.ToString("d MMM yyyy", Rosa.Core.Text.L.UiCulture)
+        : f.Month != t.Month ? f.ToString("d MMM", Rosa.Core.Text.L.UiCulture)
         : f.Day.ToString(CultureInfo.InvariantCulture);
 }
 
@@ -318,7 +318,7 @@ public static class UploadCheck
     public static Result Evaluate(PhotoRecord p)
     {
         var name = p.FileName;
-        var when = p.TakenLocal is { } t ? t.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture) : null;
+        var when = p.TakenLocal is { } t ? t.ToString("d MMM yyyy, HH:mm", Rosa.Core.Text.L.UiCulture) : null;
         if (p.HasLocation)
         {
             var at = string.Create(CultureInfo.InvariantCulture, $"{p.Latitude:0.0000}, {p.Longitude:0.0000}");

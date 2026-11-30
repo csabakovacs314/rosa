@@ -1,8 +1,8 @@
 # Field work with ROSA
 
-For ROSA 0.15.0. This guide covers a field day from phone to records: what to set up once, how to take the
+For ROSA 0.16.0. This guide covers a field day from phone to records: what to set up once, how to take the
 photos, how to bring them in, and how to name the plants. It is written for anyone using ROSA on their own PC,
-not only the person who set it up.
+not only the person who set it up. A Spanish version is in [guia-de-campo.md](guia-de-campo.md).
 
 **In short:** take several photos of each plant, upload them the usual way, then in ROSA open
 **Home > Field days**, pick where the photos are and which day, press **Copy and scan**, and name the plants one
@@ -128,7 +128,7 @@ answers after three letters):
 | Uncertain (cf.) | U | Names it as a best guess. The record gets the qualifier "cf.". |
 | Same as before | S | Same name as the previous plant. |
 | Not a record | X | Skips it (a duplicate, a habitat photo, a mistake). |
-| | Ctrl+Z | Undoes the last decision. |
+| Undo | Ctrl+Z | Undoes the last decision. |
 | | J / K | Next / previous plant. |
 
 **Other buttons**
@@ -167,6 +167,9 @@ Open the study in **Maps for papers** (Ctrl+4):
 - Drive for desktop is not needed: use **Download from Drive**.
 - Studies travel as `.rosastudy` files, and colleagues' tables (CSV, Excel, grid references) can be imported into
   a study.
+- **Language.** ROSA speaks English or Spanish: the installer asks, and **Settings > Language · Idioma** changes
+  it (ROSA restarts). Figures, captions, the methods paragraph, Excel tables and voucher sheets have their own
+  language there, so a Spanish interface can still make an English paper, and the other way round.
 
 ---
 

@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              xmlns:core="using:Rosa.Core.Models"
@@ -11,23 +12,23 @@
     <Border Grid.ColumnSpan="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
             BorderThickness="0,0,0,1" Padding="12,8">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-        <Button Classes="cmd" Command="{Binding CloseInspectorCommand}" ToolTip.Tip="Back to the list (Esc)">
+        <Button Classes="cmd" Command="{Binding CloseInspectorCommand}" ToolTip.Tip="{l:T 'Back to the list (Esc)'}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <PathIcon Data="{StaticResource IconBack}" />
-            <TextBlock Text="Back to list" VerticalAlignment="Center" />
+            <TextBlock Text="{l:T 'Back to list'}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="16,0" VerticalAlignment="Center">
-          <SelectableTextBlock Text="{Binding SelectedPhoto.FileName}" FontSize="16" FontWeight="SemiBold" />
-          <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.SubtitleText}" VerticalAlignment="Center" />
+          <SelectableTextBlock Text="{Binding SelectedPhoto.FileName, Converter={x:Static l:Tr.Ui}}" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Classes="secondary" Text="{Binding SelectedPhoto.SubtitleText, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" />
         </StackPanel>
-        <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding InspectorPositionText}" VerticalAlignment="Center" Margin="0,0,10,0" />
-        <Button Grid.Column="3" Classes="icon" Command="{Binding PreviousPhotoCommand}" AutomationProperties.Name="Previous photo"
-                ToolTip.Tip="Previous photo (Page Up)" Margin="0,0,4,0">
+        <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding InspectorPositionText, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <Button Grid.Column="3" Classes="icon" Command="{Binding PreviousPhotoCommand}" AutomationProperties.Name="{l:T 'Previous photo'}"
+                ToolTip.Tip="{l:T 'Previous photo (Page Up)'}" Margin="0,0,4,0">
           <PathIcon Data="{StaticResource IconBack}" />
         </Button>
-        <Button Grid.Column="4" Classes="icon" Command="{Binding NextPhotoCommand}" AutomationProperties.Name="Next photo"
-                ToolTip.Tip="Next photo (Page Down)">
+        <Button Grid.Column="4" Classes="icon" Command="{Binding NextPhotoCommand}" AutomationProperties.Name="{l:T 'Next photo'}"
+                ToolTip.Tip="{l:T 'Next photo (Page Down)'}">
           <PathIcon Data="{StaticResource IconForward}" />
         </Button>
       </Grid>
@@ -37,27 +38,27 @@
     <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" Margin="16,12,8,16">
       <Border BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Left" Margin="0,0,0,10">
         <StackPanel Orientation="Horizontal">
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="3,0,0,3" Content="Photo"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="3,0,0,3" Content="{l:T 'Photo'}"
                         IsChecked="{Binding InspectorShowsPhoto, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="photo" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Error level"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{l:T 'Error level'}"
                         IsChecked="{Binding InspectorShowsEla, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="ela" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Embedded preview vs photo"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{l:T 'Embedded preview vs photo'}"
                         IsChecked="{Binding InspectorShowsPreview, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="preview" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{Binding SimilarTabText}"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{Binding SimilarTabText, Converter={x:Static l:Tr.Ui}}"
                         IsEnabled="{Binding SelectedPhoto.HasSimilar}"
-                        ToolTip.Tip="Other files in the library that show the same picture: edited, resized or re-saved copies"
+                        ToolTip.Tip="{l:T 'Other files in the library that show the same picture: edited, resized or re-saved copies'}"
                         IsChecked="{Binding InspectorShowsSimilar, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="similar" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Clone"
-                        ToolTip.Tip="Areas that appear twice in the picture (copy-move, A13)"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{l:T 'Clone'}"
+                        ToolTip.Tip="{l:T 'Areas that appear twice in the picture (copy-move, A13)'}"
                         IsChecked="{Binding InspectorShowsClone, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="clone" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Noise"
-                        ToolTip.Tip="Noise level per small square: pasted or smoothed parts often differ"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{l:T 'Noise'}"
+                        ToolTip.Tip="{l:T 'Noise level per small square: pasted or smoothed parts often differ'}"
                         IsChecked="{Binding InspectorShowsNoise, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="noise" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="Resampling"
-                        ToolTip.Tip="Traces of scaling or rotation of a part of the picture"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0" Content="{l:T 'Resampling'}"
+                        ToolTip.Tip="{l:T 'Traces of scaling or rotation of a part of the picture'}"
                         IsChecked="{Binding InspectorShowsResample, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="resample" />
-          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0,3,3,0" Content="JPEG"
-                        ToolTip.Tip="Quantization tables and markers: the compression fingerprint"
+          <ToggleButton Classes="cmd" BorderThickness="0" CornerRadius="0,3,3,0" Content="{l:T 'JPEG'}"
+                        ToolTip.Tip="{l:T 'Quantization tables and markers: the compression fingerprint'}"
                         IsChecked="{Binding InspectorShowsJpeg, Mode=OneWay}" Command="{Binding ShowInspectorModeCommand}" CommandParameter="jpeg" />
         </StackPanel>
       </Border>
@@ -66,54 +67,54 @@
         <Panel>
           <!-- Photo -->
           <Panel IsVisible="{Binding InspectorShowsPhoto}">
-            <TextBlock Text="{Binding SelectedPhoto.PreviewText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <TextBlock Text="{Binding SelectedPhoto.PreviewText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center"
                        IsVisible="{Binding !SelectedPhoto.HasPreview}" />
             <Image Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform" Margin="8"
-                   AutomationProperties.Name="{Binding SelectedPhoto.FileName, StringFormat='Photo {0}'}" />
+                   AutomationProperties.Name="{Binding SelectedPhoto.FileName, Converter={x:Static l:Tr.Format}, ConverterParameter='Photo {0}'}" />
           </Panel>
           <!-- Clone, noise, resampling maps (ideas from Sherloq) -->
           <Panel IsVisible="{Binding InspectorShowsClone}">
-            <TextBlock Text="{Binding SelectedPhoto.CloneText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
-            <Image Source="{Binding SelectedPhoto.CloneImage}" Stretch="Uniform" Margin="8" AutomationProperties.Name="Copied areas marked on the photo" />
+            <TextBlock Text="{Binding SelectedPhoto.CloneText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            <Image Source="{Binding SelectedPhoto.CloneImage}" Stretch="Uniform" Margin="8" AutomationProperties.Name="{l:T 'Copied areas marked on the photo'}" />
           </Panel>
           <Panel IsVisible="{Binding InspectorShowsNoise}">
-            <TextBlock Text="{Binding SelectedPhoto.NoiseText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
-            <Image Source="{Binding SelectedPhoto.NoiseImage}" Stretch="Uniform" Margin="8" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="Noise map" />
+            <TextBlock Text="{Binding SelectedPhoto.NoiseText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            <Image Source="{Binding SelectedPhoto.NoiseImage}" Stretch="Uniform" Margin="8" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="{l:T 'Noise map'}" />
           </Panel>
           <Panel IsVisible="{Binding InspectorShowsResample}">
-            <TextBlock Text="{Binding SelectedPhoto.ResampleText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
-            <Image Source="{Binding SelectedPhoto.ResampleImage}" Stretch="Uniform" Margin="8" AutomationProperties.Name="Resampling map" />
+            <TextBlock Text="{Binding SelectedPhoto.ResampleText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" />
+            <Image Source="{Binding SelectedPhoto.ResampleImage}" Stretch="Uniform" Margin="8" AutomationProperties.Name="{l:T 'Resampling map'}" />
           </Panel>
           <ScrollViewer IsVisible="{Binding InspectorShowsJpeg}">
-            <SelectableTextBlock Margin="16" Text="{Binding SelectedPhoto.JpegTablesText}" Foreground="#E0E0E0" FontFamily="Cascadia Mono, Consolas, monospace" />
+            <SelectableTextBlock Margin="16" Text="{Binding SelectedPhoto.JpegTablesText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" FontFamily="Cascadia Mono, Consolas, monospace" />
           </ScrollViewer>
           <!-- Error level -->
           <Panel IsVisible="{Binding InspectorShowsEla}">
-            <TextBlock Text="{Binding SelectedPhoto.ElaText}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <TextBlock Text="{Binding SelectedPhoto.ElaText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" HorizontalAlignment="Center" VerticalAlignment="Center"
                        TextWrapping="Wrap" MaxWidth="400" TextAlignment="Center" />
             <Image Source="{Binding SelectedPhoto.ElaImage}" Stretch="Uniform" Margin="8"
-                   AutomationProperties.Name="Error level image" />
+                   AutomationProperties.Name="{l:T 'Error level image'}" />
           </Panel>
           <!-- Embedded preview vs photo -->
           <Grid IsVisible="{Binding InspectorShowsPreview}" ColumnDefinitions="*,*" RowDefinitions="Auto,*" Margin="12">
-            <TextBlock Text="Embedded preview (made when the photo was taken)" Foreground="#E0E0E0" Margin="0,0,0,8" />
-            <TextBlock Grid.Column="1" Text="The photo now" Foreground="#E0E0E0" Margin="12,0,0,8" />
+            <TextBlock Text="{l:T 'Embedded preview (made when the photo was taken)'}" Foreground="#E0E0E0" Margin="0,0,0,8" />
+            <TextBlock Grid.Column="1" Text="{l:T 'The photo now'}" Foreground="#E0E0E0" Margin="12,0,0,8" />
             <Panel Grid.Row="1">
-              <TextBlock Text="{Binding SelectedPhoto.EmbeddedPreviewText}" Foreground="#E0E0E0" HorizontalAlignment="Center"
+              <TextBlock Text="{Binding SelectedPhoto.EmbeddedPreviewText, Converter={x:Static l:Tr.Ui}}" Foreground="#E0E0E0" HorizontalAlignment="Center"
                          VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="260" TextAlignment="Center" />
-              <Image Source="{Binding SelectedPhoto.EmbeddedPreview}" Stretch="Uniform" AutomationProperties.Name="Embedded preview" />
+              <Image Source="{Binding SelectedPhoto.EmbeddedPreview}" Stretch="Uniform" AutomationProperties.Name="{l:T 'Embedded preview'}" />
             </Panel>
             <Image Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform"
-                   AutomationProperties.Name="Photo" />
+                   AutomationProperties.Name="{l:T 'Photo'}" />
           </Grid>
           <!-- Similar files side by side -->
           <Grid IsVisible="{Binding InspectorShowsSimilar}" ColumnDefinitions="*,*" RowDefinitions="Auto,*" Margin="12">
-            <TextBlock Text="{Binding SelectedPhoto.FileName, StringFormat='This file: {0}'}" Foreground="#E0E0E0" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
-            <TextBlock Grid.Column="1" Text="{Binding CompareWith.Photo.FileName, StringFormat='Similar file: {0}'}" Foreground="#E0E0E0" Margin="12,0,0,8"
+            <TextBlock Text="{Binding SelectedPhoto.FileName, Converter={x:Static l:Tr.Format}, ConverterParameter='This file: {0}'}" Foreground="#E0E0E0" Margin="0,0,0,8" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding CompareWith.Photo.FileName, Converter={x:Static l:Tr.Format}, ConverterParameter='Similar file: {0}'}" Foreground="#E0E0E0" Margin="12,0,0,8"
                        TextTrimming="CharacterEllipsis" />
-            <Image Grid.Row="1" Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform" AutomationProperties.Name="This photo" />
+            <Image Grid.Row="1" Source="{Binding SelectedPhoto.Preview}" Stretch="Uniform" AutomationProperties.Name="{l:T 'This photo'}" />
             <Image Grid.Row="1" Grid.Column="1" Margin="12,0,0,0" Source="{Binding CompareWith.Photo.Preview}" Stretch="Uniform"
-                   AutomationProperties.Name="Similar photo" />
+                   AutomationProperties.Name="{l:T 'Similar photo'}" />
           </Grid>
         </Panel>
       </Border>
@@ -121,46 +122,46 @@
       <Border Grid.Row="2" Classes="card" Margin="0,10,0,0">
         <Panel>
           <TextBlock IsVisible="{Binding InspectorShowsPhoto}" TextWrapping="Wrap"
-                     Text="The photo as stored in the file. Use the other two views to look for signs of editing." />
+                     Text="{l:T 'The photo as stored in the file. Use the other two views to look for signs of editing.'}" />
           <StackPanel IsVisible="{Binding InspectorShowsClone}" Spacing="4">
-            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.CloneCheckText}" />
+            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.CloneCheckText, Converter={x:Static l:Tr.Ui}}" />
             <TextBlock TextWrapping="Wrap" Classes="body2"
-                       Text="Blue: the area that was copied. Orange: where the same pixels appear again. A clone stamp or copy and paste leaves exactly this. Windows, tiles and fences repeat on their own, so look at what was covered." />
+                       Text="{l:T 'Blue: the area that was copied. Orange: where the same pixels appear again. A clone stamp or copy and paste leaves exactly this. Windows, tiles and fences repeat on their own, so look at what was covered.'}" />
           </StackPanel>
           <TextBlock IsVisible="{Binding InspectorShowsNoise}" TextWrapping="Wrap" Classes="body2"
-                     Text="Brighter squares have more fine noise. A photo straight from one camera has a smooth noise pattern that follows the light: a smooth patch in a noisy area (or the other way round) can be a retouch or a paste from another photo." />
+                     Text="{l:T 'Brighter squares have more fine noise. A photo straight from one camera has a smooth noise pattern that follows the light: a smooth patch in a noisy area (or the other way round) can be a retouch or a paste from another photo.'}" />
           <TextBlock IsVisible="{Binding InspectorShowsResample}" TextWrapping="Wrap" Classes="body2"
-                     Text="Red shows regular patterns left when part of a picture is enlarged, shrunk or rotated. A red patch in an otherwise dark picture may be a pasted, scaled object. Fine regular textures can light up too." />
+                     Text="{l:T 'Red shows regular patterns left when part of a picture is enlarged, shrunk or rotated. A red patch in an otherwise dark picture may be a pasted, scaled object. Fine regular textures can light up too.'}" />
           <TextBlock IsVisible="{Binding InspectorShowsJpeg}" TextWrapping="Wrap" Classes="body2"
-                     Text="Every camera and app saves JPEGs with its own tables. The fingerprint is compared with your other photos from the same camera (check A14)." />
+                     Text="{l:T 'Every camera and app saves JPEGs with its own tables. The fingerprint is compared with your other photos from the same camera (check A14).'}" />
           <StackPanel IsVisible="{Binding InspectorShowsEla}" Spacing="4">
-            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.ElaCheckText}" />
+            <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding SelectedPhoto.ElaCheckText, Converter={x:Static l:Tr.Ui}}" />
             <TextBlock TextWrapping="Wrap" Classes="body2"
-                       Text="Bright pixels change most when the photo is saved once more (contrast is stretched automatically). Areas with similar detail should look similar; an area much brighter or darker than similar areas may have been pasted in or retouched. Sharp edges and text are always bright. A hint, never proof." />
+                       Text="{l:T 'Bright pixels change most when the photo is saved once more (contrast is stretched automatically). Areas with similar detail should look similar; an area much brighter or darker than similar areas may have been pasted in or retouched. Sharp edges and text are always bright. A hint, never proof.'}" />
           </StackPanel>
           <TextBlock IsVisible="{Binding InspectorShowsPreview}" TextWrapping="Wrap" FontWeight="SemiBold"
-                     Text="{Binding SelectedPhoto.PreviewCheckText}" />
+                     Text="{Binding SelectedPhoto.PreviewCheckText, Converter={x:Static l:Tr.Ui}}" />
           <StackPanel IsVisible="{Binding InspectorShowsSimilar}" Spacing="8">
             <TextBlock TextWrapping="Wrap" Classes="body2"
-                       Text="Pick a file to compare. The older file with camera data is usually the original; compare dates, software and check results." />
+                       Text="{l:T 'Pick a file to compare. The older file with camera data is usually the original; compare dates, software and check results.'}" />
             <ItemsControl ItemsSource="{Binding SimilarPhotos}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:SimilarItem">
-                  <RadioButton GroupName="similar" IsChecked="{Binding IsCompared}" AutomationProperties.Name="{Binding AccessibleName}">
+                  <RadioButton GroupName="similar" IsChecked="{Binding IsCompared}" AutomationProperties.Name="{Binding AccessibleName, Converter={x:Static l:Tr.Ui}}">
                     <StackPanel Spacing="0">
-                      <TextBlock Text="{Binding Photo.FileName}" FontWeight="SemiBold" />
-                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding PercentText}" />
-                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding Photo.VerdictText}" />
-                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding Photo.TakenText}" />
+                      <TextBlock Text="{Binding Photo.FileName, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" />
+                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding PercentText, Converter={x:Static l:Tr.Ui}}" />
+                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding Photo.VerdictText, Converter={x:Static l:Tr.Ui}}" />
+                      <TextBlock Classes="secondary" FontSize="12" Text="{Binding Photo.TakenText, Converter={x:Static l:Tr.Ui}}" />
                     </StackPanel>
                   </RadioButton>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Button Classes="cmd" HorizontalAlignment="Left" Content="Open the similar file here" Command="{Binding OpenSimilarCommand}"
+            <Button Classes="cmd" HorizontalAlignment="Left" Content="{l:T 'Open the similar file here'}" Command="{Binding OpenSimilarCommand}"
                     CommandParameter="{Binding CompareWith}" IsVisible="{Binding HasCompare}" />
           </StackPanel>
         </Panel>
@@ -174,43 +175,43 @@
           <StackPanel Spacing="6">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <PathIcon Data="{StaticResource IconShield}" Width="20" Height="20" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
-              <TextBlock Text="{Binding SelectedPhoto.VerdictText}" FontSize="18" FontWeight="SemiBold" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+              <TextBlock Text="{Binding SelectedPhoto.VerdictText, Converter={x:Static l:Tr.Ui}}" FontSize="18" FontWeight="SemiBold" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
             </StackPanel>
-            <TextBlock Text="{Binding SelectedPhoto.VerdictSummary}" TextWrapping="Wrap" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
+            <TextBlock Text="{Binding SelectedPhoto.VerdictSummary, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" Foreground="{Binding SelectedPhoto.VerdictTone.Foreground}" />
           </StackPanel>
         </Border>
 
         <Border Classes="card">
           <StackPanel Spacing="10">
-            <TextBlock Classes="label" Text="All checks" />
+            <TextBlock Classes="label" Text="{l:T 'All checks'}" />
             <ItemsControl ItemsSource="{Binding SelectedPhoto.Checks}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CheckItemViewModel">
-                  <Grid ColumnDefinitions="84,*,Auto" AutomationProperties.Name="{Binding AccessibleText}">
+                  <Grid ColumnDefinitions="84,*,Auto" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
                     <Border Classes="badge" Background="{Binding Tone.Background}" VerticalAlignment="Top" MinWidth="76">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                         <PathIcon Data="{Binding Tone.Icon}" Foreground="{Binding Tone.Foreground}" />
-                        <TextBlock Text="{Binding ResultText}" Foreground="{Binding Tone.Foreground}" />
+                        <TextBlock Text="{Binding ResultText, Converter={x:Static l:Tr.Ui}}" Foreground="{Binding Tone.Foreground}" />
                       </StackPanel>
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2">
                       <TextBlock TextWrapping="Wrap">
-                        <Run Text="{Binding Name}" FontWeight="SemiBold" />
+                        <Run Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" />
                         <Run Text="{Binding Id, StringFormat='  {0}'}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" />
                       </TextBlock>
-                      <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Classes="body2" />
+                      <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" Classes="body2" />
                     </StackPanel>
                     <Button Grid.Column="2" Classes="help" VerticalAlignment="Top" Margin="4,0,0,0"
-                            AutomationProperties.Name="{Binding HelpName}" ToolTip.Tip="What does this check mean?">
+                            AutomationProperties.Name="{Binding HelpName, Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{l:T 'What does this check mean?'}">
                       <PathIcon Data="{StaticResource IconHelp}" />
                       <Button.Flyout>
                         <Flyout Placement="LeftEdgeAlignedTop">
                           <StackPanel MaxWidth="340" Spacing="6">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding HelpText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding HelpText, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" />
                           </StackPanel>
                         </Flyout>
                       </Button.Flyout>
@@ -220,7 +221,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock FontSize="12" Classes="secondary" TextWrapping="Wrap"
-                       Text="Checks find evidence of editing. They cannot prove a photo is original, and GPS positions can be faked without a trace." />
+                       Text="{l:T 'Checks find evidence of editing. They cannot prove a photo is original, and GPS positions can be faked without a trace.'}" />
           </StackPanel>
         </Border>
 
@@ -230,40 +231,40 @@
               <Style Selector="TextBlock.k"><Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" /><Setter Property="Margin" Value="0,2" /></Style>
               <Style Selector="SelectableTextBlock.v"><Setter Property="Margin" Value="0,2" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
             </Grid.Styles>
-            <TextBlock Classes="k" Text="Taken" />
-            <SelectableTextBlock Classes="v" Grid.Column="1" Text="{Binding SelectedPhoto.TakenLongText}" />
-            <TextBlock Classes="k" Grid.Row="1" Text="Camera" />
-            <SelectableTextBlock Classes="v" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedPhoto.CameraText}" />
-            <TextBlock Classes="k" Grid.Row="2" Text="Location" />
-            <SelectableTextBlock Classes="v" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPhoto.PlaceText}" />
-            <TextBlock Classes="k" Grid.Row="3" Text="Size" />
-            <SelectableTextBlock Classes="v" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPhoto.SizeText}" />
-            <TextBlock Classes="k" Grid.Row="4" Text="SHA-256" />
-            <SelectableTextBlock Classes="v mono" Grid.Row="4" Grid.Column="1" Text="{Binding SelectedPhoto.Sha256}" FontSize="11" />
+            <TextBlock Classes="k" Text="{l:T 'Taken'}" />
+            <SelectableTextBlock Classes="v" Grid.Column="1" Text="{Binding SelectedPhoto.TakenLongText, Converter={x:Static l:Tr.Ui}}" />
+            <TextBlock Classes="k" Grid.Row="1" Text="{l:T 'Camera'}" />
+            <SelectableTextBlock Classes="v" Grid.Row="1" Grid.Column="1" Text="{Binding SelectedPhoto.CameraText, Converter={x:Static l:Tr.Ui}}" />
+            <TextBlock Classes="k" Grid.Row="2" Text="{l:T 'Location'}" />
+            <SelectableTextBlock Classes="v" Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPhoto.PlaceText, Converter={x:Static l:Tr.Ui}}" />
+            <TextBlock Classes="k" Grid.Row="3" Text="{l:T 'Size'}" />
+            <SelectableTextBlock Classes="v" Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPhoto.SizeText, Converter={x:Static l:Tr.Ui}}" />
+            <TextBlock Classes="k" Grid.Row="4" Text="{l:T 'SHA-256'}" />
+            <SelectableTextBlock Classes="v mono" Grid.Row="4" Grid.Column="1" Text="{Binding SelectedPhoto.Sha256, Converter={x:Static l:Tr.Ui}}" FontSize="11" />
           </Grid>
         </Border>
 
         <WrapPanel>
           <ToggleButton Classes="cmd" Margin="0,0,8,8" IsChecked="{Binding SelectedPhoto.Reviewed, Mode=OneWay}"
-                        Command="{Binding ToggleReviewedCommand}" ToolTip.Tip="Mark as reviewed (Ctrl+R)">
+                        Command="{Binding ToggleReviewedCommand}" ToolTip.Tip="{l:T 'Mark as reviewed (Ctrl+R)'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <PathIcon Data="{StaticResource IconCheck}" />
-              <TextBlock Text="Reviewed" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Reviewed'}" VerticalAlignment="Center" />
             </StackPanel>
           </ToggleButton>
-          <Button Classes="cmd" Margin="0,0,8,8" Content="Open photo" Command="{Binding OpenPhotoCommand}" ToolTip.Tip="Open in your default viewer (Ctrl+Enter)" />
-          <Button Classes="cmd" Margin="0,0,8,8" Content="Show in folder" Command="{Binding ShowInFolderCommand}" />
-          <Button Classes="cmd" Margin="0,0,8,8" Content="Copy SHA-256" Command="{Binding CopyHashCommand}" />
-          <Button Classes="cmd" Margin="0,0,8,8" Content="PDF report" Command="{Binding PdfReportCommand}" ToolTip.Tip="Save this evidence as a PDF (Ctrl+P)" />
+          <Button Classes="cmd" Margin="0,0,8,8" Content="{l:T 'Open photo'}" Command="{Binding OpenPhotoCommand}" ToolTip.Tip="{l:T 'Open in your default viewer (Ctrl+Enter)'}" />
+          <Button Classes="cmd" Margin="0,0,8,8" Content="{l:T 'Show in folder'}" Command="{Binding ShowInFolderCommand}" />
+          <Button Classes="cmd" Margin="0,0,8,8" Content="{l:T 'Copy SHA-256'}" Command="{Binding CopyHashCommand}" />
+          <Button Classes="cmd" Margin="0,0,8,8" Content="{l:T 'PDF report'}" Command="{Binding PdfReportCommand}" ToolTip.Tip="{l:T 'Save this evidence as a PDF (Ctrl+P)'}" />
         </WrapPanel>
 
-        <Expander Header="All metadata" HorizontalAlignment="Stretch">
+        <Expander Header="{l:T 'All metadata'}" HorizontalAlignment="Stretch">
           <ItemsControl ItemsSource="{Binding SelectedPhoto.RawTags}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="core:RawTag">
                 <Grid ColumnDefinitions="140,*" Margin="0,2">
-                  <TextBlock Text="{Binding Tag}" Classes="secondary" TextWrapping="Wrap" FontSize="12" ToolTip.Tip="{Binding Group}" />
-                  <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                  <TextBlock Text="{Binding Tag, Converter={x:Static l:Tr.Ui}}" Classes="secondary" TextWrapping="Wrap" FontSize="12" ToolTip.Tip="{Binding Group, Converter={x:Static l:Tr.Ui}}" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding Value, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" FontSize="12" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

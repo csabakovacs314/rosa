@@ -415,7 +415,7 @@ public sealed class AuthenticityEngine
         if (p.Provenance is { } v)
         {
             var who = v.Signer != null ? $" signed by {v.Signer}{(v.Issuer != null && v.Issuer != v.Signer ? $" ({v.Issuer})" : "")}" : "";
-            var when = v.SignedUtc is { } t ? $" on {t.ToLocalTime().ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : "";
+            var when = v.SignedUtc is { } t ? $" on {t.ToLocalTime().ToString("dd MMM yyyy", Rosa.Core.Text.L.UiCulture)}" : "";
             var acts = v.Actions.Count > 0 ? $" Recorded steps: {string.Join(", ", v.Actions)}." : "";
             if (v.State == "Invalid")
             {

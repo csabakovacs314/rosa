@@ -105,7 +105,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
 
     public DateTime? Taken => Record.TakenLocal;
 
-    public string TakenText => Record.TakenLocal?.ToString("dd MMM yyyy HH:mm", Ui) ?? "Unknown";
+    public string TakenText => Record.TakenLocal?.ToString("dd MMM yyyy HH:mm", Rosa.Core.Text.L.UiCulture) ?? "Unknown";
 
     public string TakenLongText
     {
@@ -116,7 +116,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
                 return "Capture date unknown";
             }
 
-            var text = t.ToString("dd MMM yyyy, HH:mm:ss", Ui);
+            var text = t.ToString("dd MMM yyyy, HH:mm:ss", Rosa.Core.Text.L.UiCulture);
             return Record.TimeZoneOffset is { } tz ? $"{text} (UTC{tz})" : $"{text} (time zone not recorded)";
         }
     }
@@ -261,7 +261,7 @@ public sealed partial class PhotoItemViewModel : ObservableObject
     public string ShaShort => Record.Sha256.Length >= 12 ? $"{Record.Sha256[..6]}…{Record.Sha256[^6..]}" : Record.Sha256;
     public string SoftwareText => Record.Software ?? Record.CreatorTool ?? "Not named";
     public string LensText => Record.LensModel ?? "Not recorded";
-    public string ImportedText => Record.ImportedUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm", Ui);
+    public string ImportedText => Record.ImportedUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm", Rosa.Core.Text.L.UiCulture);
     public bool HasReadError => Record.ReadError != null;
     public string ReadErrorText => Record.ReadError is { } e ? $"The metadata could not be read: {e}" : "";
 
@@ -526,12 +526,12 @@ public sealed partial class PhotoItemViewModel : ObservableObject
     private int _matchScore;
 
     // Group keys for the list
-    public string DayGroup => Taken?.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No date";
-    public string MonthGroup => Taken?.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "No date";
-    public string CountryGroup => Record.CountryCode is { } c ? Core.Places.PlaceIndex.Shared.CountryName(c) : HasLocation ? "Unknown country" : "No location";
-    public string CameraGroup => CameraText;
+    public string DayGroup => Taken?.ToString("dddd d MMMM yyyy", Rosa.Core.Text.L.UiCulture) ?? Rosa.Core.Text.L.T("No date");
+    public string MonthGroup => Taken?.ToString("MMMM yyyy", Rosa.Core.Text.L.UiCulture) ?? Rosa.Core.Text.L.T("No date");
+    public string CountryGroup => Record.CountryCode is { } c ? Core.Places.PlaceIndex.Shared.CountryName(c) : Rosa.Core.Text.L.T(HasLocation ? "Unknown country" : "No location");
+    public string CameraGroup => Rosa.Core.Text.L.T(CameraText);
     public string FolderGroup => Folder;
-    public string ResultGroup => VerdictText;
+    public string ResultGroup => Rosa.Core.Text.L.T(VerdictText);
 
     public CheckItemViewModel? CheckById(string id) => Checks.FirstOrDefault(c => c.Id == id);
 

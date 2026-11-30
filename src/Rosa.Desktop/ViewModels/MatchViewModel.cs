@@ -144,7 +144,7 @@ public sealed partial class MatchViewModel : ObservableObject
             var inv = CultureInfo.InvariantCulture;
             SourceText = file.Points.Count == 0
                 ? $"{Path.GetFileName(path)}: no positions with a time."
-                : $"{Path.GetFileName(path)}: {file.Format}, {file.Points.Count:N0} positions from {file.First!.Value.ToLocalTime().ToString("dd MMM yyyy", inv)} to {file.Last!.Value.ToLocalTime().ToString("dd MMM yyyy", inv)}.";
+                : $"{Path.GetFileName(path)}: {file.Format}, {file.Points.Count:N0} positions from {file.First!.Value.ToLocalTime().ToString("dd MMM yyyy", Rosa.Core.Text.L.UiCulture)} to {file.Last!.Value.ToLocalTime().ToString("dd MMM yyyy", Rosa.Core.Text.L.UiCulture)}.";
             Recompute();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or System.Text.Json.JsonException or System.Xml.XmlException)

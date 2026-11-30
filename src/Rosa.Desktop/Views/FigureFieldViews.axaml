@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              x:Class="Rosa.Desktop.Views.FigureKnownView"
@@ -7,30 +8,30 @@
   <StackPanel Spacing="12">
     <Border Classes="card">
       <StackPanel Spacing="8">
-        <TextBlock Classes="label" Text="Published records (GBIF)" />
-        <TextBlock Text="{Binding KnownText}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+        <TextBlock Classes="label" Text="{l:T 'Published records (GBIF)'}" />
+        <TextBlock Text="{Binding KnownText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
         <Border Background="{DynamicResource SelectedBrush}" CornerRadius="4" Padding="8,6" IsVisible="{Binding HasNovelty}">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
             <PathIcon Data="{StaticResource IconInfo}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource TextPrimaryBrush}" />
-            <TextBlock x:Name="NoveltyLine" Grid.Column="1" Text="{Binding NoveltyText}" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock x:Name="NoveltyLine" Grid.Column="1" Text="{Binding NoveltyText, Converter={x:Static l:Tr.Ui}}" FontSize="12" TextWrapping="Wrap" />
           </Grid>
         </Border>
         <WrapPanel ItemSpacing="6" LineSpacing="6">
-          <Button x:Name="FetchKnownButton" Classes="cmd" Content="{Binding FetchKnownText}" Command="{Binding FetchKnownCommand}"
-                  ToolTip.Tip="Asks GBIF.org for the published records of each species of this study, in the area of your records. Sent: the species and a latitude and longitude box. Not sent: your records or photos."
-                  AutomationProperties.HelpText="Sent to GBIF: the species and a latitude and longitude box. Not sent: your records or photos." />
-          <Button Classes="cmd" Content="Remove..." Command="{Binding RemoveKnownCommand}" IsVisible="{Binding HasKnown}" ToolTip.Tip="Remove the published records from this study" />
+          <Button x:Name="FetchKnownButton" Classes="cmd" Content="{Binding FetchKnownText, Converter={x:Static l:Tr.Ui}}" Command="{Binding FetchKnownCommand}"
+                  ToolTip.Tip="{l:T 'Asks GBIF.org for the published records of each species of this study, in the area of your records. Sent: the species and a latitude and longitude box. Not sent: your records or photos.'}"
+                  AutomationProperties.HelpText="{l:T 'Sent to GBIF: the species and a latitude and longitude box. Not sent: your records or photos.'}" />
+          <Button Classes="cmd" Content="{l:T 'Remove...'}" Command="{Binding RemoveKnownCommand}" IsVisible="{Binding HasKnown}" ToolTip.Tip="{l:T 'Remove the published records from this study'}" />
         </WrapPanel>
         <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasKnown}"
-                   Text="Shown as small grey dots when Published records is ticked under On the map. The table has the distance for each record." />
+                   Text="{l:T 'Shown as small grey dots when Published records is ticked under On the map. The table has the distance for each record.'}" />
       </StackPanel>
     </Border>
     <Border Classes="card" IsVisible="{Binding HasMonitoring}">
       <StackPanel Spacing="6">
-        <TextBlock Classes="label" Text="Monitoring" />
-        <TextBlock x:Name="SitesLine" Text="{Binding SitesText}" TextWrapping="Wrap" />
+        <TextBlock Classes="label" Text="{l:T 'Monitoring'}" />
+        <TextBlock x:Name="SitesLine" Text="{Binding SitesText, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" />
         <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                   Text="Records of one species close together are visits to the same stand. Under Records in the figure settings: status symbols, and one symbol per stand." />
+                   Text="{l:T 'Records of one species close together are visits to the same stand. Under Records in the figure settings: status symbols, and one symbol per stand.'}" />
       </StackPanel>
     </Border>
   </StackPanel>

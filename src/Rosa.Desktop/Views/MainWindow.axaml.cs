@@ -1,3 +1,4 @@
+using Rosa.Core.Text;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -414,7 +415,7 @@ public partial class MainWindow : Window, IUiServices
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Add photos",
+            Title = L.T("Add photos"),
             AllowMultiple = true,
             FileTypeFilter = new[] { PhotoFiles, FilePickerFileTypes.All },
         });
@@ -425,7 +426,7 @@ public partial class MainWindow : Window, IUiServices
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = title,
+            Title = L.T(title),
             AllowMultiple = false,
         });
         return folders.FirstOrDefault()?.TryGetLocalPath();
@@ -441,12 +442,12 @@ public partial class MainWindow : Window, IUiServices
 
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = title,
+            Title = L.T(title),
             SuggestedStartLocation = start,
             SuggestedFileName = suggestedName,
             DefaultExtension = extension,
             ShowOverwritePrompt = true,
-            FileTypeChoices = new[] { new FilePickerFileType(typeName) { Patterns = new[] { "*." + extension } } },
+            FileTypeChoices = new[] { new FilePickerFileType(L.T(typeName)) { Patterns = new[] { "*." + extension } } },
         });
         var path = file?.TryGetLocalPath();
         if (path != null)
@@ -461,10 +462,10 @@ public partial class MainWindow : Window, IUiServices
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = title,
+            Title = L.T(title),
             AllowMultiple = false,
             // "csv;xlsx" means several extensions of one kind of file
-            FileTypeFilter = new[] { new FilePickerFileType(typeName) { Patterns = extension.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(e => "*." + e).ToArray() }, FilePickerFileTypes.All },
+            FileTypeFilter = new[] { new FilePickerFileType(L.T(typeName)) { Patterns = extension.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(e => "*." + e).ToArray() }, FilePickerFileTypes.All },
         });
         return files.FirstOrDefault()?.TryGetLocalPath();
     }
@@ -556,7 +557,7 @@ public partial class MainWindow : Window, IUiServices
         PhotoGrid.ItemsSource = _view;
         foreach (var col in PhotoGrid.Columns)
         {
-            var key = col.Header as string ?? "";
+            var key = L.Key(col.Header as string);
             if (key.Length == 0)
             {
                 continue;
@@ -579,19 +580,19 @@ public partial class MainWindow : Window, IUiServices
             // the match score shows while searching by content, the copies count while copies are stacked
             if (e.PropertyName == nameof(MainViewModel.SearchByContent))
             {
-                PhotoGrid.Columns.First(c => c.Header as string == "Match").IsVisible = vm.SearchByContent;
+                PhotoGrid.Columns.First(c => L.Key(c.Header as string) == "Match").IsVisible = vm.SearchByContent;
             }
             else if (e.PropertyName == nameof(MainViewModel.StackSimilar))
             {
-                PhotoGrid.Columns.First(c => c.Header as string == "Copies").IsVisible = vm.StackSimilar;
+                PhotoGrid.Columns.First(c => L.Key(c.Header as string) == "Copies").IsVisible = vm.StackSimilar;
             }
         };
 
         var menu = new MenuFlyout();
-        foreach (var col in PhotoGrid.Columns.Where(c => c.Header is string { Length: > 0 } h && h is not ("File" or "Match" or "Copies")))
+        foreach (var col in PhotoGrid.Columns.Where(c => c.Header is string { Length: > 0 } h && L.Key(h) is not ("File" or "Match" or "Copies")))
         {
-            var key = (string)col.Header!;
-            var item = new MenuItem { Header = key, ToggleType = MenuItemToggleType.CheckBox, IsChecked = col.IsVisible };
+            var key = L.Key((string)col.Header!);
+            var item = new MenuItem { Header = L.T(key), ToggleType = MenuItemToggleType.CheckBox, IsChecked = col.IsVisible };
             item.Click += (_, _) =>
             {
                 col.IsVisible = !col.IsVisible;
@@ -610,7 +611,7 @@ public partial class MainWindow : Window, IUiServices
         ApplyGroup();
         GroupBox.SelectionChanged += (_, _) =>
         {
-            Settings.GroupBy = (GroupBox.SelectedItem as ComboBoxItem)?.Content as string ?? "None";
+            Settings.GroupBy = L.Key((GroupBox.SelectedItem as ComboBoxItem)?.Content as string ?? "None");
             ApplyGroup();
         };
     }
@@ -644,9 +645,9 @@ public partial class MainWindow : Window, IUiServices
     {
         foreach (var col in PhotoGrid.Columns)
         {
-            if (col.Header is string { Length: > 0 } key && col.ActualWidth > 30 && !col.Width.IsStar)
+            if (col.Header is string { Length: > 0 } shown && col.ActualWidth > 30 && !col.Width.IsStar)
             {
-                Settings.ColumnWidths[key] = col.ActualWidth;
+                Settings.ColumnWidths[L.Key(shown)] = col.ActualWidth;
             }
         }
     }
@@ -669,11 +670,11 @@ public partial class MainWindow : Window, IUiServices
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Choose a location history (GPX, Records.json, Timeline.json)",
+            Title = L.T("Choose a location history (GPX, Records.json, Timeline.json)"),
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Location history") { Patterns = new[] { "*.gpx", "*.json" } },
+                new FilePickerFileType(L.T("Location history")) { Patterns = new[] { "*.gpx", "*.json" } },
                 FilePickerFileTypes.All,
             },
         });
@@ -737,12 +738,12 @@ public partial class MainWindow : Window, IUiServices
 
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export to Excel",
+            Title = L.T("Export to Excel"),
             SuggestedStartLocation = start,
             SuggestedFileName = suggestedName,
             DefaultExtension = "xlsx",
             ShowOverwritePrompt = true,
-            FileTypeChoices = new[] { new FilePickerFileType("Excel workbook") { Patterns = new[] { "*.xlsx" } } },
+            FileTypeChoices = new[] { new FilePickerFileType(L.T("Excel workbook")) { Patterns = new[] { "*.xlsx" } } },
         });
         var path = file?.TryGetLocalPath();
         if (path != null)
@@ -767,7 +768,7 @@ public partial class MainWindow : Window, IUiServices
         var result = false;
         var dialog = new Window
         {
-            Title = title,
+            Title = L.T(title),
             Width = 460,
             SizeToContent = SizeToContent.Height,
             CanResize = false,

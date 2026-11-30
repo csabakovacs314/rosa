@@ -77,7 +77,7 @@ public sealed partial class FiguresViewModel
                 return "Published records of each species near your records, from GBIF.org (free, no account). Only the species and the map area are sent.";
             }
 
-            var day = _knownFetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+            var day = _knownFetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMM yyyy", Rosa.Core.Text.L.UiCulture);
             var text = $"{_known.Count.ToString("N0", CultureInfo.InvariantCulture)} published records of {_knownFetches.Count} species, fetched {day}.";
             var cut = _knownFetches.Where(f => f.Truncated).Select(f => f.Group).ToList();
             if (cut.Count > 0)
@@ -294,7 +294,7 @@ public sealed partial class FiguresViewModel
             return "";
         }
 
-        var day = _knownFetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+        var day = _knownFetches.Max(f => f.FetchedUtc).ToLocalTime().ToString("d MMMM yyyy", Rosa.Core.Text.L.ExportCulture);
         return $" Small grey dots: records published through GBIF.org (accessed {day}).";
     }
 
@@ -780,11 +780,11 @@ public sealed partial class FiguresViewModel
                           (SpeciesIndex.Shared is { IsReady: true } ? SpeciesIndex.Credits + Environment.NewLine : "") +
                           (input.Spec.KnownRecords && HasKnown ? GbifCitation.Sentence(_knownFetches, _known) + " Citation guidelines: " + GbifCitation.GuidelinesUrl + Environment.NewLine : "") +
                           $"Made with ROSA {AppPaths.Version}." + Environment.NewLine;
-            File.WriteAllText(Path.Combine(temp, "credits.txt"), credits);
+            File.WriteAllText(Path.Combine(temp, "credits.txt"), Rosa.Core.Text.L.X(credits));
             contents.Add("credits.txt         data sources to acknowledge");
-            File.WriteAllText(Path.Combine(temp, "README.txt"),
-                $"{CurrentStudy?.Name}, {f.Name}" + Environment.NewLine + $"Made with ROSA {AppPaths.Version} on {DateTime.Now.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}" +
-                Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, contents) + Environment.NewLine);
+            File.WriteAllText(Path.Combine(temp, "README.txt"), Rosa.Core.Text.L.X(
+                $"{CurrentStudy?.Name}, {f.Name}" + Environment.NewLine + $"Made with ROSA {AppPaths.Version} on {DateTime.Now.ToString("d MMMM yyyy", Rosa.Core.Text.L.ExportCulture)}" +
+                Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, contents) + Environment.NewLine));
 
             await Task.Run(() =>
             {

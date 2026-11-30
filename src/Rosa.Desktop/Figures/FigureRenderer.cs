@@ -1,3 +1,4 @@
+using Rosa.Core.Text;
 using System.Globalization;
 using System.Reflection;
 using Rosa.Core.Figures;
@@ -177,7 +178,7 @@ public static class FigureRenderer
         {
             using var tf = new SKFont(Bold.Value, font * 1.4f);
             using var tp = Fill(SKColors.Black);
-            c.DrawText(s.Title, w / 2, font * 1.4f, SKTextAlign.Center, tf, tp);
+            c.DrawText(L.X(s.Title), w / 2, font * 1.4f, SKTextAlign.Center, tf, tp);
             top = font * 2.0f;
         }
 
@@ -208,7 +209,7 @@ public static class FigureRenderer
             {
                 using var lf = new SKFont(Bold.Value, font * 1.05f);
                 using var lp = Fill(SKColors.Black);
-                c.DrawText(panels[i].Label!, x, y - font * 0.45f, SKTextAlign.Left, lf, lp);
+                c.DrawText(L.X(panels[i].Label!), x, y - font * 0.45f, SKTextAlign.Left, lf, lp);
             }
 
             DrawPanel(c, input, panels[i], geo, layout, groups, first: i == 0, multi);
@@ -383,7 +384,7 @@ public static class FigureRenderer
                     }
 
                     var text = p.Number.ToString(CultureInfo.InvariantCulture);
-                    var tw = nf.MeasureText(text);
+                    var tw = nf.MeasureText(L.X(text));
                     var off = (float)s.MarkerSizePt / 2 + 1.5f;
                     var candidates = new[]
                     {
@@ -410,7 +411,7 @@ public static class FigureRenderer
         if (credit.Length > 0)
         {
             using var cf = new SKFont(Regular.Value, Math.Max(5f, font * 0.68f));
-            var cw = cf.MeasureText(credit);
+            var cw = cf.MeasureText(L.X(credit));
             var y = r.Bottom - 2.5f;
             var corner = s.InsetCorner == Corner.BottomRight && s.Inset && first && !input.Locator || s.ScaleCorner == Corner.BottomRight && s.ScaleBar && !multi;
             var x = corner ? r.Left + 3 : r.Right - cw - 3;
@@ -422,7 +423,7 @@ public static class FigureRenderer
 
             c.DrawRect(new SKRect(x - 2, y - cf.Size, x + cw + 2, y + 2), bg);
             using var tp = Fill(new SKColor(0x33, 0x33, 0x33));
-            c.DrawText(credit, x, y - 0.5f, SKTextAlign.Left, cf, tp);
+            c.DrawText(L.X(credit), x, y - 0.5f, SKTextAlign.Left, cf, tp);
         }
 
         // legend, scale bar, north arrow, inset
@@ -456,14 +457,14 @@ public static class FigureRenderer
         if (first && !string.IsNullOrEmpty(input.Stamp) && !input.Locator)
         {
             using var sf = new SKFont(Bold.Value, font * 2.2f);
-            var tw = sf.MeasureText(input.Stamp);
+            var tw = sf.MeasureText(L.X(input.Stamp));
             var box = new SKRect(r.MidX - tw / 2 - 6, r.Top + 6, r.MidX + tw / 2 + 6, r.Top + 6 + font * 2.9f);
             using var bg = Fill(SKColors.White.WithAlpha(235));
             using var bd = Stroke(new SKColor(0x55, 0x55, 0x55), 0.5f);
             using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
             c.DrawRect(box, bg);
             c.DrawRect(box, bd);
-            c.DrawText(input.Stamp, r.MidX, box.Bottom - font * 0.75f, SKTextAlign.Center, sf, ink);
+            c.DrawText(L.X(input.Stamp), r.MidX, box.Bottom - font * 0.75f, SKTextAlign.Center, sf, ink);
             layout.Items["stamp"] = box;
         }
 
@@ -564,8 +565,8 @@ public static class FigureRenderer
 
         using var rf = new SKFont(Regular.Value, font);
         using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
-        c.DrawText(e.Text, x + ms + 5, midY + font * 0.35f, SKTextAlign.Left, rf, ink);
-        return ms + 5 + rf.MeasureText(e.Text);
+        c.DrawText(L.X(e.Text), x + ms + 5, midY + font * 0.35f, SKTextAlign.Left, rf, ink);
+        return ms + 5 + rf.MeasureText(L.X(e.Text));
     }
 
     private static bool SameMarker(SKRect o, SKPoint pt) => o.Contains(pt);
@@ -636,12 +637,12 @@ public static class FigureRenderer
         using var rf = new SKFont(Regular.Value, font);
         using var itf = new SKFont(Italic.Value, font);
         var title = s.LegendTitle ?? FigureData.DefaultLegendTitle(input.Points);
-        var w = tf.MeasureText(title);
+        var w = tf.MeasureText(L.X(title));
         foreach (var g in groups)
         {
-            var name = g.Style.IsItalic ? itf.MeasureText(g.Style.Name) : rf.MeasureText(g.Style.Name);
-            var count = s.LegendCounts ? rf.MeasureText($" (n = {g.Count})") : 0;
-            var mark = input.MarkOf(g.Style.Name) is { } m ? rf.MeasureText(" " + m) : 0;
+            var name = g.Style.IsItalic ? itf.MeasureText(L.X(g.Style.Name)) : rf.MeasureText(L.X(g.Style.Name));
+            var count = s.LegendCounts ? rf.MeasureText(L.X($" (n = {g.Count})")) : 0;
+            var mark = input.MarkOf(g.Style.Name) is { } m ? rf.MeasureText(L.X(" " + m)) : 0;
             w = Math.Max(w, (float)s.MarkerSizePt + 5 + name + count + mark);
         }
 
@@ -649,14 +650,14 @@ public static class FigureRenderer
         var extra = ExtraLegend(input, geo);
         foreach (var e in extra)
         {
-            w = Math.Max(w, (float)s.MarkerSizePt + 5 + rf.MeasureText(e.Text));
+            w = Math.Max(w, (float)s.MarkerSizePt + 5 + rf.MeasureText(L.X(e.Text)));
         }
 
         var note = 0f;
         if (input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
         {
             using var nf = new SKFont(Regular.Value, font * 0.85f);
-            w = Math.Max(w, nf.MeasureText(input.MarkNote!));
+            w = Math.Max(w, nf.MeasureText(L.X(input.MarkNote!)));
             note = font * 1.3f;
         }
 
@@ -673,7 +674,7 @@ public static class FigureRenderer
         c.DrawRect(box, border);
         using var tf = new SKFont(Bold.Value, font);
         using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
-        c.DrawText(s.LegendTitle ?? FigureData.DefaultLegendTitle(input.Points), box.Left + 6, box.Top + font * 1.25f, SKTextAlign.Left, tf, ink);
+        c.DrawText(L.X(s.LegendTitle ?? FigureData.DefaultLegendTitle(input.Points)), box.Left + 6, box.Top + font * 1.25f, SKTextAlign.Left, tf, ink);
         var line = Math.Max(font * 1.35f, (float)s.MarkerSizePt + 3);
         var y = box.Top + font * 1.5f + 4;
         foreach (var g in groups)
@@ -697,7 +698,7 @@ public static class FigureRenderer
         if (input.HasMarks && groups.Any(g => input.MarkOf(g.Style.Name) != null))
         {
             using var nf = new SKFont(Regular.Value, font * 0.85f);
-            c.DrawText(input.MarkNote!, box.Left + 6, y + font * 0.95f, SKTextAlign.Left, nf, ink);
+            c.DrawText(L.X(input.MarkNote!), box.Left + 6, y + font * 0.95f, SKTextAlign.Left, nf, ink);
         }
     }
 
@@ -723,19 +724,19 @@ public static class FigureRenderer
         using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
         var tx = x + ms + 5;
         var baseY = midY + font * 0.35f;
-        c.DrawText(g.Style.Name, tx, baseY, SKTextAlign.Left, nameFont, ink);
-        var nw = nameFont.MeasureText(g.Style.Name);
+        c.DrawText(L.X(g.Style.Name), tx, baseY, SKTextAlign.Left, nameFont, ink);
+        var nw = nameFont.MeasureText(L.X(g.Style.Name));
         if (s.LegendCounts)
         {
             var count = $" (n = {g.Count})";
-            c.DrawText(count, tx + nw, baseY, SKTextAlign.Left, rf, ink);
-            nw += rf.MeasureText(count);
+            c.DrawText(L.X(count), tx + nw, baseY, SKTextAlign.Left, rf, ink);
+            nw += rf.MeasureText(L.X(count));
         }
 
         if (mark != null)
         {
-            c.DrawText(" " + mark, tx + nw, baseY, SKTextAlign.Left, rf, ink);
-            nw += rf.MeasureText(" " + mark);
+            c.DrawText(L.X(" " + mark), tx + nw, baseY, SKTextAlign.Left, rf, ink);
+            nw += rf.MeasureText(L.X(" " + mark));
         }
 
         return ms + 5 + nw;
@@ -750,7 +751,7 @@ public static class FigureRenderer
         var avail = w - (s.ScaleBar ? 130 : 0);
         foreach (var g in groups)
         {
-            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(Label(g.Style, g.Count, s, input.MarkOf(g.Style.Name))) + 14;
+            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(L.X(Label(g.Style, g.Count, s, input.MarkOf(g.Style.Name)))) + 14;
             if (x + ew > avail && x > 0)
             {
                 rows++;
@@ -762,7 +763,7 @@ public static class FigureRenderer
 
         foreach (var e in ExtraLegend(input, null))
         {
-            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(e.Text) + 14;
+            var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(L.X(e.Text)) + 14;
             if (x + ew > avail && x > 0)
             {
                 rows++;
@@ -794,7 +795,7 @@ public static class FigureRenderer
             foreach (var g in groups)
             {
                 var mark = input.MarkOf(g.Style.Name);
-                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(Label(g.Style, g.Count, s, mark)) + 14;
+                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(L.X(Label(g.Style, g.Count, s, mark))) + 14;
                 if (x + ew > band.Left + avail && x > band.Left)
                 {
                     x = band.Left;
@@ -807,7 +808,7 @@ public static class FigureRenderer
 
             foreach (var e in ExtraLegend(input, null))
             {
-                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(e.Text) + 14;
+                var ew = (float)s.MarkerSizePt + 5 + rf.MeasureText(L.X(e.Text)) + 14;
                 if (x + ew > band.Left + avail && x > band.Left)
                 {
                     x = band.Left;
@@ -822,7 +823,7 @@ public static class FigureRenderer
             {
                 using var nf = new SKFont(Regular.Value, font * 0.85f);
                 using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
-                c.DrawText(input.MarkNote!, band.Left, y + line / 2 + font * 0.95f, SKTextAlign.Left, nf, ink);
+                c.DrawText(L.X(input.MarkNote!), band.Left, y + line / 2 + font * 0.95f, SKTextAlign.Left, nf, ink);
             }
 
             layout.Items["legend"] = new SKRect(band.Left, band.Top, band.Left + avail, band.Bottom);
@@ -853,7 +854,7 @@ public static class FigureRenderer
         var font = (float)s.FontSizePt;
         using var f = new SKFont(Regular.Value, font * 0.85f);
         // room for the labels hanging over both ends of the bar
-        return (len + 16 + f.MeasureText(Distance(FigureData.NiceDistanceKm(1)) + " km"), font * 2.4f + 6);
+        return (len + 16 + f.MeasureText(L.X(Distance(FigureData.NiceDistanceKm(1)) + " km")), font * 2.4f + 6);
     }
 
     private static string Distance(double km) => km >= 1
@@ -884,14 +885,14 @@ public static class FigureRenderer
         var ty = y0 + barH + font * 1.15f;
         var end = Distance(km) + unit;
         var half = Distance(km / 2);
-        var room = len / 2 - (f.MeasureText(end) + f.MeasureText(half)) / 2;
-        c.DrawText("0", x0, ty, SKTextAlign.Center, f, black);
+        var room = len / 2 - (f.MeasureText(L.X(end)) + f.MeasureText(L.X(half))) / 2;
+        c.DrawText(L.X("0"), x0, ty, SKTextAlign.Center, f, black);
         if (room > font * 0.8f)
         {
-            c.DrawText(half, x0 + len / 2, ty, SKTextAlign.Center, f, black);
+            c.DrawText(L.X(half), x0 + len / 2, ty, SKTextAlign.Center, f, black);
         }
 
-        c.DrawText(end, x0 + len, ty, SKTextAlign.Center, f, black);
+        c.DrawText(L.X(end), x0 + len, ty, SKTextAlign.Center, f, black);
     }
 
     private static void DrawNorth(SKCanvas c, SKRect box, float font)
@@ -900,7 +901,7 @@ public static class FigureRenderer
         c.DrawRect(box, bg);
         using var ink = Fill(new SKColor(0x1B, 0x1B, 0x1B));
         using var f = new SKFont(Bold.Value, font);
-        c.DrawText("N", box.MidX, box.Top + font * 1.05f, SKTextAlign.Center, f, ink);
+        c.DrawText(L.X("N"), box.MidX, box.Top + font * 1.05f, SKTextAlign.Center, f, ink);
         using var path = new SKPath();
         var top = box.Top + font * 1.35f;
         var bottom = box.Bottom - 3;
@@ -1114,7 +1115,7 @@ public static class FigureRenderer
             }
 
             var pt = geo.ToPt(p.Latitude, p.Longitude);
-            var tw = f.MeasureText(p.Name);
+            var tw = f.MeasureText(L.X(p.Name));
             var box = new SKRect(pt.X - 2, pt.Y - font * 0.8f, pt.X + 4 + tw, pt.Y + font * 0.4f);
             if (!geo.Rect.Contains(box) || occupied.Any(o => o.IntersectsWith(box)))
             {
@@ -1262,8 +1263,8 @@ public static class FigureRenderer
     {
         using var h = new SKPaint { IsAntialias = true, Color = halo, Style = SKPaintStyle.Stroke, StrokeWidth = f.Size * 0.28f, StrokeJoin = SKStrokeJoin.Round };
         using var p = Fill(ink);
-        c.DrawText(text, x, y, align, f, h);
-        c.DrawText(text, x, y, align, f, p);
+        c.DrawText(L.X(text), x, y, align, f, h);
+        c.DrawText(L.X(text), x, y, align, f, p);
     }
 
     private static SKPaint Fill(SKColor c) => new() { IsAntialias = true, Color = c, Style = SKPaintStyle.Fill };

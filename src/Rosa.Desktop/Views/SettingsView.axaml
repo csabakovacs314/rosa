@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:l="using:Rosa.Desktop.Loc"
+             xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Rosa.Desktop.ViewModels"
              x:Class="Rosa.Desktop.Views.SettingsView"
@@ -7,214 +8,245 @@
     <Border Background="{DynamicResource ScrimBrush}" />
     <Border Classes="sheet" Width="640" MaxHeight="680" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
       <Grid RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="h2" FontSize="20" Text="Settings" />
+        <TextBlock Classes="h2" FontSize="20" Text="{l:T 'Settings'}" />
         <ScrollViewer Grid.Row="1" Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="18" Margin="0,0,12,0">
+            <!-- 0.16.0: always in both languages, so it can be found whatever language ROSA speaks -->
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Appearance" />
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock Text="Colours" VerticalAlignment="Center" />
-                <ComboBox x:Name="ThemeBox" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}" MinWidth="220"
-                          AutomationProperties.Name="Colours: light, dark or the Windows setting">
+              <TextBlock Classes="label" Text="Language · Idioma" />
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                <TextBlock Text="{l:T 'ROSA speaks'}" VerticalAlignment="Center" />
+                <ComboBox x:Name="LanguageBox" Grid.Column="1" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" MinWidth="220"
+                          AutomationProperties.Name="Language of ROSA · Idioma de ROSA">
                   <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ThemeOption"><TextBlock Text="{Binding Text}" /></DataTemplate>
+                    <DataTemplate x:DataType="vm:LanguageOption"><TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" /></DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
-              </StackPanel>
-              <CheckBox IsChecked="{Binding HideScreenshots}" Content="Hide screenshots and graphics in every list except their own" />
-              <CheckBox IsChecked="{Binding StartOnHome}" Content="Open ROSA on Home (the steps from photos to a map); off: open the library" />
+                <TextBlock Grid.Row="1" Text="{l:T 'Figures and tables'}" VerticalAlignment="Center" />
+                <ComboBox x:Name="ExportLanguageBox" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ExportLanguageOptions}" SelectedItem="{Binding SelectedExportLanguage}" MinWidth="220"
+                          AutomationProperties.Name="{l:T 'Language of figures, captions, tables and reports'}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LanguageOption"><TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+              <TextBlock TextWrapping="Wrap" Classes="body2" FontSize="12" Text="{Binding ExportLanguageText, Converter={x:Static l:Tr.Ui}}" />
+              <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6"
+                      IsVisible="{Binding LanguageRestartNeeded}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"
+                             Text="ROSA changes language when it starts again. · ROSA cambia de idioma al volver a iniciarse." />
+                  <Button x:Name="RestartForLanguage" Grid.Column="1" Classes="cmd accent" Command="{Binding RestartForLanguageCommand}"
+                          Content="Restart · Reiniciar" AutomationProperties.Name="Restart ROSA now · Reiniciar ROSA ahora" />
+                </Grid>
+              </Border>
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Watched folders" />
+              <TextBlock Classes="label" Text="{l:T 'Appearance'}" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="{l:T 'Colours'}" VerticalAlignment="Center" />
+                <ComboBox x:Name="ThemeBox" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}" MinWidth="220"
+                          AutomationProperties.Name="{l:T 'Colours: light, dark or the Windows setting'}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ThemeOption"><TextBlock Text="{Binding Text, Converter={x:Static l:Tr.Ui}}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <CheckBox IsChecked="{Binding HideScreenshots}" Content="{l:T 'Hide screenshots and graphics in every list except their own'}" />
+              <CheckBox IsChecked="{Binding StartOnHome}" Content="{l:T 'Open ROSA on Home (the steps from photos to a map); off: open the library'}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="{l:T 'Watched folders'}" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
-                         Text="New photos in these folders are added while the app is open, and the ones that arrived while it was closed are added when it starts. Useful for a phone sync or OneDrive camera folder." />
+                         Text="{l:T 'New photos in these folders are added while the app is open, and the ones that arrived while it was closed are added when it starts. Useful for a phone sync or OneDrive camera folder.'}" />
               <ItemsControl ItemsSource="{Binding WatchedFolders}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
                     <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
                       <PathIcon Data="{StaticResource IconFolder}" Margin="0,0,8,0" />
-                      <TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
-                      <Button Grid.Column="2" Classes="cmd" Content="Stop watching" MinHeight="32"
+                      <TextBlock Grid.Column="1" Text="{Binding, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding, Converter={x:Static l:Tr.Ui}}" />
+                      <Button Grid.Column="2" Classes="cmd" Content="{l:T 'Stop watching'}" MinHeight="32"
                               Command="{ReflectionBinding $parent[ItemsControl].DataContext.RemoveWatchedFolderCommand}" CommandParameter="{Binding}" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock Classes="secondary" Text="No folders are watched." IsVisible="{Binding !HasWatchedFolders}" />
+              <TextBlock Classes="secondary" Text="{l:T 'No folders are watched.'}" IsVisible="{Binding !HasWatchedFolders}" />
               <Button Classes="cmd" HorizontalAlignment="Left" Command="{Binding AddWatchedFolderCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <PathIcon Data="{StaticResource IconAdd}" />
-                  <TextBlock Text="Watch a folder..." VerticalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Watch a folder...'}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Field days" />
+              <TextBlock Classes="label" Text="{l:T 'Field days'}" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
-                         Text="The photos of each field day are copied unchanged into a folder of their own here, so a field day can be worked on later, also without internet." />
+                         Text="{l:T 'The photos of each field day are copied unchanged into a folder of their own here, so a field day can be worked on later, also without internet.'}" />
               <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                 <PathIcon Data="{StaticResource IconFolder}" />
-                <TextBlock x:Name="FieldDaysFolderLine" Grid.Column="1" Text="{Binding FieldDaysFolderText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FieldDaysFolderText}" />
-                <Button Grid.Column="2" Classes="cmd" Content="Open" Command="{Binding ShowFieldDaysFolderCommand}" MinHeight="32" AutomationProperties.Name="Open the field days folder" />
-                <Button Grid.Column="3" Classes="cmd" Content="Change..." Command="{Binding ChooseFieldDaysFolderCommand}" MinHeight="32" AutomationProperties.Name="Change the field days folder"
-                        ToolTip.Tip="For example a bigger disk. Field days copied before stay where they are." />
+                <TextBlock x:Name="FieldDaysFolderLine" Grid.Column="1" Text="{Binding FieldDaysFolderText, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FieldDaysFolderText, Converter={x:Static l:Tr.Ui}}" />
+                <Button Grid.Column="2" Classes="cmd" Content="{l:T 'Open'}" Command="{Binding ShowFieldDaysFolderCommand}" MinHeight="32" AutomationProperties.Name="{l:T 'Open the field days folder'}" />
+                <Button Grid.Column="3" Classes="cmd" Content="{l:T 'Change...'}" Command="{Binding ChooseFieldDaysFolderCommand}" MinHeight="32" AutomationProperties.Name="{l:T 'Change the field days folder'}"
+                        ToolTip.Tip="{l:T 'For example a bigger disk. Field days copied before stay where they are.'}" />
               </Grid>
-              <CheckBox IsChecked="{Binding FieldOpenLast}" Content="Field days opens the last field day instead of asking where the photos are" />
+              <CheckBox IsChecked="{Binding FieldOpenLast}" Content="{l:T 'Field days opens the last field day instead of asking where the photos are'}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Adding photos from File Explorer" />
+              <TextBlock Classes="label" Text="{l:T 'Adding photos from File Explorer'}" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
-                         Text="Right-click photos or folders, Send to, ROSA. The installer adds this entry (you can untick it during setup). The open window adds the files; a second window is never started." />
+                         Text="{l:T 'Right-click photos or folders, Send to, ROSA. The installer adds this entry (you can untick it during setup). The open window adds the files; a second window is never started.'}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Maps for papers" />
+              <TextBlock Classes="label" Text="{l:T 'Maps for papers'}" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
-                         Text="Figures with a symbol per species, legend, scale bar and locator map, saved for Word or Google Docs. They are in the Figures tab beside Map (Ctrl+4). Photo checking stays as it is: Figures only opens when you choose it." />
-              <TextBlock Text="Layout of the Figures tab" FontWeight="SemiBold" Margin="0,4,0,0" />
-              <ComboBox ItemsSource="{Binding FigureLayoutNames}" SelectedIndex="{Binding FigureLayoutIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Layout of the Figures tab" />
+                         Text="{l:T 'Figures with a symbol per species, legend, scale bar and locator map, saved for Word or Google Docs. They are in the Figures tab beside Map (Ctrl+4). Photo checking stays as it is: Figures only opens when you choose it.'}" />
+              <TextBlock Text="{l:T 'Layout of the Figures tab'}" FontWeight="SemiBold" Margin="0,4,0,0" />
+              <ComboBox ItemsSource="{Binding FigureLayoutNames}" SelectedIndex="{Binding FigureLayoutIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Layout of the Figures tab'}" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
-                         Text="Switch at any time with Studio, Wizard and Study at the top of the Figures tab, or with Ctrl+K. The figures stay the same in every layout." />
+                         Text="{l:T 'Switch at any time with Studio, Wizard and Study at the top of the Figures tab, or with Ctrl+K. The figures stay the same in every layout.'}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Text in pictures" />
-              <CheckBox IsChecked="{Binding ReadText}" Content="Read text in pictures, so search finds it (on this PC, Windows text recognition)" IsEnabled="{Binding OcrAvailable}" />
-              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding OcrStatusText}" />
+              <TextBlock Classes="label" Text="{l:T 'Text in pictures'}" />
+              <CheckBox IsChecked="{Binding ReadText}" Content="{l:T 'Read text in pictures, so search finds it (on this PC, Windows text recognition)'}" IsEnabled="{Binding OcrAvailable}" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding OcrStatusText, Converter={x:Static l:Tr.Ui}}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="AI pack (optional, offline)" />
-              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding AiStatusText}" />
-              <CheckBox IsChecked="{Binding AnalysePictures}" Content="Analyse pictures in the background: search by content and where a photo without GPS may have been taken" IsEnabled="{Binding AiInstalled}" />
+              <TextBlock Classes="label" Text="{l:T 'AI pack (optional, offline)'}" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding AiStatusText, Converter={x:Static l:Tr.Ui}}" />
+              <CheckBox IsChecked="{Binding AnalysePictures}" Content="{l:T 'Analyse pictures in the background: search by content and where a photo without GPS may have been taken'}" IsEnabled="{Binding AiInstalled}" />
               <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <Button Classes="cmd" Content="Install the AI pack..." Command="{Binding InstallAiPackCommand}" />
-                <Button Classes="cmd" Content="Analyse now" Command="{Binding StartAnalysisCommand}" />
+                <Button Classes="cmd" Content="{l:T 'Install the AI pack...'}" Command="{Binding InstallAiPackCommand}" />
+                <Button Classes="cmd" Content="{l:T 'Analyse now'}" Command="{Binding StartAnalysisCommand}" />
               </WrapPanel>
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
-                         Text="Models: OpenAI CLIP ViT-L/14 (MIT) and GeoCLIP (MIT). Everything runs on this computer; no picture leaves it. About 1 to 2 seconds per picture." />
+                         Text="{l:T 'Models: OpenAI CLIP ViT-L/14 (MIT) and GeoCLIP (MIT). Everything runs on this computer; no picture leaves it. About 1 to 2 seconds per picture.'}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="How the checks do on your photos" />
-              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding ConfirmationText}" />
+              <TextBlock Classes="label" Text="{l:T 'How the checks do on your photos'}" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding ConfirmationText, Converter={x:Static l:Tr.Ui}}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Library" />
-              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding LibraryPathText}" />
+              <TextBlock Classes="label" Text="{l:T 'Library'}" />
+              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding LibraryPathText, Converter={x:Static l:Tr.Ui}}" />
               <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <Button Classes="cmd" Content="Back up..." Command="{Binding BackupLibraryCommand}" ToolTip.Tip="A zip with everything the app knows about your photos (not the photos)" />
-                <Button Classes="cmd" Content="Restore a backup..." Command="{Binding RestoreLibraryCommand}" ToolTip.Tip="Opens the backup as a separate library; the current one stays" />
-                <Button Classes="cmd" Content="Open another library..." Command="{Binding OpenLibraryCommand}" />
-                <Button Classes="cmd" Content="New empty library..." Command="{Binding NewLibraryCommand}" ToolTip.Tip="For example one for work and one for private photos" />
-                <Button Classes="cmd" Content="Default library" Command="{Binding OpenDefaultLibraryCommand}" />
+                <Button Classes="cmd" Content="{l:T 'Back up...'}" Command="{Binding BackupLibraryCommand}" ToolTip.Tip="{l:T 'A zip with everything the app knows about your photos (not the photos)'}" />
+                <Button Classes="cmd" Content="{l:T 'Restore a backup...'}" Command="{Binding RestoreLibraryCommand}" ToolTip.Tip="{l:T 'Opens the backup as a separate library; the current one stays'}" />
+                <Button Classes="cmd" Content="{l:T 'Open another library...'}" Command="{Binding OpenLibraryCommand}" />
+                <Button Classes="cmd" Content="{l:T 'New empty library...'}" Command="{Binding NewLibraryCommand}" ToolTip.Tip="{l:T 'For example one for work and one for private photos'}" />
+                <Button Classes="cmd" Content="{l:T 'Default library'}" Command="{Binding OpenDefaultLibraryCommand}" />
               </WrapPanel>
               <ItemsControl ItemsSource="{Binding RecentLibraries}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
-                    <Button Classes="cmd" Content="{Binding}" HorizontalAlignment="Left" Background="Transparent" Margin="0,2"
+                    <Button Classes="cmd" Content="{Binding, Converter={x:Static l:Tr.Ui}}" HorizontalAlignment="Left" Background="Transparent" Margin="0,2"
                             Command="{ReflectionBinding $parent[ItemsControl].DataContext.OpenRecentLibraryCommand}" CommandParameter="{Binding}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="Switching the library starts the app again." />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{l:T 'Switching the library starts the app again.'}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Species lists" />
-              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding BuiltInListsText}" />
+              <TextBlock Classes="label" Text="{l:T 'Species lists'}" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding BuiltInListsText, Converter={x:Static l:Tr.Ui}}" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
-                         Text="Add your own lists, for example a national high and medium impact list or a regional watch list. Excel, CSV or a text file: a column of species names, and if you have it a column with the impact (high, medium, low) or category (watch list, invasive, introduced)." />
+                         Text="{l:T 'Add your own lists, for example a national high and medium impact list or a regional watch list. Excel, CSV or a text file: a column of species names, and if you have it a column with the impact (high, medium, low) or category (watch list, invasive, introduced).'}" />
               <ItemsControl ItemsSource="{Binding SpeciesLists}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:SpeciesListItem">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2">
                       <StackPanel>
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding Detail}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
                       </StackPanel>
-                      <Button Grid.Column="1" Classes="cmd" Content="Remove..." Command="{Binding Remove}" VerticalAlignment="Center"
-                              AutomationProperties.Name="{Binding Name, StringFormat='Remove the list {0}'}" />
+                      <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Remove...'}" Command="{Binding Remove}" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding Name, Converter={x:Static l:Tr.Format}, ConverterParameter='Remove the list {0}'}" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Button Classes="cmd" HorizontalAlignment="Left" Content="Add a list from a file..." Command="{Binding AddSpeciesListCommand}" IsVisible="{Binding !IsAddingList}" />
+              <Button Classes="cmd" HorizontalAlignment="Left" Content="{l:T 'Add a list from a file...'}" Command="{Binding AddSpeciesListCommand}" IsVisible="{Binding !IsAddingList}" />
               <Border Classes="card" IsVisible="{Binding IsAddingList}" Padding="12">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="{Binding PendingListSummary}" TextWrapping="Wrap" />
-                  <TextBlock Text="Name of the list" FontWeight="SemiBold" />
-                  <TextBox Text="{Binding PendingListName}" AutomationProperties.Name="Name of the list" />
-                  <TextBlock Text="Where it applies" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding PendingListSummary, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" />
+                  <TextBlock Text="{l:T 'Name of the list'}" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding PendingListName}" AutomationProperties.Name="{l:T 'Name of the list'}" />
+                  <TextBlock Text="{l:T 'Where it applies'}" FontWeight="SemiBold" />
                   <ComboBox ItemsSource="{Binding ListAreas}" SelectedItem="{Binding PendingListArea}" HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="Where the list applies" MaxDropDownHeight="320" />
-                  <TextBlock Text="Category for names without one" FontWeight="SemiBold" />
+                            AutomationProperties.Name="{l:T 'Where the list applies'}" MaxDropDownHeight="320" />
+                  <TextBlock Text="{l:T 'Category for names without one'}" FontWeight="SemiBold" />
                   <ComboBox ItemsSource="{Binding ListCategories}" SelectedIndex="{Binding PendingListCategoryIndex}" HorizontalAlignment="Stretch"
-                            AutomationProperties.Name="Category for names without one" />
+                            AutomationProperties.Name="{l:T 'Category for names without one'}" />
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Classes="cmd accent" Content="Add the list" Command="{Binding SavePendingListCommand}" />
-                    <Button Classes="cmd" Content="Cancel" Command="{Binding CancelPendingListCommand}" />
+                    <Button Classes="cmd accent" Content="{l:T 'Add the list'}" Command="{Binding SavePendingListCommand}" />
+                    <Button Classes="cmd" Content="{l:T 'Cancel'}" Command="{Binding CancelPendingListCommand}" />
                   </StackPanel>
                 </StackPanel>
               </Border>
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Licence and online services" />
+              <TextBlock Classes="label" Text="{l:T 'Licence and online services'}" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
-                         Text="ROSA is free for research, teaching and non-profit work. Paid plans for commercial work may come later. Nothing is checked or sent: this is on trust." />
-              <CheckBox IsChecked="{Binding ResearchUseConfirmed}" Content="I use ROSA for research, teaching or non-profit work" />
-              <TextBlock Text="Your own MapTiler key (optional)" FontWeight="SemiBold" Margin="0,6,0,0" />
-              <TextBox Text="{Binding MapTilerKey}" Watermark="Empty: the street map comes from OpenStreetMap's servers" PasswordChar="•" RevealPassword="False"
-                       AutomationProperties.Name="Your own MapTiler key" />
+                         Text="{l:T 'ROSA is free for research, teaching and non-profit work. Paid plans for commercial work may come later. Nothing is checked or sent: this is on trust.'}" />
+              <CheckBox IsChecked="{Binding ResearchUseConfirmed}" Content="{l:T 'I use ROSA for research, teaching or non-profit work'}" />
+              <TextBlock Text="{l:T 'Your own MapTiler key (optional)'}" FontWeight="SemiBold" Margin="0,6,0,0" />
+              <TextBox Text="{Binding MapTilerKey}" Watermark="{l:T 'Empty: the street map comes from OpenStreetMap’s servers'}" PasswordChar="•" RevealPassword="False"
+                       AutomationProperties.Name="{l:T 'Your own MapTiler key'}" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
-                         Text="OpenStreetMap's tile servers are for light use. With a key from your own MapTiler account (free for non-commercial use, paid plans for commercial use) the street map comes from MapTiler. The key stays in your settings on this PC." />
-              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="The satellite map (EOX) is for non-commercial use only." />
+                         Text="{l:T 'OpenStreetMap’s tile servers are for light use. With a key from your own MapTiler account (free for non-commercial use, paid plans for commercial use) the street map comes from MapTiler. The key stays in your settings on this PC.'}" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{l:T 'The satellite map (EOX) is for non-commercial use only.'}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Plant recognition (Pl@ntNet)" />
+              <TextBlock Classes="label" Text="{l:T 'Plant recognition (Pl@ntNet)'}" />
               <TextBlock TextWrapping="Wrap" Classes="body2"
-                         Text="Suggests the species from a photo. Uses your own free key: create an account at my.plantnet.org (500 identifications a day, free for research and for commercial use within that limit)." />
+                         Text="{l:T 'Suggests the species from a photo. Uses your own free key: create an account at my.plantnet.org (500 identifications a day, free for research and for commercial use within that limit).'}" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                <TextBox Text="{Binding PlantNetKey}" Watermark="Your Pl@ntNet key" PasswordChar="•" AutomationProperties.Name="Your own Pl@ntNet key" />
-                <Button Grid.Column="1" Classes="cmd" Content="Get a free key" Command="{Binding OpenPlantNetCommand}" ToolTip.Tip="Opens my.plantnet.org in the browser" />
+                <TextBox Text="{Binding PlantNetKey}" Watermark="{l:T 'Your Pl@ntNet key'}" PasswordChar="•" AutomationProperties.Name="{l:T 'Your own Pl@ntNet key'}" />
+                <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Get a free key'}" Command="{Binding OpenPlantNetCommand}" ToolTip.Tip="{l:T 'Opens my.plantnet.org in the browser'}" />
               </Grid>
-              <TextBlock Text="Flora" FontWeight="SemiBold" Margin="0,6,0,0" />
+              <TextBlock Text="{l:T 'Flora'}" FontWeight="SemiBold" Margin="0,6,0,0" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                 <ComboBox ItemsSource="{Binding PlantNetFloras}" SelectedItem="{Binding SelectedPlantNetFlora}" HorizontalAlignment="Stretch" MinHeight="32"
-                          AutomationProperties.Name="Pl@ntNet flora" ToolTip.Tip="A regional flora gives better suggestions for that region; All floras works everywhere" />
-                <Button Grid.Column="1" Classes="cmd" Content="Load the list" Command="{Binding LoadFlorasCommand}" IsEnabled="{Binding !IsLoadingFloras}"
-                        ToolTip.Tip="Asks Pl@ntNet for its floras (does not use your daily identifications). With a photo selected, the floras for its place come first." />
+                          AutomationProperties.Name="{l:T 'Pl@ntNet flora'}" ToolTip.Tip="{l:T 'A regional flora gives better suggestions for that region; All floras works everywhere'}" />
+                <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Load the list'}" Command="{Binding LoadFlorasCommand}" IsEnabled="{Binding !IsLoadingFloras}"
+                        ToolTip.Tip="{l:T 'Asks Pl@ntNet for its floras (does not use your daily identifications). With a photo selected, the floras for its place come first.'}" />
               </Grid>
-              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding FloraStatus}" />
-              <CheckBox IsChecked="{Binding AskBeforePlantNet}" Content="Ask before sending pictures to Pl@ntNet" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding FloraStatus, Converter={x:Static l:Tr.Ui}}" />
+              <CheckBox IsChecked="{Binding AskBeforePlantNet}" Content="{l:T 'Ask before sending pictures to Pl@ntNet'}" />
               <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
-                         Text="Only a smaller copy is sent, with no location, date or camera data. Nothing is sent until you press Identify. The key stays in your settings on this PC." />
-              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding PlantNetRemainingText}" IsVisible="{Binding HasPlantNetRemaining}" />
+                         Text="{l:T 'Only a smaller copy is sent, with no location, date or camera data. Nothing is sent until you press Identify. The key stays in your settings on this PC.'}" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding PlantNetRemainingText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasPlantNetRemaining}" />
               <Button Padding="2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left" Command="{Binding OpenPlantNetCommand}"
-                      AutomationProperties.Name="Powered by Pl@ntNet, opens my.plantnet.org" ToolTip.Tip="Plant recognition powered by Pl@ntNet (opens my.plantnet.org)">
+                      AutomationProperties.Name="{l:T 'Powered by Pl@ntNet, opens my.plantnet.org'}" ToolTip.Tip="{l:T 'Plant recognition powered by Pl@ntNet (opens my.plantnet.org)'}">
                 <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" />
               </Button>
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="Help" />
-              <Button Classes="cmd" HorizontalAlignment="Left" Content="Take the tour again" Command="{Binding StartTourCommand}" />
+              <TextBlock Classes="label" Text="{l:T 'Help'}" />
+              <Button Classes="cmd" HorizontalAlignment="Left" Content="{l:T 'Take the tour again'}" Command="{Binding StartTourCommand}" />
             </StackPanel>
 
             <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="About" />
-              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding AboutText}" />
-              <SelectableTextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding DatabaseText}" />
+              <TextBlock Classes="label" Text="{l:T 'About'}" />
+              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding AboutText, Converter={x:Static l:Tr.Ui}}" />
+              <SelectableTextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding DatabaseText, Converter={x:Static l:Tr.Ui}}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
-        <Button Grid.Row="2" x:Name="CloseSettingsButton" Classes="cmd accent" Content="Close" Command="{Binding CloseSettingsCommand}"
+        <Button Grid.Row="2" x:Name="CloseSettingsButton" Classes="cmd accent" Content="{l:T 'Close'}" Command="{Binding CloseSettingsCommand}"
                 HorizontalAlignment="Right" MinWidth="100" Margin="0,16,0,0" />
       </Grid>
     </Border>
