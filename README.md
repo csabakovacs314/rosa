@@ -1,62 +1,86 @@
-# ROSA 0.14.1
+# ROSA 0.15.0
 
 **ROSA: Reads Origin, Spots Alterations.** Before 0.10.0 it was called Photo Location Identifier (PhotoLocator).
 The name means the compass rose (*rosa de los vientos*) on every map, and *Rosa*, the rose genus, for its main
 users, botanists. Always written ROSA in capitals, so it is never read as the genus in a figure caption.
 
-Windows app (Android later) that reads where and when photos were taken, checks them for signs of editing, keeps
-everything in a local database, shows the photos on a map, makes maps for papers, checks species names and flags
-introduced and invasive species for the country of each record.
+Windows app (Android later) for botanists and anyone who records what they find with a phone camera. It does
+three jobs, all on your own PC:
+
+1. **Field work.** Brings in the photos of a field day from Google Drive, OneDrive, Dropbox, iCloud, a phone, an
+   SD card or a zip, keeps a copy for offline work, groups them into stops and plants, and helps name each plant
+   (Pl@ntNet, your own earlier records, GBIF records nearby, invasive lists of the place). Named plants become
+   records of a study.
+2. **Photos on the map, checked.** Reads where and when each photo was taken, shows them on a map, fills in
+   missing locations, and checks every photo for signs of editing (14 checks).
+3. **Figures for papers.** Distribution maps for Word and Google Docs (PNG, PDF, SVG), with species names checked,
+   invasive species marked, published GBIF records for comparison, the spread over time, voucher sheets, Excel and
+   Darwin Core.
 
 Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `ROSA-Setup-0.14.1.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
-  Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from Windows Settings > Apps.
+- `ROSA-Setup-0.15.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry.
+  Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from
+  Windows Settings > Apps.
 - `app\Rosa.exe` is the same app as a portable exe (no install, no .NET needed).
+- ROSA opens on **Home**: a card for field days and five steps from photos to a map. Close an older ROSA before
+  installing a new one.
+- First start: drag the `samples` folder onto the window to try it with the 21 synthetic photos. A short tour
+  explains the window (F1 shows it again).
+- First start of a new version may prepare the plant name list (about 10 to 50 seconds, once, in the background;
+  about 170 MB next to the library) and upgrade the library (schema 8 in 0.15.0), which is checked before use.
 - First start after 0.9.x: the library moves from `%LOCALAPPDATA%\PhotoLocator` to `%LOCALAPPDATA%\ROSA`. It is
   copied and checked (same number of photos, SQLite integrity check) before ROSA uses it; the old folder stays as a
   backup with a note in it. Map tiles, thumbnails and the AI pack are moved, not copied.
-- First start of 0.10.0: ROSA prepares the plant name list (about 10 to 20 seconds, once, in the background; about
-  170 MB next to the library).
-- First start: drag the `samples` folder onto the window to try it with the 21 synthetic photos. A short tour explains the window (F1 shows it again).
-- Optional AI pack (folder `ROSA-AI-pack`, called `PhotoLocator-AI-pack` before 0.10.0, about 650 MB): Settings >
-  AI pack > Install. Adds search by content ("beach at sunset") and a guess of where a photo without GPS was taken. Runs offline on this PC.
-- Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a
-  `data` folder beside the exe instead of `%LOCALAPPDATA%\ROSA`.
+- Optional AI pack (folder `ROSA-AI-pack`, about 650 MB): Settings > AI pack > Install. Adds search by content
+  ("beach at sunset") and a guess of where a photo without GPS was taken. Runs offline on this PC.
+- Portable mode: create an empty file `portable.txt` next to the exe. The library then lives in a `data` folder
+  beside the exe instead of `%LOCALAPPDATA%\ROSA`.
 
-## Build it yourself
+## Field work in five steps (0.15.0)
 
-Needs the .NET 10 SDK. Run `BUILD.bat`. It runs the tests and creates:
-- `publish\portable\Rosa.exe` (self-contained)
-- `publish\small\Rosa.exe` (needs the .NET 10 runtime)
-- `publish\installer\ROSA-Setup-x.y.z.exe` (only when Inno Setup 6 is installed)
+The full guide, for you and for colleagues on their own PCs: **[docs/field-guide.md](docs/field-guide.md)**.
 
-To open in Visual Studio or Rider: `Rosa.sln`. Species data: `tools/make_species.py` (sources in its header).
+1. **Once:** let the phone camera save the location, then run the **upload check** for each phone: take one photo
+   outdoors, upload it the way you will on field days, and in ROSA open **Field days > Check one uploaded
+   photo...**. ROSA says whether the location survived and, if not, what to change on Android or iPhone. Add your
+   free Pl@ntNet key in Settings > Licence and online services.
+2. **In the field:** several photos of each plant close together (habit, leaf, flower, fruit). Photos within
+   3 minutes and 20 m become one plant; a gap of 45 minutes or 500 m starts a new stop.
+3. **Bring them in:** **Home > Open field days** (or Ctrl+K, "Field days"). Choose where the photos are (a place
+   ROSA found by name, a folder, a zip, the library, or **Download from Drive** for PCs without Drive for desktop),
+   which day, dates or area, a name and the recorder, then **Copy and scan**. The photos are copied unchanged into
+   `Field days\<date> <place>`, with the map of the day and the GBIF species of the area, so the rest also works
+   without internet.
+4. **Name the plants** on the field day screen. Beside each plant: **Ask Pl@ntNet** with all its photos at once
+   (and Pl@ntNet's reference pictures), **Seen here before** from your own records, **Recorded within 2 km** from
+   GBIF, and an invasive badge when the name is listed for the place. Decide with **Use** (Enter or 1 to 9),
+   **Uncertain (cf.)** (U), **Same as before** (S) or **Not a record** (X); Ctrl+Z undoes, J and K move between
+   plants. **Split here** and **Join with the plant before** fix the grouping.
+5. **Add N plants to the study**: one record per named plant with its location, recorder, "cf." for best guesses
+   and how the name was found. From there the study goes on to a figure in Maps for papers.
 
-## From field day to paper (0.14.0)
+Saved field days are listed first in the dialog and open as you left them; **Check for new photos** adds photos
+uploaded later.
 
-New in 0.14.1: drag the map of a figure and it follows the pointer inside its frame; "Name the species..." on a
-species that is not a species name opens a window to find it (plant list, Pl@ntNet, GBIF); the spread over time can
-be saved as an MP4 video (Windows writes it) as well as a GIF.
+## From records to a paper (0.14.0, 0.14.1)
 
-- **Field days** (Home, or Ctrl+K; 0.15.0): ROSA asks where the photos are (Google Drive for desktop, a folder,
-  OneDrive, Dropbox, iCloud, an SD card or phone drive, a zip downloaded from a cloud's website, or the library) and
-  which field work (a day, dates, an area). The photos are copied unchanged into a folder of their own, so the field
-  day also works offline, and grouped into stops and plants. An identification helper sits beside each plant:
-  Pl@ntNet with all its photos at once, your own records nearby, the species GBIF has records of within 2 km, and the
-  invasive lists of the place. Named plants become records of a study with one button (cf. kept for best guesses).
 - **Published records (GBIF)** in Maps for papers: what was already known, as small grey dots behind your records,
   with the distance from each of your records to the nearest published one. "Not in GBIF" is not the same as new:
   GBIF holds what was published through it. Cite the datasets (Save > GBIF datasets used).
-- **Over time**: a year slider and Play under the figure, and an animated GIF of the spread for a talk.
+- **Name the species...** on a group that is not a plant name opens a window to find it (plant list, Pl@ntNet,
+  GBIF), for one record or all of them.
+- **Over time**: a year slider and Play under the figure; save the spread as an animated GIF or an MP4 video
+  (Windows writes it, nothing to install).
 - **Voucher sheets**: one PDF page for each record with the photo, where, when, who, and the file's fingerprint
   and photo-check result.
 - **Everything for the paper**: one zip with the figure (PNG, PDF, SVG), caption, a methods paragraph, the tables,
   voucher sheets and credits.
 - **Monitoring**: present, treated, no longer found for each record; revisits of the same stand; status symbols
   and "latest visit only" on the map.
+- Dragging the map of a figure moves the map inside its frame; legend, scale bar and inset stay put.
 
 ## Home (0.13.0)
 
@@ -99,7 +123,7 @@ left and Alt+Home bring it back from anywhere. Settings, Appearance: "Open ROSA 
   (recordedBy, identifiedBy, organismQuantity, habitat, plus acceptedNameUsage, taxonID, family, countryCode,
   establishmentMeans and degreeOfEstablishment).
 
-## What it does in 0.10.0
+## Everything it does
 
 | Area | Status |
 |---|---|
@@ -107,7 +131,7 @@ left and Alt+Home bring it back from anywhere. Settings, Appearance: "Open ROSA 
 | Metadata: camera, time, time zone, GPS (lat, lon, altitude, accuracy, direction, GPS time) | Done |
 | Formats: JPEG, HEIC, PNG, WebP, TIFF, DNG, CR2, CR3, NEF, ARW, ORF, RW2, RAF | Metadata and previews |
 | SHA-256 per file, duplicate detection | Done |
-| SQLite library (schema 3); back up, restore, several libraries | Done (backup and libraries 0.8.0) |
+| SQLite library (schema 8); back up, restore, several libraries | Done (backup and libraries 0.8.0) |
 | List, grid, filters (library, source, folders, months), search, details | Done (grid, folders, months 0.5.0) |
 | Select several photos and act on all of them; undo remove | Done (0.5.0) |
 | Map: OpenStreetMap, terrain, satellite; numbered groups; route by day; camera direction | Done (layers, route, direction 0.5.0) |
@@ -139,6 +163,12 @@ left and Alt+Home bring it back from anywhere. Settings, Appearance: "Open ROSA 
 | Your own species lists, GRIIS island areas, Ireland's 2013 high impact and watch lists | Done (0.11.0) |
 | Invasive species marked in the figure legend, with a footnote and caption note | Done (0.11.0) |
 | Automated accessibility checks: names on every control, contrast in light and dark | Done (0.11.0) |
+| Species field on every photo, plant recognition with Pl@ntNet (your own free key) | Done (0.12.0) |
+| Home: field days and five steps from photos to a map | Done (0.13.0) |
+| Published GBIF records on figures, spread over time (GIF, MP4), voucher sheets, everything for the paper, monitoring | Done (0.14.0, 0.14.1) |
+| Field days: photos from Google Drive, OneDrive, Dropbox, iCloud, phones, SD cards, folders or zips, copied for offline work | Done (0.15.0) |
+| Field day screen: stops and plants, identification helper, records with "cf." and how the name was found | Done (0.15.0) |
+| Upload check: does the phone's upload keep the location? | Done (0.15.0) |
 | Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
 | Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |
@@ -191,16 +221,18 @@ The sample photos are synthetic. Please try real ones:
 ## Project layout
 
 ```
-src/Rosa.Core               metadata, checks, SQLite, import, Excel export (no UI, reused on Android)
+src/Rosa.Core               metadata, checks, SQLite, import, species, figures, field days (no UI, reused on Android)
 src/Rosa.Desktop            Avalonia 11 Windows app, Mapsui map
 tests/                      xUnit tests (core) and headless UI tests (c2pa/ holds three c2pa-rs test images, MIT/Apache-2.0)
 installer/                  Inno Setup script
 samples/                    21 synthetic sample photos (made by tools/make_samples.py)
+docs/field-guide.md         field work step by step, for users and colleagues
 docs/evaluation.md          how well the checks work, and what the numbers do not tell you
 tools/make_samples.py       regenerates the samples (pip install pillow piexif pillow-heif numpy)
 tools/make_corpus.py        makes the evaluation corpus (originals and six kinds of edit)
 tools/make_places.py        builds the offline place name table from GeoNames
 tools/make_basemap.py       packs the Natural Earth base map for figures
+tools/make_species.py       builds the plant name list and the invasive lists (sources in its header)
 ```
 
 ## Third-party components
@@ -217,6 +249,8 @@ geotagging tools such as GeoSetter and digiKam (film strip, clock offset, track 
 Place names: GeoNames (CC BY 4.0), bundled, made by tools/make_places.py. Plain base map for figures: Natural Earth 1:10m (public domain), bundled.
 Lato Italic added (SIL Open Font License) for species names on figures.
 Plant recognition: Pl@ntNet API (my.plantnet.org), with each user's own key; pictures are sent only when the user asks.
+Published records and species recorded nearby: GBIF occurrence API (gbif.org); only a species and an area are sent.
+Cite the datasets used (Save > GBIF datasets used). MP4 videos are written by Windows' own media encoder.
 "Powered by Pl@ntNet" logos (light and dark) from Pl@ntNet's terms of use, shown as Pl@ntNet asks.
 Map data © OpenStreetMap contributors (ODbL); street tiles from tile.openstreetmap.org under the OSM tile usage policy
 (light personal use, cached). Terrain: OpenTopoMap (CC BY-SA). Satellite: Sentinel-2 cloudless 2020 by EOX IT Services

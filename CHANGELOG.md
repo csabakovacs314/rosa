@@ -29,7 +29,7 @@
   its reference pictures beside yours; "Seen here before" from your own named photos and records (this stand within
   50 m, else within 1 km); "Recorded within 2 km" from GBIF (one request, only the place is sent); the invasive lists
   of the place on the name and on each suggestion (icon and text, not colour alone). Each source keeps its own score.
-- **Decisions**: Use, Uncertain (cf.), Same as before, Not a record, Undo. Keys: Enter, 1 to 9 for a suggestion,
+- **Decisions**: Use, Uncertain (cf.), Same as before, Not a record; Ctrl+Z undoes. Keys: Enter, 1 to 9 for a suggestion,
   J/K next and previous plant, U, S, X, Ctrl+Z. The name goes onto the plant's photos too.
 - **Add N plants to the study**: one record per named plant with a location (its first located photo), with the
   recorder, "cf." for best guesses and how the name was found. Records now have a qualifier and identification
