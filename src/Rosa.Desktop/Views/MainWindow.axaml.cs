@@ -63,6 +63,7 @@ public partial class MainWindow : Window, IUiServices
             WireDragToMap(vm);
             WireColumns(vm);
             vm.RestartRequested += Restart;
+            vm.QuitRequested += Quit;
             WireMapKeys(vm);
             _watcher.FilesArrived += files => Dispatcher.UIThread.Post(() => vm.QueueImport(files));
             vm.PropertyChanged += (_, args) =>
@@ -263,6 +264,14 @@ public partial class MainWindow : Window, IUiServices
     {
         DropOverlay.IsVisible = false;
         var paths = DroppedPaths(e);
+
+        // 0.16.3: photos dropped on an open field day join it
+        if (paths.Count > 0 && DataContext is MainViewModel { FieldDays.Screen.IsOpen: true } fvm && paths.All(File.Exists))
+        {
+            _ = fvm.FieldDays.Screen.AddPhotoFilesAsync(paths);
+            return;
+        }
+
         if (paths.Count > 0 && DataContext is MainViewModel vm && vm.ImportPathsCommand.CanExecute(paths))
         {
             vm.ImportPathsCommand.Execute(paths);
@@ -663,6 +672,15 @@ public partial class MainWindow : Window, IUiServices
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
         }
 
+        Close();
+    }
+
+    /// <summary>0.16.3: Settings > Storage deletes what is in use after ROSA has closed (a second Rosa.exe does it).</summary>
+    private void Quit()
+    {
+        SaveSettings();
+        App.Instance?.Dispose();
+        App.Instance = null;
         Close();
     }
 

@@ -240,6 +240,15 @@ public static class SelfTest
                     Check(zips?.Count == 1 && zpicked.Chosen.Count == picked.Chosen.Count, $"zip download picked up and read ({zpicked.Chosen.Count} photos of the day inside)");
                     var upload = Core.Field.UploadCheck.Evaluate(new Core.Metadata.PhotoMetadataReader().Read(Path.Combine(samples, "phone_dublin.jpg")));
                     Check(upload.Ok, "upload check: a phone photo keeps its location");
+                    // 0.16.3: storage: old plant lists go, the current one and the user's lists stay
+                    var store = Path.Combine(work, "storage");
+                    Directory.CreateDirectory(store);
+                    File.WriteAllText(Path.Combine(store, "species-2000-01-01.db"), "old");
+                    File.WriteAllText(Path.Combine(store, $"species-{Core.Species.SpeciesIndex.DataVersion}.db"), "new");
+                    File.WriteAllText(Path.Combine(store, "species-lists.json"), "[]");
+                    Check(Services.Storage.CleanOldPlantLists(store) == 1 && File.Exists(Path.Combine(store, "species-lists.json")),
+                        "storage: an earlier version's plant list is cleaned, the current one and own lists stay");
+
                     if (File.Exists(Path.Combine(samples, "camera_no_gps.jpg")))
                     {
                         var none = Core.Field.UploadCheck.Evaluate(new Core.Metadata.PhotoMetadataReader().Read(Path.Combine(samples, "camera_no_gps.jpg")));

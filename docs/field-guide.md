@@ -25,6 +25,7 @@ by one with the helper. **Add N plants to the study** turns them into records fo
 | OneDrive, Dropbox, iCloud for Windows | Finds their folders by name. Their websites' zip downloads work with **Zip file...** |
 | USB cable or SD card | A phone or camera that shows up with a DCIM folder is offered by name. |
 | Any folder | **Folder on this PC...** |
+| One photo or a few | **One or more photos...** |
 
 Google Photos is not supported on purpose: photos downloaded from it through its interface for apps lose their
 location.
@@ -75,7 +76,7 @@ upload. It sends only a smaller copy of the picture with all metadata removed: n
 3. The dialog first lists **Your field days** (saved ones: **Open** returns to one as you left it). Below it,
    under **A new field day: where are the photos?**, choose one of these:
    - a place ROSA found (Google Drive, OneDrive, Dropbox, iCloud, a phone or SD card),
-   - **Folder on this PC...**, **Zip file...** or **Photos already in ROSA**,
+   - **Folder on this PC...**, **One or more photos...**, **Zip file...** or **Photos already in ROSA**,
    - **Download from Drive**: download the field day's folder in the browser and wait. Large folders come as
      several zips, and ROSA takes all parts once the browser has finished. If your browser saves downloads
      somewhere else, use **Choose the zip myself...**
@@ -153,6 +154,9 @@ answers after three letters):
   Android location permission for the camera (*Allow only while using the app*, Precise location on).
 - **Place them...**: photos without a location. ROSA selects them in the library, where **Find
   locations** places them from a phone timeline or GPX track of the day, or you place them by hand on the map.
+- **Add photos...**: one photo or a few, chosen by hand (for example one copied from the phone later). They are
+  copied into the field day and join the plant they were taken at, or become new plants. Dropping photos on the
+  screen does the same.
 - **Check for new photos**: adds photos uploaded later to the same folder.
 - **Open the folder**: shows the copied photos in Explorer.
 - **New field day...**: back to the dialog.
@@ -191,6 +195,10 @@ Open the study in **Maps for papers** (Ctrl+4):
   language there, so a Spanish interface can still make an English paper, and the other way round.
 
 ---
+
+**Space on this PC.** Settings > **Storage on this PC** shows what ROSA keeps (map tiles, thumbnails, the plant list,
+the AI pack, field day copies, the library) with sizes, and deletes each part or everything. It always says first what
+will happen. Your photo files elsewhere are never deleted there.
 
 ## 7. When something goes wrong
 

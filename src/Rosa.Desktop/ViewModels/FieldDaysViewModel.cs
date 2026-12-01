@@ -411,6 +411,20 @@ public sealed partial class FieldDaysViewModel : ObservableObject
         }
     }
 
+    /// <summary>0.16.3: one or more photo files (a photo copied from the phone later, a few from a colleague).</summary>
+    [RelayCommand]
+    private async Task PickPhotoFilesAsync()
+    {
+        var files = await _main.Ui.PickPhotosAsync();
+        if (files.Count > 0)
+        {
+            await ChoosePhotoFilesAsync(files);
+        }
+    }
+
+    public Task ChoosePhotoFilesAsync(IReadOnlyList<string> files) =>
+        ChooseAsync(FieldSourceKind.Folder, files, files.Count == 1 ? Path.GetFileName(files[0]) : $"{files.Count} photos");
+
     [RelayCommand]
     private async Task PickZipAsync()
     {
@@ -453,6 +467,7 @@ public sealed partial class FieldDaysViewModel : ObservableObject
         {
             FieldSourceKind.Zip => paths.Count == 1 ? paths[0] : $"{paths.Count} zip files: {string.Join(", ", paths.Select(Path.GetFileName))}",
             FieldSourceKind.Library => $"{_main.AllPhotos.Count.ToString("N0", CultureInfo.InvariantCulture)} photos in the library",
+            _ when paths.Count > 1 => $"{paths.Count} photos: {string.Join(", ", paths.Take(3).Select(Path.GetFileName))}{(paths.Count > 3 ? ", ..." : "")}",
             _ => paths[0],
         };
         OnPropertyChanged(nameof(IsFolderSource));

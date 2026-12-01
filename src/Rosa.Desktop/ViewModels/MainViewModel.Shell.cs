@@ -194,7 +194,11 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void OpenSettings() => IsSettingsOpen = true;
+    private void OpenSettings()
+    {
+        IsSettingsOpen = true;
+        _ = RefreshStorageAsync();
+    }
 
     [RelayCommand]
     private void CloseSettings() => IsSettingsOpen = false;

@@ -392,7 +392,8 @@ public sealed partial class FieldDayViewModel : ObservableObject
     public string RemainingText => _main.PlantNetRemainingText;
     public bool CanSplit => Selected is { Photos.Count: > 1 } p && SelectedPhoto != null && p.Photos.IndexOf(SelectedPhoto) > 0;
     public bool CanJoin => Selected != null && Plants.IndexOf(Selected) > 0;
-    public bool CanCheckForNew => Day is { SourceKind: FieldSourceKind.Folder or FieldSourceKind.Library };
+    public bool CanCheckForNew => Day is { SourceKind: FieldSourceKind.Library } ||
+                                  (Day is { SourceKind: FieldSourceKind.Folder } d && !d.SourcePath.Split('|', StringSplitOptions.RemoveEmptyEntries).All(Rosa.Core.Util.SupportedFiles.IsSupported));
     public bool HasFolder => Day is { Folder.Length: > 0 };
 
     public int Total => Plants.Count;
@@ -1290,6 +1291,141 @@ public sealed partial class FieldDayViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Note = $"The source could not be read: {ex.Message}";
+        }
+        finally
+        {
+            IsChecking = false;
+        }
+    }
+
+    /// <summary>
+    /// 0.16.3: Add photos... on the field day screen: files chosen by hand (one photo copied from the phone later, a few
+    /// from a colleague) are copied into the field day's folder unchanged, added to the library and grouped into plants
+    /// after the ones there. Photos already in the library are not copied again.
+    /// </summary>
+    [RelayCommand]
+    private async Task AddPhotosAsync()
+    {
+        var files = await _main.Ui.PickPhotosAsync();
+        if (files.Count > 0)
+        {
+            await AddPhotoFilesAsync(files);
+        }
+    }
+
+    public async Task AddPhotoFilesAsync(IReadOnlyList<string> files)
+    {
+        if (Day is not { } day || IsChecking)
+        {
+            return;
+        }
+
+        IsChecking = true;
+        Note = files.Count == 1 ? "Adding the photo..." : $"Adding {files.Count} photos...";
+        try
+        {
+            var have = _main.Repository.GetFieldPhotos(day.Id).Select(p => p.PhotoId).ToHashSet();
+            var bySha = _main.AllPhotos.Where(p => !string.IsNullOrEmpty(p.Record.Sha256)).GroupBy(p => p.Record.Sha256).ToDictionary(g => g.Key, g => g.First());
+            var folder = day.Folder.Length > 0 ? day.Folder : Path.Combine(_owner.FieldDaysRoot, FieldDay.FolderName(day.From, day.AreaLabel));
+            var shas = new List<string>();
+            var made = await Task.Run(() =>
+            {
+                var copies = new List<string>();
+                foreach (var f in files.Where(Rosa.Core.Util.SupportedFiles.IsSupported).Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    string sha;
+                    using (var s = File.OpenRead(f))
+                    {
+                        sha = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(s));
+                    }
+
+                    shas.Add(sha);
+                    if (bySha.ContainsKey(sha))
+                    {
+                        continue; // in the library already: used as it is
+                    }
+
+                    Directory.CreateDirectory(folder);
+                    var dest = Path.Combine(folder, Path.GetFileName(f));
+                    for (var i = 2; File.Exists(dest); i++)
+                    {
+                        dest = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(f)} ({i}){Path.GetExtension(f)}");
+                    }
+
+                    File.Copy(f, dest);
+                    copies.Add(dest);
+                }
+
+                return copies;
+            });
+            if (made.Count > 0)
+            {
+                await _main.ImportAsync(made, quiet: true, silent: true);
+                if (day.Folder.Length == 0)
+                {
+                    day.Folder = folder;
+                }
+            }
+
+            var wanted = shas.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var added = _main.AllPhotos.Where(p => wanted.Contains(p.Record.Sha256 ?? "") && !have.Contains(p.Id))
+                .GroupBy(p => p.Record.Sha256).Select(g => g.First()).ToList();
+            _main.Repository.SaveFieldDay(day);
+            if (added.Count == 0)
+            {
+                Note = shas.Count == 0 ? "None of these files is a photo ROSA can read." : "These photos are in this field day already.";
+                return;
+            }
+
+            // grouped with the photos already there: a photo taken at a plant of the day joins that plant
+            var existing = _main.Repository.GetFieldPhotos(day.Id).ToDictionary(p => p.PhotoId, p => p.Plant);
+            var start = existing.Values.DefaultIfEmpty(0).Max();
+            var records = _main.AllPhotos.Where(p => existing.ContainsKey(p.Id)).Select(p => p.Record).Concat(added.Select(p => p.Record)).ToList();
+            var groups = PlantGrouper.Group(records);
+            var plantOfGroup = new Dictionary<int, int>();
+            foreach (var (id, plant) in existing)
+            {
+                if (groups.TryGetValue(id, out var g))
+                {
+                    plantOfGroup.TryAdd(g, plant);
+                }
+            }
+
+            var next = start;
+            var saved = new List<FieldPhoto>();
+            foreach (var p in added.OrderBy(p => p.Record.TakenLocal ?? DateTime.MaxValue))
+            {
+                int plant;
+                if (groups.TryGetValue(p.Id, out var g))
+                {
+                    if (!plantOfGroup.TryGetValue(g, out plant))
+                    {
+                        plant = ++next;
+                        plantOfGroup[g] = plant;
+                    }
+                }
+                else
+                {
+                    plant = ++next; // no capture time: a plant of its own
+                }
+
+                saved.Add(new FieldPhoto(p.Id, plant, null));
+            }
+
+            _main.Repository.SaveFieldPhotos(day.Id, saved);
+            Build();
+            RenderMap();
+            var first = added[0];
+            Selected = Plants.FirstOrDefault(p => p.Photos.Any(x => x.Photo.Id == first.Id)) ?? Selected;
+            Note = added.Count == 1 ? "1 photo added to the field day." : $"{added.Count} photos added to the field day.";
+            if (day.Nearby.Count == 0)
+            {
+                Track(PrepareOfflineAsync());
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Note = $"The photo could not be added: {ex.Message}";
         }
         finally
         {

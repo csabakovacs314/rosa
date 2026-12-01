@@ -62,6 +62,10 @@
                   <Button x:Name="PickFieldFolder" Classes="cmd" Command="{Binding PickFolderCommand}" Margin="0,0,8,8" ToolTip.Tip="{l:T 'Any folder: on this PC, a USB stick, a synced cloud folder'}">
                     <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconFolder}" /><TextBlock Text="{l:T 'Folder on this PC...'}" VerticalAlignment="Center" /></StackPanel>
                   </Button>
+                  <Button x:Name="PickFieldPhotos" Classes="cmd" Command="{Binding PickPhotoFilesCommand}" Margin="0,0,8,8"
+                          ToolTip.Tip="{l:T 'One photo or a few: for example one copied from the phone later, or sent by a colleague'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconImage}" /><TextBlock Text="{l:T 'One or more photos...'}" VerticalAlignment="Center" /></StackPanel>
+                  </Button>
                   <Button x:Name="PickFieldZip" Classes="cmd" Command="{Binding PickZipCommand}" Margin="0,0,8,8" ToolTip.Tip="{l:T 'A zip downloaded from Google Drive, OneDrive, Dropbox or iCloud (all parts of a split download are taken)'}">
                     <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconOpen}" /><TextBlock Text="{l:T 'Zip file...'}" VerticalAlignment="Center" /></StackPanel>
                   </Button>

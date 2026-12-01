@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.16.3 (1 Dec 2026): Storage in Settings, and single photos for field days
+
+- **Settings > Storage on this PC** lists what ROSA keeps in its own folders, each part with its size and a
+  **Delete...** button that says first what happens: map tiles, thumbnails and previews, the plant list, the AI pack,
+  field day copies, the library and the old PhotoLocator folder. Caches and leftovers go at once. Parts in use
+  (library, plant list, AI pack, field day copies) are deleted after ROSA closes, by a second ROSA that waits for it,
+  and ROSA starts again. **Delete everything ROSA stored...** removes the library, copies, settings, plant list, AI
+  pack and caches, and leaves ROSA closed, so the next start is like the first. Photo files outside ROSA's folders are
+  never touched; a library you opened from your own file stays.
+- Deleting field day copies also removes those photos and the field days from the library; records already added to
+  studies stay. Only ROSA's own field day folders are deleted, never other files in a folder you chose.
+- **Plant lists of earlier versions are cleaned at start** (each version unpacks its own, about 160 MB).
+- The old PhotoLocator library is never moved again once it was moved, so a library deleted in Settings does not
+  come back from it.
+- **Add photos...** on the field day screen: one photo or a few, chosen by hand (for example one copied from the phone
+  later). They are copied unchanged into the field day's folder, added to the library, and join the plant they were
+  taken at (3 minutes, 20 m), or become new plants. Photos dropped on the field day screen join it too.
+- **One or more photos...** in the Field days dialog starts a field day from single files.
+- In English and Spanish. Tests: Storage (sizes, a cache deleted at once, the old folder, the library after closing,
+  everything), old plant lists, the moved library; a photo added to a field day joins its plant, a far one makes a new
+  plant, the same photo again, a file that is not a photo, a field day started from two photo files.
+
 ## 0.16.2 (1 Dec 2026): ROSA recognises a phone's privacy option for sharing
 
 - A photo shared from the phone with its privacy option on still has the camera app's data, but the location, the

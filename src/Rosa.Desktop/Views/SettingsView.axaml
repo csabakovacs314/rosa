@@ -9,7 +9,7 @@
     <Border Classes="sheet" Width="640" MaxHeight="680" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
       <Grid RowDefinitions="Auto,*,Auto">
         <TextBlock Classes="h2" FontSize="20" Text="{l:T 'Settings'}" />
-        <ScrollViewer Grid.Row="1" Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="18" Margin="0,0,12,0">
             <!-- 0.16.0: always in both languages, so it can be found whatever language ROSA speaks -->
             <StackPanel Spacing="6">
@@ -231,6 +231,35 @@
               <Button Padding="2" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left" Command="{Binding OpenPlantNetCommand}"
                       AutomationProperties.Name="{l:T 'Powered by Pl@ntNet, opens my.plantnet.org'}" ToolTip.Tip="{l:T 'Plant recognition powered by Pl@ntNet (opens my.plantnet.org)'}">
                 <Border Width="131" Height="36" Background="{DynamicResource PlantNetLogoBrush}" />
+              </Button>
+            </StackPanel>
+
+            <!-- 0.16.3: what ROSA keeps on this PC, and deleting it -->
+            <StackPanel Spacing="6" x:Name="StorageSection">
+              <TextBlock Classes="label" Text="{l:T 'Storage on this PC'}" />
+              <TextBlock x:Name="StorageSummary" TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{Binding StorageText, Converter={x:Static l:Tr.Ui}}" />
+              <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" IsVisible="{Binding IsMeasuringStorage}" AutomationProperties.Name="{l:T 'Measuring the storage'}" />
+              <ItemsControl x:Name="StorageList" ItemsSource="{Binding StorageParts}" AutomationProperties.Name="{l:T 'Parts of ROSA’s storage'}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StorageRow">
+                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="0,6" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
+                      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding What, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding SizeText, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" MinWidth="70" TextAlignment="Right" />
+                        <Button Grid.Column="2" Classes="cmd" Content="{l:T 'Delete...'}" Command="{Binding DeleteCommand}" IsEnabled="{Binding CanDelete}" VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding DeleteName, Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{l:T 'Asks first and says what happens'}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button x:Name="DeleteAllStorage" Classes="cmd" HorizontalAlignment="Left" Command="{Binding DeleteAllStorageCommand}" Foreground="{DynamicResource ErrorTextBrush}"
+                      AutomationProperties.Name="{l:T 'Delete everything ROSA stored on this PC'}"
+                      ToolTip.Tip="{l:T 'The library, field day copies, settings, the plant list, the AI pack and the caches. Your photo files elsewhere stay. ROSA closes.'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconAlert}" Width="14" Height="14" /><TextBlock Text="{l:T 'Delete everything ROSA stored...'}" VerticalAlignment="Center" /></StackPanel>
               </Button>
             </StackPanel>
 

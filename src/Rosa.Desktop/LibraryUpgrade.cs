@@ -50,6 +50,12 @@ public static class LibraryUpgrade
             return null;
         }
 
+        // 0.16.3: moved before (the note is left behind): a library deleted in Settings must not come back from the old copy
+        if (File.Exists(Path.Combine(oldDir, "MOVED TO ROSA.txt")))
+        {
+            return null;
+        }
+
         if (OldAppIsOpen(oldDb))
         {
             return new Outcome(true, "Your library was not moved yet",

@@ -12,6 +12,12 @@ internal static class Program
             return SelfTest.Run(args);
         }
 
+        // 0.16.3: Settings > Storage deletes what ROSA had open after it has closed
+        if (args.Length > 1 && args[0].Equals("--delete-storage", StringComparison.OrdinalIgnoreCase))
+        {
+            return Services.Storage.RunPlanFile(args[1]);
+        }
+
         if (args.Length > 0 && args[0].Equals("--evaluate", StringComparison.OrdinalIgnoreCase))
         {
             return Evaluate.Run(args);
@@ -24,6 +30,9 @@ internal static class Program
 
         // First start after Photo Location Identifier 0.9.x: move the library to the ROSA folder
         LibraryUpgrade.Run();
+
+        // plant lists of earlier versions: each version unpacks its own (about 160 MB each)
+        Services.Storage.CleanOldPlantLists(AppPaths.DataFolder);
 
         // The library chosen in Settings (Open another library)
         AppPaths.ChosenLibrary = AppSettings.Load().LibraryPath;

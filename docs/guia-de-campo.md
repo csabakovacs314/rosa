@@ -32,6 +32,7 @@ una publicación en inglés, y al revés. Los archivos Darwin Core siempre van e
 | OneDrive, Dropbox, iCloud para Windows | Encuentra sus carpetas por nombre. Los zip descargados desde sus sitios web funcionan con **Archivo zip...** |
 | Cable USB o tarjeta SD | Un teléfono o una cámara que aparece con una carpeta DCIM se ofrece por su nombre. |
 | Cualquier carpeta | **Carpeta de este equipo...** |
+| Una foto o unas pocas | **Una o más fotos...** |
 
 Google Fotos no se admite a propósito: las fotos que se descargan con su interfaz para apps pierden la ubicación.
 
@@ -83,7 +84,7 @@ más pequeña de la imagen, sin ningún metadato: sin ubicación, fecha ni datos
 3. El diálogo muestra primero **Tus jornadas de campo** (las guardadas: **Abrir** vuelve a una tal como la
    dejaste). Debajo, en **Una nueva jornada de campo: ¿dónde están las fotos?**, elige una de estas opciones:
    - un lugar que ROSA encontró (Google Drive, OneDrive, Dropbox, iCloud, un teléfono o una tarjeta SD),
-   - **Carpeta de este equipo...**, **Archivo zip...** o **Fotos que ya están en ROSA**,
+   - **Carpeta de este equipo...**, **Una o más fotos...**, **Archivo zip...** o **Fotos que ya están en ROSA**,
    - **Descargar desde Drive**: descarga la carpeta de la jornada en el navegador y espera. Las carpetas grandes
      llegan en varios zip, y ROSA toma todas las partes cuando el navegador termina. Si tu navegador guarda las
      descargas en otro lugar, usa **Elegir el zip yo mismo...**
@@ -166,6 +167,9 @@ responde a partir de tres letras):
   app*, con Ubicación precisa activada).
 - **Ubicarlas...**: fotos sin ubicación. ROSA las selecciona en la biblioteca, donde **Buscar ubicaciones** las ubica
   con una cronología del teléfono o un recorrido GPX del día, o las colocas a mano en el mapa.
+- **Agregar fotos...**: una foto o unas pocas, elegidas a mano (por ejemplo una copiada del teléfono más tarde). Se
+  copian en la jornada y se unen a la planta donde se tomaron, o forman plantas nuevas. Soltar fotos sobre la pantalla
+  hace lo mismo.
 - **Buscar fotos nuevas**: agrega las fotos subidas después a la misma carpeta.
 - **Abrir la carpeta**: muestra las fotos copiadas en el Explorador de archivos.
 - **Nueva jornada de campo...**: vuelve al diálogo.
@@ -202,6 +206,10 @@ Abre el estudio en **Mapas para publicaciones** (Ctrl+4):
   se pueden importar a un estudio.
 
 ---
+
+**Espacio en este equipo.** Configuración > **Almacenamiento en este equipo** muestra lo que guarda ROSA (teselas del mapa,
+miniaturas, la lista de plantas, el paquete de IA, las copias de las jornadas, la biblioteca) con su tamaño, y elimina
+cada parte o todo. Siempre dice antes qué pasará. Tus archivos de fotos en otros lugares nunca se eliminan ahí.
 
 ## 7. Cuando algo sale mal
 
