@@ -14,6 +14,7 @@ public enum StorageKind
     FieldDayCopies,
     Library,
     OldFolder,
+    RestoredLibraries,
 }
 
 /// <summary>One part of ROSA's own storage on this PC, with its size.</summary>
@@ -88,6 +89,14 @@ public static class Storage
             new(StorageKind.OldFolder, "Old PhotoLocator folder", "The library of the versions before 0.10, kept after the move to ROSA.",
                 "Nothing changes: ROSA uses its own copy.", legacyInUse ? Array.Empty<string>() : new[] { legacy }, 0, false),
         };
+
+        // 0.16.4: libraries made by Restore a backup..., kept beside the library; not the one in use
+        var restored = Directory.Exists(data)
+            ? Directory.EnumerateFiles(data, "library-restored-*.db*")
+                .Where(f => !f.StartsWith(databasePath, StringComparison.OrdinalIgnoreCase)).ToList()
+            : new List<string>();
+        parts.Add(new StoragePart(StorageKind.RestoredLibraries, "Restored backups", "Libraries made by Restore a backup..., kept beside your library.",
+            "They are deleted. The backup zips stay where you saved them.", restored, 0, false));
 
         return parts.Select(p => p with { Bytes = SizeOf(p.Paths) }).ToList();
     }

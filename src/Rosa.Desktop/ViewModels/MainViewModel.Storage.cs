@@ -48,6 +48,8 @@ public sealed partial class MainViewModel
     {
         IsMeasuringStorage = true;
         StorageText = "Measuring...";
+        OnPropertyChanged(nameof(LibrarySummary));
+        OnPropertyChanged(nameof(RecentLibraries));
         try
         {
             var root = FieldDays.FieldDaysRoot;
@@ -55,7 +57,7 @@ public sealed partial class MainViewModel
             var db = Repository.DatabasePath;
             var parts = await Task.Run(() => Storage.Measure(root, folders, db));
             StorageParts.Clear();
-            foreach (var p in parts.Where(p => p.Kind != StorageKind.OldFolder || p.Exists))
+            foreach (var p in parts.Where(p => p.Kind is not (StorageKind.OldFolder or StorageKind.RestoredLibraries) || p.Exists))
             {
                 StorageParts.Add(new StorageRow(p, new AsyncRelayCommand(() => DeleteStoragePartAsync(p))));
             }
@@ -116,6 +118,54 @@ public sealed partial class MainViewModel
             plan.FieldDaysFolder = FieldDays.FieldDaysRoot;
         }
 
+        FieldDays.Screen.Close();
+        Storage.RunAfterExit(plan);
+        QuitRequested?.Invoke();
+    }
+
+    /// <summary>Where Start over saves its backup first.</summary>
+    public static string BackupFolder => BackupFolderOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ROSA backups");
+
+    /// <summary>For tests.</summary>
+    public static string? BackupFolderOverride { get; set; }
+
+    /// <summary>
+    /// 0.16.4: Start over with an empty library: a backup zip in Documents\ROSA backups first, then (after ROSA closes)
+    /// the library, the field day copies and the thumbnails go, and ROSA starts again, empty.
+    /// </summary>
+    [RelayCommand]
+    private async Task StartOverAsync()
+    {
+        var backup = Path.Combine(BackupFolder, $"ROSA library before starting over {DateTime.Now:yyyy-MM-dd HHmm}.zip");
+        if (!await Ui.ConfirmAsync("Start over with an empty library?",
+                $"Photos, field days, studies, records and figures leave ROSA ({LibrarySummary.Replace(" · ", ", ")}). " +
+                $"The photos ROSA copied for field days are deleted too.\nA backup is saved first to {backup}; Restore a backup brings it all back.\n" +
+                "Your own photo files are not touched. ROSA closes and starts again, empty.", "Start over"))
+        {
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(BackupFolder);
+            await Task.Run(() => LibraryBackup.Backup(Repository, backup));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowMessage("The backup could not be saved, so nothing was deleted.", ex.Message, warning: true);
+            return;
+        }
+
+        var db = Repository.DatabasePath;
+        var plan = new StoragePlan { StartAgain = true };
+        plan.Paths.AddRange(new[] { db, db + "-wal", db + "-shm", Path.Combine(Storage.DataFolder, "thumbs") });
+        plan.Paths.AddRange(FieldDayFolders());
+        if (Storage.IsInside(FieldDays.FieldDaysRoot, Storage.DataFolder))
+        {
+            plan.Paths.Add(FieldDays.FieldDaysRoot);
+        }
+
+        Settings.LastFieldDayId = null;
         FieldDays.Screen.Close();
         Storage.RunAfterExit(plan);
         QuitRequested?.Invoke();

@@ -269,6 +269,18 @@ public sealed partial class MainViewModel
     // ----- Library backup and switching -----
 
     public string LibraryPathText => Repository.DatabasePath;
+
+    /// <summary>0.16.4: what the library holds, in words (the file path is under More library options).</summary>
+    public string LibrarySummary
+    {
+        get
+        {
+            var photos = LibraryCount == 1 ? "1 photo" : $"{LibraryCount} photos";
+            var days = Repository.GetFieldDays().Count;
+            var studies = Repository.GetStudies().Count;
+            return $"{photos} · {(days == 1 ? "1 field day" : $"{days} field days")} · {(studies == 1 ? "1 study" : $"{studies} studies")}";
+        }
+    }
     public IReadOnlyList<string> RecentLibraries => Settings.RecentLibraries.Where(File.Exists).ToList();
 
     [RelayCommand]
@@ -336,10 +348,35 @@ public sealed partial class MainViewModel
     private async Task NewLibraryAsync()
     {
         var file = await Ui.PickSaveFileAsync("Make a new, empty library", "Library.db", "db", "ROSA library");
-        if (file != null)
+        if (file == null)
         {
-            SwitchLibrary(file);
+            return;
         }
+
+        if (string.Equals(Path.GetFullPath(file), Path.GetFullPath(Repository.DatabasePath), StringComparison.OrdinalIgnoreCase))
+        {
+            ShowMessage("That is the library in use.", "To empty it, use Start over with an empty library.", warning: true);
+            return;
+        }
+
+        // 0.16.4: the Save box asked "Replace?": a new library really starts empty
+        try
+        {
+            foreach (var f in new[] { file, file + "-wal", file + "-shm" })
+            {
+                if (File.Exists(f))
+                {
+                    File.Delete(f);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowMessage("That file is in use.", ex.Message, warning: true);
+            return;
+        }
+
+        SwitchLibrary(file);
     }
 
     [RelayCommand]

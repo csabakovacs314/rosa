@@ -137,23 +137,38 @@
 
             <StackPanel Spacing="6">
               <TextBlock Classes="label" Text="{l:T 'Library'}" />
-              <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding LibraryPathText, Converter={x:Static l:Tr.Ui}}" />
+              <TextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding LibrarySummary, Converter={x:Static l:Tr.Ui}}" />
               <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <Button Classes="cmd" Content="{l:T 'Back up...'}" Command="{Binding BackupLibraryCommand}" ToolTip.Tip="{l:T 'A zip with everything the app knows about your photos (not the photos)'}" />
                 <Button Classes="cmd" Content="{l:T 'Restore a backup...'}" Command="{Binding RestoreLibraryCommand}" ToolTip.Tip="{l:T 'Opens the backup as a separate library; the current one stays'}" />
-                <Button Classes="cmd" Content="{l:T 'Open another library...'}" Command="{Binding OpenLibraryCommand}" />
-                <Button Classes="cmd" Content="{l:T 'New empty library...'}" Command="{Binding NewLibraryCommand}" ToolTip.Tip="{l:T 'For example one for work and one for private photos'}" />
-                <Button Classes="cmd" Content="{l:T 'Default library'}" Command="{Binding OpenDefaultLibraryCommand}" />
+                <!-- 0.16.4: the plain way to clean up everything -->
+                <Button x:Name="StartOver" Classes="cmd" Command="{Binding StartOverCommand}"
+                        ToolTip.Tip="{l:T 'Empties ROSA: photos, field days, studies and records leave it. A backup is saved first. Your photo files are not touched.'}">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconRecheck}" Width="14" Height="14" /><TextBlock Text="{l:T 'Start over with an empty library...'}" VerticalAlignment="Center" /></StackPanel>
+                </Button>
               </WrapPanel>
-              <ItemsControl ItemsSource="{Binding RecentLibraries}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <Button Classes="cmd" Content="{Binding, Converter={x:Static l:Tr.Ui}}" HorizontalAlignment="Left" Background="Transparent" Margin="0,2"
-                            Command="{ReflectionBinding $parent[ItemsControl].DataContext.OpenRecentLibraryCommand}" CommandParameter="{Binding}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12" Text="{l:T 'Switching the library starts the app again.'}" />
+              <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
+                         Text="{l:T 'To remove a few photos, select them in the library and press Remove from ROSA (or Delete). To remove a field day with its photos, use Delete field day.'}" />
+              <Expander x:Name="MoreLibraryOptions" Header="{l:T 'More library options'}" HorizontalAlignment="Stretch" IsExpanded="False">
+                <StackPanel Spacing="6">
+                  <TextBlock TextWrapping="Wrap" Classes="secondary" FontSize="12"
+                             Text="{l:T 'Most people need only one library. A second one keeps, for example, work and private photos apart. Switching the library starts ROSA again.'}" />
+                  <SelectableTextBlock TextWrapping="Wrap" Classes="body2" Text="{Binding LibraryPathText, Converter={x:Static l:Tr.Ui}}" />
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Classes="cmd" Content="{l:T 'Open another library...'}" Command="{Binding OpenLibraryCommand}" />
+                    <Button Classes="cmd" Content="{l:T 'New empty library...'}" Command="{Binding NewLibraryCommand}" ToolTip.Tip="{l:T 'For example one for work and one for private photos'}" />
+                    <Button Classes="cmd" Content="{l:T 'Default library'}" Command="{Binding OpenDefaultLibraryCommand}" />
+                  </WrapPanel>
+                  <ItemsControl ItemsSource="{Binding RecentLibraries}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <Button Classes="cmd" Content="{Binding, Converter={x:Static l:Tr.Ui}}" HorizontalAlignment="Left" Background="Transparent" Margin="0,2"
+                                Command="{ReflectionBinding $parent[ItemsControl].DataContext.OpenRecentLibraryCommand}" CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
             </StackPanel>
 
             <StackPanel Spacing="6">

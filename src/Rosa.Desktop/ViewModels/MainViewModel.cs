@@ -1439,6 +1439,35 @@ public sealed partial class MainViewModel : ObservableObject
         ShowMessage($"Undone: {text}", null, warning: false);
     }
 
+    /// <summary>0.16.4: photos leave the library without undo (a deleted field day's copies, whose files are in the Recycle Bin).</summary>
+    public void RemovePhotosQuietly(IReadOnlyCollection<long> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var set = ids.ToHashSet();
+        _repository.Remove(set);
+        foreach (var p in _all.Where(p => set.Contains(p.Id)).ToList())
+        {
+            _all.Remove(p);
+        }
+
+        LibraryCount = _all.Count;
+        _syncingSelection = true;
+        SetSelection(Array.Empty<PhotoItemViewModel>());
+        _syncingSelection = false;
+        RecountSimilar();
+        RecountStacks();
+        BuildFolders();
+        BuildAlbums();
+        BuildCountries();
+        BuildSpeciesNav();
+        BuildMonths();
+        ApplyFilter();
+    }
+
     [RelayCommand]
     private void RemoveFromLibrary()
     {
@@ -1484,7 +1513,7 @@ public sealed partial class MainViewModel : ObservableObject
             Load();
             SelectById(records[0].Id);
         });
-        ShowMessage($"Removed {name} from the library.", "The files on disk were not changed. Undo with Ctrl+Z.",
+        ShowMessage($"Removed {name} from ROSA.", "The files on disk were not changed. Undo with Ctrl+Z.",
             warning: false, "Undo", UndoCommand);
     }
 }

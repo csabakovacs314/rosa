@@ -54,6 +54,19 @@ public partial class MainWindow : Window, IUiServices
             _map = new MapController(MapView.Map, vm);
             PhotoGrid.DoubleTapped += (_, _) => vm.OpenInspectorCommand.Execute(null);
             PhotoTiles.DoubleTapped += (_, _) => vm.OpenInspectorCommand.Execute(null);
+
+            // 0.16.4: Delete removes the selected photos from ROSA (Ctrl+Z puts them back)
+            void OnDeleteKey(object? sender, KeyEventArgs e)
+            {
+                if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None && vm.RemoveFromLibraryCommand.CanExecute(null))
+                {
+                    vm.RemoveFromLibraryCommand.Execute(null);
+                    e.Handled = true;
+                }
+            }
+
+            PhotoGrid.KeyDown += OnDeleteKey;
+            TileScroll.KeyDown += OnDeleteKey;
             // A click on the menu entry that is already selected must still open its list (in the view the user chose)
             LibraryList.Tapped += (_, _) => KeepListView(vm);
             SourceList.Tapped += (_, _) => KeepListView(vm);
@@ -775,8 +788,12 @@ public partial class MainWindow : Window, IUiServices
     /// <summary>Tests answer dialogs here (title in, answer out) instead of showing a window.</summary>
     public static Func<string, bool>? ConfirmAnswer { get; set; }
 
+    /// <summary>For tests: the last question's text.</summary>
+    public static string? LastConfirmMessage { get; private set; }
+
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel")
     {
+        LastConfirmMessage = message;
         if (ConfirmAnswer is { } answer)
         {
             return answer(title);

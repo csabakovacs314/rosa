@@ -57,21 +57,21 @@ public sealed partial class DayChip : ObservableObject
 /// <summary>A saved field day, to open again.</summary>
 public sealed class RecentDayItem
 {
-    public RecentDayItem(FieldDay day, int photos, IRelayCommand open, IRelayCommand forget)
+    public RecentDayItem(FieldDay day, int photos, IRelayCommand open, IRelayCommand delete)
     {
         Day = day;
         Detail = $"{(photos == 1 ? "1 photo" : $"{photos.ToString("N0", CultureInfo.InvariantCulture)} photos")} · {day.SourceLabel}";
         OpenCommand = open;
-        ForgetCommand = forget;
+        DeleteCommand = delete;
     }
 
     public FieldDay Day { get; }
     public string Title => Day.Name;
     public string Detail { get; }
     public IRelayCommand OpenCommand { get; }
-    public IRelayCommand ForgetCommand { get; }
+    public IRelayCommand DeleteCommand { get; }
     public string OpenName => $"Open the field day {Day.Name}";
-    public string ForgetName => $"Forget the field day {Day.Name}";
+    public string DeleteName => $"Delete the field day {Day.Name}";
 }
 
 /// <summary>An area to limit the field work to: a favourite place, the area of a study, an earlier field day.</summary>
@@ -368,7 +368,7 @@ public sealed partial class FieldDaysViewModel : ObservableObject
         {
             var day = d;
             Recent.Add(new RecentDayItem(d, _main.Repository.GetFieldPhotos(d.Id).Count,
-                new RelayCommand(() => OpenSaved(day)), new AsyncRelayCommand(() => ForgetAsync(day))));
+                new RelayCommand(() => OpenSaved(day)), new AsyncRelayCommand(() => DeleteDayAsync(day))));
         }
 
         OnPropertyChanged(nameof(HasRecent));
@@ -381,22 +381,64 @@ public sealed partial class FieldDaysViewModel : ObservableObject
         Screen.Open(day);
     }
 
-    private async Task ForgetAsync(FieldDay day)
+    /// <summary>
+    /// 0.16.4: Delete field day: the field day leaves ROSA, with the photos ROSA copied for it (out of the library, their
+    /// files to the Recycle Bin). Photos that were in the library before stay, and so do records added to studies.
+    /// </summary>
+    public async Task<bool> DeleteDayAsync(FieldDay day)
     {
-        if (!await _main.Ui.ConfirmAsync($"Forget \"{day.Name}\"?",
-                "The field day leaves this list. Its photos stay in the library and the copies stay in their folder; records already added to a study stay there.",
-                "Forget"))
+        var ids = _main.Repository.GetFieldPhotos(day.Id).Select(p => p.PhotoId).ToHashSet();
+        var photos = _main.AllPhotos.Where(p => ids.Contains(p.Id)).ToList();
+        var folder = day.Folder.Length > 0 ? Path.GetFullPath(day.Folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar : null;
+        var copies = folder == null ? new List<PhotoItemViewModel>() : photos.Where(p => Path.GetFullPath(p.Record.FilePath).StartsWith(folder, StringComparison.OrdinalIgnoreCase)).ToList();
+        var kept = photos.Count - copies.Count;
+        var what = copies.Count switch
         {
-            return;
+            0 => "No photos were copied for it.",
+            1 => "The 1 photo copied for it leaves ROSA, and its file goes to the Recycle Bin.",
+            _ => $"The {copies.Count} photos copied for it leave ROSA, and their files go to the Recycle Bin.",
+        };
+        var stays = kept switch
+        {
+            0 => "Records already added to a study stay.",
+            1 => "1 photo that was in the library before stays there. Records already added to a study stay.",
+            _ => $"{kept} photos that were in the library before stay there. Records already added to a study stay.",
+        };
+        if (!await _main.Ui.ConfirmAsync($"Delete the field day \"{day.Name}\"?",
+                $"{what}\n{stays}\nThe photos on the phone or in Google Drive are not touched.", "Delete"))
+        {
+            return false;
         }
 
+        if (Screen.IsOpen && Screen.Day?.Id == day.Id)
+        {
+            Screen.Close();
+        }
+
+        _main.RemovePhotosQuietly(copies.Select(p => p.Id).ToList());
+        var left = await Task.Run(() => RecycleBin.Send(copies.Select(p => p.Record.FilePath)));
         _main.Repository.DeleteFieldDay(day.Id);
+        if (day.Folder.Length > 0)
+        {
+            RecycleBin.RemoveIfEmpty(day.Folder);
+        }
+
         if (_main.Settings.LastFieldDayId == day.Id)
         {
             _main.Settings.LastFieldDayId = null;
         }
 
         LoadRecent();
+        if (left.Count == 0)
+        {
+            _main.ShowInfo($"Deleted the field day \"{day.Name}\".", copies.Count == 0 ? null : "The copied photos are in the Recycle Bin.");
+        }
+        else
+        {
+            _main.ShowMessage($"Deleted the field day \"{day.Name}\". Some files are in use and stay:", string.Join("\n", left), warning: true);
+        }
+
+        return true;
     }
 
     // ----- step 1: choosing a source -----

@@ -79,7 +79,7 @@ public sealed partial class MainViewModel
         new("Copies with location written in", "Export", "", LocationCopyCommand),
         new("Export map for Google Earth (KMZ)", "Export", "", ExportMapCommand, "kmz"),
         new("Export map as a web page", "Export", "", ExportMapCommand, "html"),
-        new("Remove from library", "Files", "Delete", RemoveFromLibraryCommand),
+        new("Remove from ROSA", "Files", "Delete", RemoveFromLibraryCommand),
         new("Undo", "Edit", "Ctrl+Z", UndoCommand),
         new("Analyse pictures now (text, content, place hints)", "AI", "", StartAnalysisCommand),
         new("Stop analysing pictures", "AI", "", StopAnalysisCommand),

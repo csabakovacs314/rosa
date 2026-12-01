@@ -32,7 +32,7 @@
 
       <!-- notes: offline state, photos without location, what just happened -->
       <StackPanel Grid.Row="1" Spacing="6">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
           <PathIcon Data="{StaticResource IconInfo}" Width="14" Height="14" IsVisible="{Binding HasOffline}" VerticalAlignment="Center" />
           <TextBlock x:Name="OfflineLine" Grid.Column="1" Text="{Binding OfflineText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
           <Button Grid.Column="2" x:Name="FieldAddPhotos" Classes="cmd" Command="{Binding AddPhotosCommand}" MinHeight="30"
@@ -43,7 +43,9 @@
                   ToolTip.Tip="{l:T 'Looks at the source again for photos of this field work uploaded later, and adds them'}" />
           <Button Grid.Column="4" Classes="cmd" Content="{l:T 'Open the folder'}" Command="{Binding OpenFolderCommand}" IsVisible="{Binding HasFolder}" MinHeight="30"
                   ToolTip.Tip="{l:T 'The copies of this field day’s photos on this PC'}" />
-          <ProgressBar Grid.Column="5" IsIndeterminate="True" Width="40" Height="4" MinHeight="4" IsVisible="{Binding IsChecking}" AutomationProperties.Name="{l:T 'Looking for new photos'}" />
+          <Button Grid.Column="5" x:Name="FieldDeleteDay" Classes="cmd" Content="{l:T 'Delete field day...'}" Command="{Binding DeleteDayCommand}" MinHeight="30"
+                  ToolTip.Tip="{l:T 'Deletes this field day and the photos copied for it (to the Recycle Bin). Asks first. Records in studies stay.'}" />
+          <ProgressBar Grid.Column="6" IsIndeterminate="True" Width="40" Height="4" MinHeight="4" IsVisible="{Binding IsChecking}" AutomationProperties.Name="{l:T 'Looking for new photos'}" />
         </Grid>
         <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6" IsVisible="{Binding HasUnlocated}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

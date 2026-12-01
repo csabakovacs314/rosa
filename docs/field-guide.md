@@ -196,6 +196,16 @@ Open the study in **Maps for papers** (Ctrl+4):
 
 ---
 
+**Cleaning up.** Test photos or a field day you do not need:
+- a field day with its photos: **Delete field day...** on its screen (or **Delete...** in the Field days list). The
+  copies go to the Recycle Bin; records in studies stay;
+- a few photos: select them in the library and click **Remove from ROSA** in the toolbar (or press Delete, or
+  right-click). Ctrl+Z puts them back;
+- everything: Settings > Library > **Start over with an empty library...**. A backup is saved first to
+  Documents\ROSA backups.
+
+Your own photo files, on the phone, in Google Drive or in folders you chose, are never deleted by these.
+
 **Space on this PC.** Settings > **Storage on this PC** shows what ROSA keeps (map tiles, thumbnails, the plant list,
 the AI pack, field day copies, the library) with sizes, and deletes each part or everything. It always says first what
 will happen. Your photo files elsewhere are never deleted there.
@@ -211,7 +221,7 @@ will happen. Your photo files elsewhere are never deleted there.
 | Two plants are joined, or one plant is split | **Split here** / **Join with the plant before**. |
 | "Plant recognition needs your own free Pl@ntNet key" | Settings > Licence and online services. |
 | Pl@ntNet's daily limit is reached | It resets the next day. The other helper sources still work. |
-| Wrong day or area chosen | **Change source**, or **Cancel** (Esc) before **Copy and scan**: nothing has changed yet. Afterwards, **Forget...** removes the field day from the list. The copies and records stay. |
+| Wrong day or area chosen | **Change source**, or **Cancel** (Esc) before **Copy and scan**: nothing has changed yet. Afterwards, **Delete...** (or **Delete field day...** on its screen) removes the field day and the photos copied for it; the copies go to the Recycle Bin. Records in studies stay. |
 
 ## Not built yet
 

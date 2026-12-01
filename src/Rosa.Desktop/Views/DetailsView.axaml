@@ -82,7 +82,7 @@
                       <MenuItem Header="{l:T 'Rename the file by pattern...'}" Command="{Binding OpenRenameCommand}" InputGesture="F2" />
                       <MenuItem Header="{l:T 'Copy SHA-256'}" Command="{Binding CopyHashCommand}" />
                       <Separator />
-                      <MenuItem Header="{l:T 'Remove from library'}" Command="{Binding RemoveFromLibraryCommand}" />
+                      <MenuItem Header="{l:T 'Remove from ROSA'}" Command="{Binding RemoveFromLibraryCommand}" InputGesture="Delete" />
                     </MenuFlyout>
                   </Button.Flyout>
                 </Button>
@@ -487,8 +487,8 @@
                     <TextBlock Text="{l:T 'Reviewed'}" VerticalAlignment="Center" />
                   </StackPanel>
                 </ToggleButton>
-                <Button Classes="cmd" Margin="0,0,8,8" Content="{l:T 'Remove from library'}" Command="{Binding RemoveFromLibraryCommand}"
-                        ToolTip.Tip="{l:T 'Removes the photo from this library only. Ctrl+Z puts it back. The file on disk is not changed.'}" />
+                <Button Classes="cmd" Margin="0,0,8,8" Content="{l:T 'Remove from ROSA'}" Command="{Binding RemoveFromLibraryCommand}"
+                        ToolTip.Tip="{l:T 'Removes the photo from ROSA (Delete). Ctrl+Z puts it back. The file on disk is not changed.'}" />
               </WrapPanel>
 
               <Expander Header="{l:T 'All metadata'}" HorizontalAlignment="Stretch">

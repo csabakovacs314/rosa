@@ -492,10 +492,10 @@ public class Features0150Tests
             Assert.False(fd.IsOpen);
             vm.FieldOpenLast = false;
 
-            // a forgotten field day leaves the list, the photos stay
+            // a deleted field day of library photos leaves the list; the photos were in the library before, so they stay
             fd.Screen.NewFieldDayCommand.Execute(null);
             Assert.True(fd.IsWhere);
-            await ((IAsyncRelayCommand)fd.Recent[0].ForgetCommand).ExecuteAsync(null);
+            await ((IAsyncRelayCommand)fd.Recent[0].DeleteCommand).ExecuteAsync(null);
             Assert.False(fd.HasRecent);
             Assert.Empty(e.Repo.GetFieldDays());
             Assert.Equal(before, vm.AllPhotos.Count);

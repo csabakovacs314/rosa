@@ -1298,6 +1298,16 @@ public sealed partial class FieldDayViewModel : ObservableObject
         }
     }
 
+    /// <summary>0.16.4: Delete field day... on the screen: the same question as in the Field days list.</summary>
+    [RelayCommand]
+    private async Task DeleteDayAsync()
+    {
+        if (Day is { } day)
+        {
+            await _owner.DeleteDayAsync(day);
+        }
+    }
+
     /// <summary>
     /// 0.16.3: Add photos... on the field day screen: files chosen by hand (one photo copied from the phone later, a few
     /// from a colleague) are copied into the field day's folder unchanged, added to the library and grouped into plants

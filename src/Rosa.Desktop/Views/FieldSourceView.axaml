@@ -32,8 +32,8 @@
                         </StackPanel>
                         <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Open'}" Command="{Binding OpenCommand}" MinHeight="32" AutomationProperties.Name="{Binding OpenName, Converter={x:Static l:Tr.Ui}}"
                                 ToolTip.Tip="{l:T 'Opens the field day as you left it; its photos are on this PC'}" />
-                        <Button Grid.Column="2" Classes="cmd" Content="{l:T 'Forget...'}" Command="{Binding ForgetCommand}" MinHeight="32" AutomationProperties.Name="{Binding ForgetName, Converter={x:Static l:Tr.Ui}}"
-                                ToolTip.Tip="{l:T 'Takes it off this list. Photos, copies and records stay.'}" />
+                        <Button Grid.Column="2" Classes="cmd" Content="{l:T 'Delete...'}" Command="{Binding DeleteCommand}" MinHeight="32" AutomationProperties.Name="{Binding DeleteName, Converter={x:Static l:Tr.Ui}}"
+                                ToolTip.Tip="{l:T 'Deletes the field day and the photos copied for it (to the Recycle Bin). Asks first. Records in studies stay.'}" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

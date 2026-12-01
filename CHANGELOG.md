@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.16.4 (1 Dec 2026): cleaning up made plain
+
+Cleaning up test photos led to "New empty library...", which opened a Windows Save box in Documents. Removing
+things now sits where people look, says what goes, and can be undone:
+
+- **Delete field day...** (on the field day screen, and **Delete...** in the Field days list, instead of Forget):
+  one question with counts. The field day and the photos ROSA copied for it leave ROSA, and the copies go to the
+  **Recycle Bin**. Photos that were in the library before stay; records in studies stay; the photos on the phone or
+  in Google Drive are never touched.
+- **Remove from ROSA** (was "Remove from library"): in the toolbar whenever photos are selected in the library, in
+  the right-click menu of the list and the grid, and with the **Delete** key. Ctrl+Z puts them back; files on disk
+  are not changed.
+- **Settings > Library**: says what the library holds ("21 photos, 2 field days, 1 study"), and has **Start over with
+  an empty library...**: a backup zip is saved first to Documents\ROSA backups (Restore a backup brings it all
+  back), then the library, the field day copies and the thumbnails are deleted and ROSA starts again, empty.
+- Library files (Open another library, New empty library, Default library, recent libraries) moved under **More
+  library options**, closed by default. New empty library over an existing file now really starts empty, and
+  refuses the library in use.
+- **Settings > Storage** lists libraries made by Restore a backup..., so they can be deleted.
+- English and Spanish. Tests: deleting a field day (copies to the Recycle Bin, original untouched), Remove from ROSA
+  in the toolbar, menu and Delete key with undo, Start over with its backup, restored backups in Storage.
+
 ## 0.16.3 (1 Dec 2026): Storage in Settings, and single photos for field days
 
 - **Settings > Storage on this PC** lists what ROSA keeps in its own folders, each part with its size and a

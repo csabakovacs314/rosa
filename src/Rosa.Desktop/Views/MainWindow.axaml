@@ -121,6 +121,20 @@
               <TextBlock Text="{l:T 'Check again'}" VerticalAlignment="Center" IsVisible="{Binding !IsCompact}" />
             </StackPanel>
           </Button>
+          <!-- 0.16.4: removing is where people look, whenever photos are selected -->
+          <Button x:Name="ToolbarRemove" Classes="cmd" Command="{Binding RemoveFromLibraryCommand}" AutomationProperties.Name="{l:T 'Remove the selected photos from ROSA'}"
+                  ToolTip.Tip="{l:T 'Removes the selected photos from ROSA (Delete). Ctrl+Z puts them back. Files on disk are not changed.'}">
+            <Button.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="HasSelection" />
+                <Binding Path="ShowLibraryContent" />
+              </MultiBinding>
+            </Button.IsVisible>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+              <TextBlock Text="{l:T 'Remove from ROSA'}" VerticalAlignment="Center" IsVisible="{Binding !IsCompact}" />
+            </StackPanel>
+          </Button>
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
@@ -469,6 +483,14 @@
                       IsReadOnly="True" SelectionMode="Extended" CanUserSortColumns="True" CanUserResizeColumns="True"
                       GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="52"
                       AutomationProperties.Name="{l:T 'Photos. Ctrl or Shift click to select several.'}">
+              <DataGrid.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{l:T 'Open in the inspector'}" Command="{Binding OpenInspectorCommand}" InputGesture="Ctrl+I" />
+                  <MenuItem Header="{l:T 'Show on the map'}" Command="{Binding ShowSelectedOnMapCommand}" InputGesture="Ctrl+M" />
+                  <Separator />
+                  <MenuItem Header="{l:T 'Remove from ROSA'}" Command="{Binding RemoveFromLibraryCommand}" InputGesture="Delete" />
+                </ContextMenu>
+              </DataGrid.ContextMenu>
               <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="76" CanUserSort="False" CanUserResize="False">
                   <DataGridTemplateColumn.CellTemplate>
@@ -522,6 +544,14 @@
           <!-- Grid of pictures (virtualised: only tiles on screen are made) -->
           <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True" IsVisible="{Binding IsGridView}">
             <ScrollViewer x:Name="TileScroll" HorizontalScrollBarVisibility="Disabled">
+              <ScrollViewer.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{l:T 'Open in the inspector'}" Command="{Binding OpenInspectorCommand}" InputGesture="Ctrl+I" />
+                  <MenuItem Header="{l:T 'Show on the map'}" Command="{Binding ShowSelectedOnMapCommand}" InputGesture="Ctrl+M" />
+                  <Separator />
+                  <MenuItem Header="{l:T 'Remove from ROSA'}" Command="{Binding RemoveFromLibraryCommand}" InputGesture="Delete" />
+                </ContextMenu>
+              </ScrollViewer.ContextMenu>
               <ItemsRepeater x:Name="PhotoTiles" ItemsSource="{Binding Photos}" Margin="10,10,18,10">
                 <ItemsRepeater.Layout>
                   <UniformGridLayout MinItemWidth="168" MinItemHeight="176" MinRowSpacing="8" MinColumnSpacing="8" ItemsStretch="Fill" />
@@ -930,10 +960,10 @@
                   </WrapPanel>
                 </StackPanel>
               </Border>
-              <Button Classes="cmd" Command="{Binding RemoveFromLibraryCommand}" ToolTip.Tip="{l:T 'Removes the photos from this library only. Ctrl+Z puts them back. Files on disk are not changed.'}">
+              <Button Classes="cmd" Command="{Binding RemoveFromLibraryCommand}" ToolTip.Tip="{l:T 'Removes the photos from ROSA (Delete). Ctrl+Z puts them back. Files on disk are not changed.'}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
-                  <TextBlock Text="{l:T 'Remove from library'}" VerticalAlignment="Center" />
+                  <TextBlock Text="{l:T 'Remove from ROSA'}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
             </StackPanel>

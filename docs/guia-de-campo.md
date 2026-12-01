@@ -207,6 +207,16 @@ Abre el estudio en **Mapas para publicaciones** (Ctrl+4):
 
 ---
 
+**Limpiar.** Fotos de prueba o una jornada que no necesitas:
+- una jornada con sus fotos: **Eliminar la jornada...** en su pantalla (o **Eliminar...** en la lista de jornadas).
+  Las copias van a la Papelera de reciclaje; los registros de los estudios se quedan;
+- algunas fotos: selecciónalas en la biblioteca y haz clic en **Quitar de ROSA** en la barra de herramientas (o pulsa
+  Supr, o clic derecho). Ctrl+Z las devuelve;
+- todo: Configuración > Biblioteca > **Empezar de nuevo con una biblioteca vacía...**. Antes se guarda una copia de
+  respaldo en Documentos\ROSA backups.
+
+Tus propios archivos de fotos, en el teléfono, en Google Drive o en carpetas que elegiste, nunca se eliminan con esto.
+
 **Espacio en este equipo.** Configuración > **Almacenamiento en este equipo** muestra lo que guarda ROSA (teselas del mapa,
 miniaturas, la lista de plantas, el paquete de IA, las copias de las jornadas, la biblioteca) con su tamaño, y elimina
 cada parte o todo. Siempre dice antes qué pasará. Tus archivos de fotos en otros lugares nunca se eliminan ahí.
@@ -222,7 +232,7 @@ cada parte o todo. Siempre dice antes qué pasará. Tus archivos de fotos en otr
 | Dos plantas quedaron juntas, o una planta quedó separada | **Separar aquí** / **Unir con la planta anterior**. |
 | "El reconocimiento de plantas necesita tu propia clave gratuita de Pl@ntNet" | Configuración > Licencia y servicios en línea. |
 | Se agotó el límite diario de Pl@ntNet | Se renueva al día siguiente. Las demás fuentes de la ayuda siguen funcionando. |
-| Elegiste el día o la zona equivocados | **Cambiar el origen**, o **Cancelar** (Esc) antes de **Copiar y revisar**: todavía no cambió nada. Después, **Olvidar...** quita la jornada de la lista. Las copias y los registros se quedan. |
+| Elegiste el día o la zona equivocados | **Cambiar el origen**, o **Cancelar** (Esc) antes de **Copiar y revisar**: todavía no cambió nada. Después, **Eliminar...** (o **Eliminar la jornada...** en su pantalla) quita la jornada y las fotos copiadas para ella; las copias van a la Papelera de reciclaje. Los registros de los estudios se quedan. |
 
 ## Todavía no está en ROSA
 
