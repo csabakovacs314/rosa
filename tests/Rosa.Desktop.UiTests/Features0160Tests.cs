@@ -137,6 +137,24 @@ public class Features0160Tests
             Look("field day screen", "163-es-field-screen.png");
             Assert.Contains(shown, s => s.Text == "Usar");
             Assert.Contains(shown, s => s.Text == "Dudosa (cf.)");
+
+            // 0.16.1: the explanation of a missing location, and the Identify window
+            if (fd.Screen.HasUnlocated)
+            {
+                await fd.Screen.WhyNoLocationCommand.ExecuteAsync(null);
+                Look("field day: why", "163-es-field-why.png");
+                fd.Screen.CloseWhyCommand.Execute(null);
+            }
+
+            fd.Screen.OpenIdentifyCommand.Execute(null);
+            Ui.Pump(10);
+            var identify = w.GetVisualDescendants().OfType<FieldDayView>().Single().Identify!;
+            Assert.NotNull(identify);
+            shown.AddRange(ShownTexts(identify).Select(t => ("identify", t)));
+            Assert.StartsWith("Identificar planta 1 de ", identify.Title);
+            Ui.Shot(identify, "163-es-identify.png");
+            fd.Screen.CloseIdentifyCommand.Execute(null);
+            Ui.Pump(4);
             fd.Screen.Close();
 
             vm.GoToLibraryCommand.Execute(null);

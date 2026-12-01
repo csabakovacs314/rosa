@@ -129,6 +129,20 @@ agrupamiento está mal.
 - Una **etiqueta de invasora** (icono y texto) aparece en un nombre o sugerencia que está en una lista para este
   lugar: la lista de la UE, la lista GRIIS del país, las listas de Irlanda de 2013 o tus propias listas.
 
+**La ventana Identificar** (nueva en 0.16.1). Pulsa **I**, haz doble clic en una planta o haz clic en
+**Identificar...** sobre sus fotos: se abre una ventana propia de casi el 90 % de la pantalla (recuerda su tamaño y
+su lugar, y puede ir a un segundo monitor). Tiene:
+- tu foto en grande, con zoom (**+**, **-**, **0** para ajustar) y lupa (**L**), y las fotos de la planta con sus órganos;
+- las sugerencias de Pl@ntNet como tarjetas: familia, nombres comunes, la puntuación en porcentaje, la etiqueta de
+  invasora para este lugar, *visto aquí antes* en tus registros, *registrado cerca* en GBIF y la **página de la
+  especie en GBIF**;
+- imágenes de referencia más grandes: **haz clic en una para ponerla junto a tu foto**, Esc termina la comparación;
+- las mismas decisiones y teclas que la pantalla (Enter, 1 a 9, U, S, X, Ctrl+Z). **J** y **K** pasan a la planta
+  siguiente y anterior, y la pantalla de la jornada las sigue. **Esc** cierra la ventana; tus decisiones ya están
+  guardadas.
+
+El panel lateral sigue igual para las decisiones rápidas.
+
 **Decide** con el ratón o el teclado. También puedes escribir un nombre en el cuadro **Especie** (la lista de plantas
 responde a partir de tres letras):
 
@@ -140,8 +154,16 @@ responde a partir de tres letras):
 | No es un registro | X | La omite (un duplicado, una foto del hábitat, un error). |
 | Deshacer | Ctrl+Z | Deshace la última decisión. |
 | | J / K | Planta siguiente / anterior. |
+| Identificar... | I | Abre la ventana grande Identificar. |
 
 **Otros botones**
+- **¿Por qué?**: junto a la línea amarilla de las fotos sin ubicación. ROSA vuelve a leer la primera de esas fotos
+  y dice qué pasó: *la cámara no guardó la ubicación* (el archivo no tiene ninguna sección GPS: la opción de ubicación
+  de la cámara está apagada) o *al subirla se eliminó la ubicación* (una sección GPS vacía). Da los pasos para el
+  teléfono que la tomó: Xiaomi, Redmi y POCO (Cámara, menú, Configuración, **Guardar información de ubicación**,
+  desactivado en un teléfono nuevo), Samsung (**Etiquetas de ubicación**), Pixel (**Guardar ubicación**), Huawei,
+  OnePlus, Motorola, iPhone, y el permiso de ubicación de Android para la cámara (*Permitir solo mientras se usa la
+  app*, con Ubicación precisa activada).
 - **Ubicarlas...**: fotos sin ubicación. ROSA las selecciona en la biblioteca, donde **Buscar ubicaciones** las ubica
   con una cronología del teléfono o un recorrido GPX del día, o las colocas a mano en el mapa.
 - **Buscar fotos nuevas**: agrega las fotos subidas después a la misma carpeta.
@@ -185,7 +207,8 @@ Abre el estudio en **Mapas para publicaciones** (Ctrl+4):
 
 | Lo que ves | Qué hacer |
 |---|---|
-| Las fotos llegan sin ubicación | Haz la comprobación de subida (sección 1c) y sigue sus pasos. Ubica las que faltan con **Ubicarlas...** o un recorrido GPX. |
+| Las fotos llegan sin ubicación | Haz clic en **¿Por qué?** en la pantalla de la jornada, o haz la comprobación de subida (sección 1c), y sigue sus pasos. Ubica las que faltan con **Ubicarlas...** o un recorrido GPX. |
+| "Las especies registradas cerca necesitan una ubicación" | Ninguna foto de la jornada tiene ubicación todavía, así que no se puede consultar a GBIF. No es un problema de internet. |
 | No se toma el zip | Espera a que el navegador marque la descarga como terminada, o usa **Elegir el zip yo mismo...** |
 | Dos plantas quedaron juntas, o una planta quedó separada | **Separar aquí** / **Unir con la planta anterior**. |
 | "El reconocimiento de plantas necesita tu propia clave gratuita de Pl@ntNet" | Configuración > Licencia y servicios en línea. |

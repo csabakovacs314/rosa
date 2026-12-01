@@ -129,7 +129,7 @@ internal static class Ui
             $"visible {view?.IsEffectivelyVisible},{chain} window {w.Bounds.Width:0}x{w.Bounds.Height:0}, map view {(w.DataContext as Rosa.Desktop.ViewModels.MainViewModel)?.IsMapView}");
     }
 
-    public static void Shot(MainWindow w, string name)
+    public static void Shot(Avalonia.Controls.TopLevel w, string name)
     {
         Pump(10);
         using var frame = w.CaptureRenderedFrame();

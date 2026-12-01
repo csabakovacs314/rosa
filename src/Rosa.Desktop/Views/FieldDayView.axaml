@@ -44,8 +44,25 @@
         <Border Background="{DynamicResource WarnBarBrush}" BorderBrush="{DynamicResource WarnBarBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6" IsVisible="{Binding HasUnlocated}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBlock x:Name="UnlocatedLine" Text="{Binding UnlocatedText, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Place them...'}" Command="{Binding PlaceUnlocatedCommand}" MinHeight="28"
-                    ToolTip.Tip="{l:T 'Selects them in the library, where Find locations reads a phone timeline or GPX track of the day'}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Button x:Name="WhyNoLocation" Classes="cmd" Content="{l:T 'Why?'}" Command="{Binding WhyNoLocationCommand}" MinHeight="28"
+                      AutomationProperties.Name="{l:T 'Why these photos have no location'}"
+                      ToolTip.Tip="{l:T 'Reads the first photo file again and tells whether the camera saved no location or the upload removed it, with the steps for your phone'}" />
+              <Button Classes="cmd" Content="{l:T 'Place them...'}" Command="{Binding PlaceUnlocatedCommand}" MinHeight="28"
+                      ToolTip.Tip="{l:T 'Selects them in the library, where Find locations reads a phone timeline or GPX track of the day'}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border x:Name="WhyCard" Classes="card" Padding="12,10" IsVisible="{Binding HasWhy}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="WhyHeadlineText" Text="{Binding WhyHeadline, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Disabled">
+                <SelectableTextBlock x:Name="WhyDetailText" Text="{Binding WhyDetail, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" FontSize="13" Margin="0,0,12,0" />
+              </ScrollViewer>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Close'}" Command="{Binding CloseWhyCommand}" VerticalAlignment="Top" MinHeight="28"
+                    AutomationProperties.Name="{l:T 'Close the explanation'}" />
           </Grid>
         </Border>
       </StackPanel>
@@ -103,7 +120,14 @@
 
           <Border Grid.Row="1" Classes="card" Padding="10" IsVisible="{Binding HasSelected}">
             <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
-              <TextBlock x:Name="PlantTitle" Text="{Binding SelectedTitle, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock x:Name="PlantTitle" Text="{Binding SelectedTitle, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" x:Name="FieldOpenIdentify" Classes="cmd accent" Command="{Binding OpenIdentifyCommand}" MinHeight="30"
+                        AutomationProperties.Name="{l:T 'Identify this plant in a large window'}"
+                        ToolTip.Tip="{l:T 'Large photos, Pl@ntNet suggestions with bigger reference pictures to compare, and the same decisions (I, or double-click a plant)'}">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconFullscreen}" Width="14" Height="14" /><TextBlock Text="{l:T 'Identify...'}" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+              </Grid>
               <Border Grid.Row="1" Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" ClipToBounds="True" MinHeight="120">
                 <Panel>
                   <Image Source="{Binding BigPhoto.Thumbnail}" Stretch="Uniform" IsVisible="{Binding !BigPhoto.HasPreview}" />
@@ -269,7 +293,7 @@
               </Border>
 
               <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
-                         Text="{l:T 'Suggestions only: you decide. Keys: Enter use, 1 to 9 a Pl@ntNet suggestion, J and K next and previous plant, U uncertain, S same as before, X not a record, Ctrl+Z undo the last decision.'}" />
+                         Text="{l:T 'Suggestions only: you decide. Keys: Enter use, 1 to 9 a Pl@ntNet suggestion, J and K next and previous plant, U uncertain, S same as before, X not a record, Ctrl+Z undo the last decision, I the large Identify window.'}" />
             </StackPanel>
           </ScrollViewer>
         </Border>

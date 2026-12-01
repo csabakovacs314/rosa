@@ -11,24 +11,41 @@ namespace Rosa.Desktop.Views;
 public partial class FieldDayView : UserControl
 {
     private FieldDayViewModel? _vm;
+    private IdentifyWindow? _identify;
 
     public FieldDayView()
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        PlantList.DoubleTapped += OnPlantDoubleTapped;
         DataContextChanged += (_, _) =>
         {
             if (_vm != null)
             {
                 _vm.NameReset -= ResetBox;
+                _vm.PropertyChanged -= OnVmChanged;
             }
 
             _vm = DataContext as FieldDayViewModel;
             if (_vm != null)
             {
                 _vm.NameReset += ResetBox;
+                _vm.PropertyChanged += OnVmChanged;
             }
         };
+    }
+
+    private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(FieldDayViewModel.IdentifyOpen) or nameof(FieldDayViewModel.IsOpen))
+        {
+            if (_vm is { IsOpen: false, IdentifyOpen: true } vm)
+            {
+                vm.IdentifyOpen = false;
+            }
+
+            IdentifyChanged();
+        }
     }
 
     /// <summary>The next plant is up: the name box forgets the last choice and shows this plant's name.</summary>
@@ -46,11 +63,6 @@ public partial class FieldDayView : UserControl
         }, DispatcherPriority.Background);
     }
 
-    /// <summary>
-    /// Keys of the field day screen. In the name box only Enter is taken (it uses the typed name; the box's own list
-    /// keeps Enter while it is open). Elsewhere: Enter uses the name in the box or Pl@ntNet's first suggestion, 1 to 9
-    /// a suggestion, J/K next and previous plant, U uncertain, S same as before, X not a record, Ctrl+Z undo.
-    /// </summary>
     private void OnKey(object? sender, KeyEventArgs e)
     {
         if (_vm is not { } vm || !vm.IsOpen)
@@ -58,70 +70,64 @@ public partial class FieldDayView : UserControl
             return;
         }
 
-        var inText = e.Source is TextBox || (e.Source as Visual)?.FindAncestorOfType<AutoCompleteBox>() != null || e.Source is AutoCompleteBox;
-        if (e.Key == Key.Z && e.KeyModifiers.HasFlag(KeyModifiers.Control) && !inText)
+        if (e.Key == Key.I && e.KeyModifiers == KeyModifiers.None && !FieldKeys.InText(e) && vm.OpenIdentifyCommand.CanExecute(null))
         {
-            vm.UndoCommand.Execute(null);
+            vm.OpenIdentifyCommand.Execute(null);
             e.Handled = true;
             return;
         }
 
-        if (e.KeyModifiers != KeyModifiers.None)
+        FieldKeys.Handle(vm, e, FieldNameBox);
+    }
+
+    /// <summary>Opens and closes the Identify window as the view model asks; the window closing itself tells it back.</summary>
+    private void IdentifyChanged()
+    {
+        if (_vm is not { } vm)
         {
             return;
         }
 
-        if (inText)
+        if (vm.IdentifyOpen && _identify == null)
         {
-            if (e.Key == Key.Enter && !FieldNameBox.IsDropDownOpen && vm.UseCommand.CanExecute(null))
+            var owner = TopLevel.GetTopLevel(this) as Window;
+            _identify = new IdentifyWindow { DataContext = vm };
+            _identify.Place(owner, vm.AppSettings);
+            _identify.Closed += (_, _) =>
             {
-                vm.UseCommand.Execute(null);
-                e.Handled = true;
+                _identify = null;
+                if (_vm is { IdentifyOpen: true } v)
+                {
+                    v.IdentifyOpen = false;
+                }
+
+                Dispatcher.UIThread.Post(() => PlantList.Focus(), DispatcherPriority.Background);
+            };
+            if (owner != null)
+            {
+                _identify.Show(owner);
             }
-
-            return;
+            else
+            {
+                _identify.Show();
+            }
         }
-
-        switch (e.Key)
+        else if (!vm.IdentifyOpen && _identify is { } w)
         {
-            case Key.Enter:
-                if (vm.UseCommand.CanExecute(null))
-                {
-                    vm.UseCommand.Execute(null);
-                }
-                else
-                {
-                    vm.UseSuggestion(1);
-                }
+            _identify = null;
+            w.Close();
+        }
+    }
 
-                e.Handled = true;
-                break;
-            case >= Key.D1 and <= Key.D9:
-                e.Handled = vm.UseSuggestion(e.Key - Key.D0);
-                break;
-            case >= Key.NumPad1 and <= Key.NumPad9:
-                e.Handled = vm.UseSuggestion(e.Key - Key.NumPad0);
-                break;
-            case Key.J:
-                vm.NextCommand.Execute(null);
-                e.Handled = true;
-                break;
-            case Key.K:
-                vm.PreviousCommand.Execute(null);
-                e.Handled = true;
-                break;
-            case Key.U when vm.UncertainCommand.CanExecute(null):
-                vm.UncertainCommand.Execute(null);
-                e.Handled = true;
-                break;
-            case Key.S when vm.SameAsBeforeCommand.CanExecute(null):
-                vm.SameAsBeforeCommand.Execute(null);
-                e.Handled = true;
-                break;
-            case Key.X when vm.SkipCommand.CanExecute(null):
-                vm.SkipCommand.Execute(null);
-                e.Handled = true;
-                break;
+    /// <summary>For tests: the open Identify window.</summary>
+    public IdentifyWindow? Identify => _identify;
+
+    private void OnPlantDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_vm is { } vm && vm.OpenIdentifyCommand.CanExecute(null))
+        {
+            vm.OpenIdentifyCommand.Execute(null);
+            e.Handled = true;
         }
     }
 

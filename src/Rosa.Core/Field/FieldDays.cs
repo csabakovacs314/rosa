@@ -333,6 +333,33 @@ public static class UploadCheck
                 "Upload the original photo file instead, then check again.");
         }
 
+        var steps = CameraSteps(p.CameraMake) +
+            "2. Android, every phone: Settings, Apps, Camera, Permissions, Location: Allow only while using the app, with Precise location on. " +
+            "iPhone: Settings, Privacy and Security, Location Services, Camera, While Using the App, Precise Location on.\n" +
+            "3. Take a new photo outdoors, upload it and check again. A phone timeline or GPX track of the day can still place the photos you already took.";
+        // "Canon EOS R6", not "Canon Canon EOS R6": many cameras repeat the maker in the model
+        var camera = p.CameraModel is { Length: > 0 } model && p.CameraMake is { Length: > 0 } make && model.StartsWith(make, StringComparison.OrdinalIgnoreCase)
+            ? model
+            : string.Join(' ', new[] { p.CameraMake, p.CameraModel }.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct());
+        var which = camera.Length > 0 ? $" ({camera})" : "";
+        if (p.GpsSection == false)
+        {
+            // no GPS section at all: the camera wrote none (an upload that strips the position leaves an empty one)
+            return new Result(false, "The camera did not save a location.",
+                $"{name}{(when != null ? $" (taken {when})" : "")} has camera data{which} but no GPS section at all, so the camera most likely did not record a position. " +
+                "An app that removes the location while uploading usually leaves an empty GPS section behind.\n" + steps);
+        }
+
+        if (p.GpsSection == true)
+        {
+            return new Result(false, "The upload removed the location.",
+                $"{name}{(when != null ? $" (taken {when})" : "")} has camera data{which} and an empty GPS section: the camera saved a position, and the way the photo was uploaded removed it.\n" +
+                "1. iPhone: the share sheet has Options at the top with a Location switch: turn it on. " +
+                "Android: upload with the Google Drive app's + button or from the Files app instead of the Gallery's Share button.\n" +
+                "2. Never send field photos through chat apps or e-mail with reduced size.\n" +
+                "3. Upload one new photo that way and check again.");
+        }
+
         return new Result(false, "This photo arrived without a location.",
             $"{name}{(when != null ? $" (taken {when})" : "")} has camera data but no position: the camera did not record it, or the way it was uploaded removed it.\n" +
             "1. Check that the camera saves the location. Android: the Camera app's settings, often called Location tags or Save location. " +
@@ -340,5 +367,23 @@ public static class UploadCheck
             "2. Try another way of uploading. iPhone: the share sheet has Options at the top with a Location switch. " +
             "Android: uploading from the Google Drive app's + button or from the Files app usually keeps the original file.\n" +
             "3. Take a new photo outdoors and check again. A phone timeline or GPX track of the day can also put the location back.");
+    }
+
+    /// <summary>Where the camera's own location switch is, by maker (the first step of the advice).</summary>
+    public static string CameraSteps(string? make)
+    {
+        var m = (make ?? "").ToLowerInvariant();
+        return m switch
+        {
+            _ when m.Contains("xiaomi") || m.Contains("redmi") || m.Contains("poco") =>
+                "1. Xiaomi, Redmi and POCO: open Camera, the menu at the top right, Settings, and turn on Save location info (it is off when the phone is new).\n",
+            _ when m.Contains("samsung") => "1. Samsung: open Camera, Settings (the gear), and turn on Location tags.\n",
+            _ when m.Contains("google") => "1. Google Pixel: open Camera, Settings, and turn on Save location.\n",
+            _ when m.Contains("apple") => "1. iPhone: the Camera app has no switch of its own; the location permission below decides.\n",
+            _ when m.Contains("huawei") || m.Contains("honor") => "1. Huawei and Honor: open Camera, Settings, and turn on GPS tag.\n",
+            _ when m.Contains("oneplus") || m.Contains("oppo") || m.Contains("realme") => "1. OnePlus, OPPO and realme: open Camera, Settings, and turn on Location (or Save location).\n",
+            _ when m.Contains("motorola") => "1. Motorola: open Camera, Settings, and turn on Save location.\n",
+            _ => "1. Open the Camera app's settings and turn on the location setting (often called Location tags, Save location or GPS tag).\n",
+        };
     }
 }

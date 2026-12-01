@@ -80,6 +80,13 @@ public sealed partial class PhotoRecord
     public DateTime? ModifiedLocal { get; set; }
     public string? CameraMake { get; set; }
     public string? CameraModel { get; set; }
+
+    /// <summary>
+    /// 0.16.1: whether the file has a GPS section at all, read from the file and not stored in the library (null when not
+    /// read). A camera that saves no location writes none; an app that removes the location on upload usually leaves
+    /// an empty one.
+    /// </summary>
+    public bool? GpsSection { get; set; }
     public string? LensModel { get; set; }
     public string? Software { get; set; }
     public string? CreatorTool { get; set; }

@@ -429,7 +429,7 @@ public class Features0150Tests
             fd.ShowDialog();
             await fd.CheckFileAsync(Path.Combine(Ui.Samples, "camera_no_gps.jpg"));
             Assert.False(fd.UploadOk);
-            Assert.Equal("This photo arrived without a location.", fd.UploadHeadline);
+            Assert.Equal("The camera did not save a location.", fd.UploadHeadline);   // 0.16.1: no GPS section at all
             Ui.Pump(10);
             Ui.Shot(w, "154-upload-check.png");
             await fd.CheckFileAsync(phones[0]);

@@ -353,9 +353,9 @@ public class Features0150Tests
 
         var noGps = UploadCheck.Evaluate(new PhotoMetadataReader().Read(Samples.Path_("camera_no_gps.jpg")));
         Assert.False(noGps.Ok);
-        Assert.Equal("This photo arrived without a location.", noGps.Headline);
+        Assert.Equal("The camera did not save a location.", noGps.Headline);   // 0.16.1: no GPS section at all
         Assert.Contains("Location tags", noGps.Detail);
-        Assert.Contains("Options", noGps.Detail);
+        Assert.Contains("Allow only while using the app", noGps.Detail);
 
         var stripped = UploadCheck.Evaluate(new PhotoMetadataReader().Read(Samples.Path_("whatsapp_stripped.jpg")));
         Assert.False(stripped.Ok);

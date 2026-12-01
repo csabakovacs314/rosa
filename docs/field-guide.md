@@ -119,6 +119,18 @@ plant). Setting the organ helps Pl@ntNet. Use **Split here** or **Join with the 
 - An **invasive badge** (icon and text) shows on a name or suggestion that is on a list for this place: the EU
   list, the country's GRIIS list, Ireland's 2013 lists, or your own lists.
 
+**The Identify window** (new in 0.16.1). Press **I**, double-click a plant, or click **Identify...** above its
+photos: a window of its own opens at about 90 % of the screen (it remembers its size and place, and can go to a
+second monitor). It has:
+- your photo large, with zoom (**+**, **-**, **0** to fit) and a loupe (**L**), and the plant's photos with their organs;
+- Pl@ntNet's suggestions as cards: family, common names, the score in percent, the invasive badge for this place,
+  *seen here before* in your own records, *recorded nearby* in GBIF, and the **GBIF species page**;
+- bigger reference pictures: **click one to put it next to your photo**, Esc to end the comparison;
+- the same decisions and keys as the screen (Enter, 1 to 9, U, S, X, Ctrl+Z). **J** and **K** move to the next
+  and previous plant, and the field day screen follows. **Esc** closes the window; your decisions are already saved.
+
+The side panel stays as it is for quick decisions.
+
 **Decide**, with the mouse or the keyboard. You can also type a name in the **Species** box (the plant list
 answers after three letters):
 
@@ -130,8 +142,15 @@ answers after three letters):
 | Not a record | X | Skips it (a duplicate, a habitat photo, a mistake). |
 | Undo | Ctrl+Z | Undoes the last decision. |
 | | J / K | Next / previous plant. |
+| Identify... | I | Opens the large Identify window. |
 
 **Other buttons**
+- **Why?**: next to the yellow line about photos without a location. ROSA reads the first such photo again and
+  says what happened: *the camera did not save a location* (the file has no GPS section at all: the camera's
+  location setting is off) or *the upload removed the location* (an empty GPS section). It gives the steps for
+  the phone that took it: Xiaomi, Redmi and POCO (Camera, menu, Settings, **Save location info**, off on a new
+  phone), Samsung (**Location tags**), Pixel (**Save location**), Huawei, OnePlus, Motorola, iPhone, and the
+  Android location permission for the camera (*Allow only while using the app*, Precise location on).
 - **Place them...**: photos without a location. ROSA selects them in the library, where **Find
   locations** places them from a phone timeline or GPX track of the day, or you place them by hand on the map.
 - **Check for new photos**: adds photos uploaded later to the same folder.
@@ -177,7 +196,8 @@ Open the study in **Maps for papers** (Ctrl+4):
 
 | What you see | What to do |
 |---|---|
-| Photos arrive without a location | Run the upload check (section 1c) and follow its steps. Place the missing ones with **Place them...** or a GPX track. |
+| Photos arrive without a location | Click **Why?** on the field day screen, or run the upload check (section 1c), and follow its steps. Place the missing ones with **Place them...** or a GPX track. |
+| "The species recorded nearby need a location" | No photo of the field day has a location yet, so GBIF cannot be asked. It is not an internet problem. |
 | The zip is not picked up | Wait until the browser shows the download as finished, or use **Choose the zip myself...** |
 | Two plants are joined, or one plant is split | **Split here** / **Join with the plant before**. |
 | "Plant recognition needs your own free Pl@ntNet key" | Settings > Licence and online services. |

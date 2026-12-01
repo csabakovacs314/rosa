@@ -93,6 +93,7 @@ public sealed partial class PhotoMetadataReader
         var ifd0 = dirs.OfType<ExifIfd0Directory>().FirstOrDefault();
         var sub = dirs.OfType<ExifSubIfdDirectory>().FirstOrDefault();
         var gps = dirs.OfType<GpsDirectory>().FirstOrDefault();
+        rec.GpsSection = gps != null;
 
         rec.CameraMake = Clean(ifd0?.GetString(ExifDirectoryBase.TagMake));
         rec.CameraModel = Clean(ifd0?.GetString(ExifDirectoryBase.TagModel));

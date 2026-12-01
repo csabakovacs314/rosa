@@ -1,4 +1,4 @@
-# ROSA 0.16.0
+# ROSA 0.16.1
 
 **ROSA: Real Observations, Spatially Arranged.** In Spanish: *Registro de Observaciones Situadas y Auténticas*.
 "Real" stands for the photo checks, "Observations" for the field work, "Spatially Arranged" for the map and the
@@ -27,7 +27,7 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `ROSA-Setup-0.16.0.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. It
+- `ROSA-Setup-0.16.1.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. It
   first asks for the language (English or Español; the Windows language is offered first) and ROSA starts in it.
   Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from
   Windows Settings > Apps.
@@ -83,6 +83,10 @@ The full guide, for you and for colleagues on their own PCs: **[docs/field-guide
    GBIF, and an invasive badge when the name is listed for the place. Decide with **Use** (Enter or 1 to 9),
    **Uncertain (cf.)** (U), **Same as before** (S) or **Not a record** (X); **Undo** (Ctrl+Z) takes the last
    decision back, J and K move between plants. **Split here** and **Join with the plant before** fix the grouping.
+   **Identify...** (or I, or a double-click on a plant) opens a large window of its own: the photo with zoom and a
+   loupe, Pl@ntNet's suggestions as cards with bigger reference pictures to put next to your photo, the GBIF species
+   page, and the same decisions and keys. Photos without a location have a **Why?** button that says whether the
+   camera saved no location or the upload removed it, with the steps for that phone.
 5. **Add N plants to the study**: one record per named plant with its location, recorder, "cf." for best guesses
    and how the name was found. From there the study goes on to a figure in Maps for papers.
 
@@ -194,6 +198,7 @@ left and Alt+Home bring it back from anywhere. Settings, Appearance: "Open ROSA 
 | Field day screen: stops and plants, identification helper, records with "cf." and how the name was found | Done (0.15.0) |
 | Upload check: does the phone's upload keep the location? | Done (0.15.0) |
 | English and Spanish, chosen in the installer and in Settings; figures and tables in their own language | Done (0.16.0) |
+| Large Identify window with side-by-side comparison; Why? for photos without a location | Done (0.16.1) |
 | Authenticity checks with a "?" explanation each | 14 of 14 (see below) |
 | Evidence inspector (error level, embedded preview, similar files, clone, noise, resampling, JPEG tables) | Done (last four 0.8.0) |
 | Light and dark theme, narrow windows, keyboard on the map | Done (0.5.0) |

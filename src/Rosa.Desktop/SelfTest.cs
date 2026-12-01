@@ -240,6 +240,11 @@ public static class SelfTest
                     Check(zips?.Count == 1 && zpicked.Chosen.Count == picked.Chosen.Count, $"zip download picked up and read ({zpicked.Chosen.Count} photos of the day inside)");
                     var upload = Core.Field.UploadCheck.Evaluate(new Core.Metadata.PhotoMetadataReader().Read(Path.Combine(samples, "phone_dublin.jpg")));
                     Check(upload.Ok, "upload check: a phone photo keeps its location");
+                    if (File.Exists(Path.Combine(samples, "camera_no_gps.jpg")))
+                    {
+                        var none = Core.Field.UploadCheck.Evaluate(new Core.Metadata.PhotoMetadataReader().Read(Path.Combine(samples, "camera_no_gps.jpg")));
+                        Check(none.Headline == "The camera did not save a location.", $"upload check: a camera without GPS: {none.Headline}");
+                    }
                     Check(Core.Field.NameDate.From("PXL_20261121_101233123.jpg") == new DateOnly(2026, 11, 21), "date read from a phone's file name");
                 }
 

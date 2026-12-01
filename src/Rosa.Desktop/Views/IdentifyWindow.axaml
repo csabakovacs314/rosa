@@ -1,0 +1,243 @@
+<Window xmlns:l="using:Rosa.Desktop.Loc"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Rosa.Desktop.ViewModels"
+        xmlns:paz="using:Avalonia.Controls.PanAndZoom"
+        x:Class="Rosa.Desktop.Views.IdentifyWindow"
+        x:DataType="vm:FieldDayViewModel"
+        Title="{Binding IdentifyTitle, Converter={x:Static l:Tr.Ui}}"
+        Icon="avares://Rosa/Assets/app.ico"
+        Width="1400" Height="900" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PageBrush}">
+  <!-- 0.16.1: the Identify window. Left: your photo large (zoom, loupe) or side by side with a reference picture;
+       the photos of the plant with their organs. Right: the decision bar, Pl@ntNet's suggestions as cards, and the
+       place's own lists. Keys as on the field day screen; J and K move the screen behind too. -->
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16,12,16,12" RowSpacing="10">
+
+    <!-- header: which plant, where -->
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <Button x:Name="IdPrevious" Classes="icon" Command="{Binding PreviousCommand}" AutomationProperties.Name="{l:T 'Previous plant'}" ToolTip.Tip="{l:T 'Previous plant (K)'}">
+          <PathIcon Data="{StaticResource IconBack}" />
+        </Button>
+        <Button x:Name="IdNext" Classes="icon" Command="{Binding NextCommand}" AutomationProperties.Name="{l:T 'Next plant'}" ToolTip.Tip="{l:T 'Next plant (J)'}">
+          <PathIcon Data="{StaticResource IconForward}" />
+        </Button>
+      </StackPanel>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <TextBlock x:Name="IdTitle" Text="{Binding IdentifyTitle, Converter={x:Static l:Tr.Ui}}" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock x:Name="IdSub" Text="{Binding IdentifySubText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="13" />
+      </StackPanel>
+      <Button Grid.Column="2" x:Name="IdClose" Classes="cmd" Command="{Binding CloseIdentifyCommand}" VerticalAlignment="Center"
+              ToolTip.Tip="{l:T 'Back to the field day screen (Esc). Your decisions are kept.'}">
+        <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" /><TextBlock Text="{l:T 'Close'}" VerticalAlignment="Center" /></StackPanel>
+      </Button>
+    </Grid>
+
+    <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="14">
+
+      <!-- left: the photo -->
+      <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="{Binding BigPictureName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Classes="secondary" IsVisible="{Binding !IsComparing}" />
+          <TextBlock Text="{l:T 'Your photo and a Pl@ntNet reference side by side'}" VerticalAlignment="Center" FontWeight="SemiBold" IsVisible="{Binding IsComparing}" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+            <Button Classes="icon" Click="OnFit" AutomationProperties.Name="{l:T 'Fit to window'}" ToolTip.Tip="{l:T 'Fit (0)'}"><PathIcon Data="{StaticResource IconFit}" /></Button>
+            <Button Classes="icon" Click="OnZoomIn" AutomationProperties.Name="{l:T 'Zoom in'}" ToolTip.Tip="{l:T 'Zoom in (+)'}"><PathIcon Data="{StaticResource IconAdd}" /></Button>
+            <Button Classes="icon" Click="OnZoomOut" AutomationProperties.Name="{l:T 'Zoom out'}" ToolTip.Tip="{l:T 'Zoom out (-)'}"><PathIcon Data="{StaticResource IconMinus}" /></Button>
+            <ToggleButton x:Name="IdLoupe" Classes="icon" AutomationProperties.Name="{l:T 'Loupe'}" ToolTip.Tip="{l:T 'Loupe: 3 times larger under the pointer (L)'}"><PathIcon Data="{StaticResource IconLoupe}" /></ToggleButton>
+            <Button x:Name="IdEndCompare" Classes="cmd" Command="{Binding CloseCompareCommand}" IsVisible="{Binding IsComparing}" MinHeight="30"
+                    ToolTip.Tip="{l:T 'Back to your photo alone (Esc)'}" Content="{l:T 'End comparison'}" />
+          </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" x:Name="PhotoGrid" ColumnDefinitions="*,0" ColumnSpacing="0">
+          <Border Background="#FF111111" CornerRadius="6" ClipToBounds="True">
+            <Panel x:Name="Stage" ClipToBounds="True">
+              <paz:ZoomBorder x:Name="Zoom" Stretch="Uniform" ZoomSpeed="1.2" ClipToBounds="True" Focusable="True" PanButton="Left" EnableConstrains="False" Background="Transparent">
+                <Panel>
+                  <Image Source="{Binding BigPhoto.Thumbnail}" Stretch="Uniform" IsVisible="{Binding !BigPhoto.HasPreview}" />
+                  <Image x:Name="IdPicture" Source="{Binding BigPhoto.Preview}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
+                         AutomationProperties.Name="{Binding BigPictureName, Converter={x:Static l:Tr.Ui}}" />
+                </Panel>
+              </paz:ZoomBorder>
+              <Canvas IsHitTestVisible="False">
+                <Border x:Name="Loupe" Width="240" Height="240" CornerRadius="120" ClipToBounds="True" BorderBrush="White" BorderThickness="2"
+                        IsVisible="False" BoxShadow="0 4 16 0 #80000000" Background="#FF111111">
+                  <Canvas ClipToBounds="True">
+                    <Image x:Name="LoupeImage" Source="{Binding BigPhoto.Preview}" Stretch="Fill" />
+                  </Canvas>
+                </Border>
+              </Canvas>
+            </Panel>
+          </Border>
+          <Border Grid.Column="1" x:Name="CompareBox" Background="#FF111111" CornerRadius="6" ClipToBounds="True" IsVisible="{Binding IsComparing}" Margin="10,0,0,0">
+            <Grid RowDefinitions="*,Auto">
+              <Image x:Name="CompareImage" Source="{Binding ComparePicture.Image}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
+                     AutomationProperties.Name="{Binding CompareTitle, Converter={x:Static l:Tr.Ui}}" />
+              <Border Grid.Row="1" Background="#CC000000" Padding="10,6">
+                <StackPanel>
+                  <TextBlock Text="{Binding ComparePicture.Caption, Converter={x:Static l:Tr.Ui}}" Foreground="White" FontStyle="Italic" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding ComparePicture.CreditText, Converter={x:Static l:Tr.Ui}}" Foreground="#FFD0D0D0" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <ListBox Grid.Row="2" x:Name="IdPhotoStrip" ItemsSource="{Binding PlantPhotos}" SelectedItem="{Binding SelectedPhoto}" AutomationProperties.Name="{l:T 'Photos of this plant'}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto" Background="Transparent">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:FieldPhotoItem">
+              <StackPanel Spacing="4" Width="184" AutomationProperties.Name="{Binding FileName, Converter={x:Static l:Tr.Ui}}">
+                <Border Width="184" Height="110" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" ToolTip.Tip="{Binding FileName, Converter={x:Static l:Tr.Ui}}">
+                  <Image Source="{Binding Photo.Thumbnail}" Stretch="UniformToFill" />
+                </Border>
+                <ComboBox ItemsSource="{Binding Organs}" SelectedItem="{Binding Organ}" HorizontalAlignment="Stretch" FontSize="12" MinHeight="28"
+                          AutomationProperties.Name="{Binding OrganName, Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{l:T 'What the picture shows: helps Pl@ntNet'}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+
+      <!-- right: decide, with the suggestions -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*">
+        <Border Classes="card" Padding="12">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{l:T 'Species'}" FontWeight="SemiBold" />
+            <AutoCompleteBox x:Name="IdNameBox" Text="{Binding Species, Mode=TwoWay}" Watermark="{l:T 'Scientific name (3 letters search the plant list)'}"
+                             AsyncPopulator="{Binding SpeciesPopulator}" MinimumPrefixLength="3" FilterMode="None" AutomationProperties.Name="{l:T 'Species of this plant'}" FontSize="16" />
+            <TextBlock Text="{Binding CheckText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasCheck}" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+            <WrapPanel>
+              <Button x:Name="IdUse" Classes="cmd accent" Content="{l:T 'Use'}" Command="{Binding UseCommand}" Margin="0,0,6,6" MinWidth="80" ToolTip.Tip="{l:T 'Names this plant and its photos (Enter)'}" />
+              <Button x:Name="IdUncertain" Classes="cmd" Content="{l:T 'Uncertain (cf.)'}" Command="{Binding UncertainCommand}" Margin="0,0,6,6" ToolTip.Tip="{l:T 'A best guess: kept as cf. and listed to check (U)'}" />
+              <Button x:Name="IdSame" Classes="cmd" Content="{l:T 'Same as before'}" Command="{Binding SameAsBeforeCommand}" Margin="0,0,6,6" ToolTip.Tip="{l:T 'The species of the last named plant before this one (S)'}" />
+              <Button x:Name="IdSkip" Classes="cmd" Content="{l:T 'Not a record'}" Command="{Binding SkipCommand}" Margin="0,0,6,6"
+                      ToolTip.Tip="{l:T 'A habitat picture or a blurred one: not added to a study; press again to undo (X)'}" />
+              <Button x:Name="IdUndo" Classes="cmd" Command="{Binding UndoCommand}" Margin="0,0,6,6" ToolTip.Tip="{Binding UndoTip, Converter={x:Static l:Tr.Ui}}" AutomationProperties.Name="{l:T 'Undo the last decision'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconUndo}" Width="14" Height="14" /><TextBlock Text="{l:T 'Undo'}" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+            </WrapPanel>
+            <TextBlock x:Name="IdNote" Text="{Binding Note, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasNote}" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="0,10,0,0">
+          <StackPanel Spacing="12" Margin="0,0,12,0">
+            <StackPanel Spacing="6" IsVisible="{Binding NeedsKey}">
+              <TextBlock Classes="secondary" TextWrapping="Wrap" FontSize="12"
+                         Text="{l:T 'Plant recognition needs your own free Pl@ntNet key (500 identifications a day). Paste it in Settings, Licence and online services.'}" />
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding HasKey}">
+              <Button x:Name="IdAsk" Classes="cmd" Command="{Binding IdentifyCommand}" AutomationProperties.Name="{l:T 'Ask Pl@ntNet about all photos of this plant'}"
+                      ToolTip.Tip="{l:T 'Sends smaller copies without location or camera data, with the organ each shows. Uses 1 identification for up to 5 photos.'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconLeaf}" /><TextBlock Text="{l:T 'Ask Pl@ntNet (all photos of this plant)'}" VerticalAlignment="Center" /></StackPanel>
+              </Button>
+              <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding RemainingText, Converter={x:Static l:Tr.Ui}}" />
+            </Grid>
+            <ProgressBar IsIndeterminate="True" Height="4" MinHeight="4" IsVisible="{Binding IsIdentifying}" AutomationProperties.Name="{l:T 'Waiting for Pl@ntNet'}" />
+            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasIdentifyPlaceNote}" Text="{Binding IdentifyPlaceNote, Converter={x:Static l:Tr.Ui}}" />
+
+            <ItemsControl x:Name="IdCards" ItemsSource="{Binding Suggestions}" IsVisible="{Binding HasSuggestions}" AutomationProperties.Name="{l:T 'Pl@ntNet suggestions'}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HelpSuggestion">
+                  <Border Classes="card" Padding="12" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
+                    <StackPanel Spacing="6">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                        <Border Width="26" Height="26" CornerRadius="4" Background="{DynamicResource ControlSurfaceBrush}" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Press this number to use it'}">
+                          <TextBlock Text="{Binding KeyText, Converter={x:Static l:Tr.Ui}}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                          <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontStyle="Italic" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding PercentText, Converter={x:Static l:Tr.Ui}}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Top" />
+                        <Button Grid.Column="3" Classes="cmd accent" Content="{l:T 'Use'}" MinHeight="30" Padding="12,0" Command="{Binding UseCommand}"
+                                AutomationProperties.Name="{Binding UseName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Top" />
+                      </Grid>
+                      <Border Background="{DynamicResource ErrorCardBrush}" BorderBrush="{DynamicResource ErrorCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                              HorizontalAlignment="Left" IsVisible="{Binding HasListed}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                          <PathIcon Data="{StaticResource IconShield}" Width="12" Height="12" Foreground="{DynamicResource ErrorTextBrush}" />
+                          <TextBlock Grid.Column="1" Text="{Binding ListedText, Converter={x:Static l:Tr.Ui}}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap" />
+                        </Grid>
+                      </Border>
+                      <TextBlock Text="{Binding SeenText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasSeen}" FontSize="12" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding NearbyText, Converter={x:Static l:Tr.Ui}}" IsVisible="{Binding HasNearby}" FontSize="12" Classes="secondary" TextWrapping="Wrap" />
+                      <ItemsControl ItemsSource="{Binding Large}" IsVisible="{Binding HasLarge}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:RefPicture">
+                            <Button Background="Transparent" BorderThickness="2" Padding="2" Margin="0,0,6,6" Cursor="Hand" Command="{Binding $parent[Window].((vm:FieldDayViewModel)DataContext).CompareCommand}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding AccessibleName, Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{Binding Caption, Converter={x:Static l:Tr.Ui}}">
+                              <StackPanel Width="132" Spacing="2">
+                                <Border Width="132" Height="132" CornerRadius="4" ClipToBounds="True">
+                                  <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                                </Border>
+                                <TextBlock Text="{Binding Organ, Converter={x:Static l:Tr.Ui}}" FontSize="11" Classes="secondary" HorizontalAlignment="Center" />
+                              </StackPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="{l:T 'Click a picture to compare it with your photo.'}" FontSize="11" Classes="secondary" IsVisible="{Binding HasLarge}" />
+                      <Button Classes="cmd" Command="{Binding OpenGbifCommand}" IsVisible="{Binding HasGbif}" HorizontalAlignment="Left" MinHeight="28"
+                              AutomationProperties.Name="{Binding GbifName, Converter={x:Static l:Tr.Ui}}" ToolTip.Tip="{l:T 'Opens the species page on gbif.org in your browser'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconOpen}" Width="12" Height="12" /><TextBlock Text="{l:T 'GBIF species page'}" VerticalAlignment="Center" /></StackPanel>
+                      </Button>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" IsVisible="{Binding HasSeenHere}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{l:T 'Seen here before (your records)'}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding SeenHere}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HelpSpecies">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontStyle="Italic" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Use'}" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" IsVisible="{Binding HasNearby}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{l:T 'Recorded within 2 km (GBIF)'}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Nearby}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HelpSpecies">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="0,2" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name, Converter={x:Static l:Tr.Ui}}" FontStyle="Italic" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="cmd" Content="{l:T 'Use'}" MinHeight="28" Padding="10,0" Command="{Binding UseCommand}" AutomationProperties.Name="{Binding UseName, Converter={x:Static l:Tr.Ui}}" VerticalAlignment="Center" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <TextBlock Grid.Row="2" Classes="secondary" FontSize="12" TextWrapping="Wrap"
+               Text="{l:T 'Suggestions only: you decide. Keys: Enter use, 1 to 9 a Pl@ntNet suggestion, J and K next and previous plant, U uncertain, S same as before, X not a record, Ctrl+Z undo, + and - zoom, L loupe, Esc close.'}" />
+  </Grid>
+</Window>

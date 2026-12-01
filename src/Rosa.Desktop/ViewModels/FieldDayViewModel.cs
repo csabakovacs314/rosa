@@ -160,6 +160,48 @@ public sealed partial class HelpSuggestion : ObservableObject
     public string PicturesCredit => Suggestion.Images.Count > 0 ? "Reference pictures: Pl@ntNet" + (Suggestion.Images[0].Credit is { Length: > 0 } c ? ", " + c : "") : "";
 
     public void PicturesChanged() => OnPropertyChanged(nameof(HasPictures));
+
+    /// <summary>0.16.1: bigger reference pictures for the Identify window, with the organ each shows.</summary>
+    public ObservableCollection<RefPicture> Large { get; } = new();
+
+    public bool HasLarge => Large.Count > 0;
+    internal bool LargeAsked { get; set; }
+
+    public void LargeChanged() => OnPropertyChanged(nameof(HasLarge));
+
+    /// <summary>The species page on GBIF, when Pl@ntNet gave its GBIF number.</summary>
+    public string? GbifUrl => Suggestion.GbifId is { } id ? $"https://www.gbif.org/species/{id}" : null;
+
+    public bool HasGbif => GbifUrl != null;
+
+    /// <summary>0.16.1: "Seen here before: 2 of your records" when one of your records near the plant has this name.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSeen))]
+    private string _seenText = "";
+
+    public bool HasSeen => SeenText.Length > 0;
+    public IRelayCommand? OpenGbifCommand { get; set; }
+    public string GbifName => $"Open the GBIF page of {Name}";
+}
+
+/// <summary>0.16.1: a reference picture of a Pl@ntNet suggestion, shown in the Identify window.</summary>
+public sealed class RefPicture
+{
+    public RefPicture(Bitmap image, string suggestion, string? organ, string? credit)
+    {
+        Image = image;
+        Suggestion = suggestion;
+        Organ = organ ?? "";
+        Credit = credit ?? "";
+    }
+
+    public Bitmap Image { get; }
+    public string Suggestion { get; }
+    public string Organ { get; }
+    public string Credit { get; }
+    public string Caption => Organ.Length > 0 ? $"{Suggestion}, {Organ}" : Suggestion;
+    public string CreditText => Credit.Length > 0 ? $"Pl@ntNet, {Credit}" : "Pl@ntNet";
+    public string AccessibleName => $"Reference picture of {Suggestion}{(Organ.Length > 0 ? ", " + Organ : "")}: compare with your photo";
 }
 
 /// <summary>A species from the user's own records or from GBIF, for the helper.</summary>
@@ -275,7 +317,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedTitle), nameof(CanSplit), nameof(CanJoin))]
     [NotifyCanExecuteChangedFor(nameof(UseCommand), nameof(UncertainCommand), nameof(SameAsBeforeCommand), nameof(SkipCommand), nameof(IdentifyCommand),
-        nameof(JoinWithBeforeCommand), nameof(SplitHereCommand))]
+        nameof(JoinWithBeforeCommand), nameof(SplitHereCommand), nameof(OpenIdentifyCommand))]
     private PlantItem? _selected;
 
     [ObservableProperty]
@@ -360,8 +402,50 @@ public sealed partial class FieldDayViewModel : ObservableObject
     public bool HasUnlocated => Unlocated > 0;
 
     public string UnlocatedText => Unlocated == 1
-        ? "1 photo has no location. Add a phone timeline or GPX track of the day to place it."
-        : $"{Unlocated} photos have no location. Add a phone timeline or GPX track of the day to place them.";
+        ? "1 photo has no location. Why? tells what happened; a phone timeline or GPX track of the day can place it."
+        : $"{Unlocated} photos have no location. Why? tells what happened; a phone timeline or GPX track of the day can place them.";
+
+    /// <summary>0.16.1: what the file of the first photo without a location says (camera off, or removed on upload).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWhy))]
+    private string _whyHeadline = "";
+
+    [ObservableProperty]
+    private string _whyDetail = "";
+
+    public bool HasWhy => WhyHeadline.Length > 0;
+
+    [RelayCommand]
+    private async Task WhyNoLocationAsync()
+    {
+        var first = Plants.SelectMany(p => p.Photos).FirstOrDefault(p => !p.HasLocation);
+        if (first?.Photo.Record.FilePath is not { Length: > 0 } path || !File.Exists(path))
+        {
+            WhyHeadline = "The photo file is not on this PC.";
+            WhyDetail = "ROSA needs the photo file to see what the camera saved. Check for new photos, or open the folder of the field day.";
+            return;
+        }
+
+        try
+        {
+            var rec = await Task.Run(() => new Rosa.Core.Metadata.PhotoMetadataReader().Read(path));
+            var r = UploadCheck.Evaluate(rec);
+            WhyHeadline = r.Headline;
+            WhyDetail = r.Detail;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            WhyHeadline = "The photo file could not be read.";
+            WhyDetail = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void CloseWhy()
+    {
+        WhyHeadline = "";
+        WhyDetail = "";
+    }
 
     public string SubText => Day is not { } d ? "" :
         $"{Plants.Count} {(Plants.Count == 1 ? "plant" : "plants")} at {Plants.Select(p => p.Stop).Distinct().Count()} {(Plants.Select(p => p.Stop).Distinct().Count() == 1 ? "stop" : "stops")} · " +
@@ -413,6 +497,9 @@ public sealed partial class FieldDayViewModel : ObservableObject
         ShowNearby();
         Note = "";
         _undo = null;
+        WhyHeadline = "";
+        WhyDetail = "";
+        IdentifyOpen = false;
         IsOpen = true;
         Selected = Plants.FirstOrDefault(p => p.NoName) ?? Plants.FirstOrDefault();
         RenderMap();
@@ -533,6 +620,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
     partial void OnSelectedChanged(PlantItem? value)
     {
         _cts?.Cancel();
+        IdentifyPlantChanged();
         PlantPhotos.Clear();
         if (value != null)
         {
@@ -547,6 +635,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
         NameReset?.Invoke();
         ShowSuggestions();
         ShowSeenHere();
+        MarkSeen();
         UpdateListed();
         OnPropertyChanged(nameof(CanIdentify));
         if (MapOnPlant)
@@ -670,10 +759,20 @@ public sealed partial class FieldDayViewModel : ObservableObject
                 var nearText = near == null ? null : near.Records == 1 ? $"1 published record within {FieldHelp.NearbyKm:0} km" : $"{near.Records} published records within {FieldHelp.NearbyKm:0} km";
                 var item = new HelpSuggestion(s, ++key, nearText, listed, invasive,
                     new RelayCommand(() => Decide(suggestion.Name, $"Pl@ntNet {suggestion.Percent} %", uncertain: false, SpeciesSource.PlantNet, suggestion.Score)));
+                if (item.GbifUrl is { } url)
+                {
+                    item.OpenGbifCommand = new RelayCommand(() => _main.Ui.OpenUrl(url));
+                }
+
                 Suggestions.Add(item);
                 if (key <= 3)
                 {
                     Track(LoadPicturesAsync(item));
+                }
+
+                if (IdentifyOpen && key <= 5)
+                {
+                    Track(LoadLargeAsync(item));
                 }
             }
         }
@@ -765,6 +864,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
             {
                 Note = message ?? (Suggestions.Count == 0 ? "" : "");
                 ShowSuggestions();
+                MarkSeen();
                 if (message == null && Suggestions.Count > 0)
                 {
                     Note = $"Pl@ntNet looked at {photos.Count} {(photos.Count == 1 ? "picture" : "pictures")} together. Press 1 to {Math.Min(9, Suggestions.Count)} to use a suggestion.";
@@ -1395,7 +1495,8 @@ public sealed partial class FieldDayViewModel : ObservableObject
         }
 
         var nearbyOk = day.Nearby.Count > 0;
-        if (!nearbyOk && FieldHelp.Centre(Plants.SelectMany(p => p.Photos).Select(p => p.Photo.Record)) is { } c)
+        var place = FieldHelp.Centre(Plants.SelectMany(p => p.Photos).Select(p => p.Photo.Record));
+        if (!nearbyOk && place is { } c)
         {
             try
             {
@@ -1421,6 +1522,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
                 {
                     ShowNearby();
                     ShowSuggestions();
+                    MarkSeen();
                 }
             }
             catch (GbifException)
@@ -1431,6 +1533,15 @@ public sealed partial class FieldDayViewModel : ObservableObject
             {
                 return;
             }
+        }
+
+        if (Day == day && place == null && !nearbyOk)
+        {
+            // 0.16.1: no photo has a location, so there is nothing to fetch: not an internet problem
+            OfflineText = tilesOk
+                ? "The species recorded nearby need a location, and no photo of this field day has one yet."
+                : "The species recorded nearby need a location, and no photo of this field day has one yet. Part of the street map could not be fetched; the plain offline map stands in.";
+            return;
         }
 
         if (Day == day)

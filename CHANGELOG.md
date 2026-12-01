@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.16.1 (1 Dec 2026): a large Identify window, and why photos have no location
+
+- **The Identify window.** On the field day screen, **I**, a double-click on a plant or **Identify...** opens a
+  window of its own at about 90 % of the screen (its size and place are remembered, so it can live on a second
+  monitor). Your photo large with zoom and a loupe; the plant's photos with their organs; Pl@ntNet's suggestions as
+  cards with family, common names, the score in percent, the invasive badge for the place, *seen here before* in
+  your records, *recorded nearby* in GBIF and a button for the GBIF species page; up to six bigger reference
+  pictures per suggestion, and **a click puts one next to your photo** to compare. The decision bar and keys are the
+  same as on the screen (Enter, 1 to 9, U, S, X, Ctrl+Z, plus +, -, 0, L and Esc); J and K move through the plants
+  and the screen behind follows. The side panel stays for quick decisions.
+- **Why? for photos without a location.** The yellow line has a **Why?** button: ROSA reads the first photo again
+  and tells whether *the camera did not save a location* (no GPS section in the file at all) or *the upload removed
+  it* (an empty one), with the steps for the phone that took it: Xiaomi, Redmi and POCO (Save location info, off on
+  a new phone), Samsung, Pixel, Huawei, OnePlus, Motorola, iPhone, and the Android camera permission. The upload
+  check on the Field days dialog gives the same answer.
+- **Fixed:** a field day where no photo has a location said the species nearby "could not be fetched (no
+  internet)". It now says they need a location, and that no photo of the day has one yet.
+- The camera name is no longer doubled ("Canon EOS R6", not "Canon Canon EOS R6").
+- Everything new is in Spanish too, and the guides (field-guide.md, guia-de-campo.md) describe both.
+- Tests: core (the GPS section, the advice for each phone maker, Spanish), UI (the window opens with I and the
+  button, compares a reference picture, decides with 1, moves with J and K, undoes, closes with Esc and remembers
+  its size, closes with the field day; Why? on a camera photo without GPS; the Spanish walk now includes the window).
+
 ## 0.16.0 (30 Nov 2026): ROSA in Spanish, a new name for the letters, an Undo button
 
 - **A new meaning for ROSA: Real Observations, Spatially Arranged.** In Spanish: *Registro de Observaciones

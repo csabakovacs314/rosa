@@ -9,6 +9,14 @@ public sealed class AppSettings
     public double? WindowY { get; set; }
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
+
+    /// <summary>0.16.1: where the Identify window was, and its size (null: about 90 % of the screen, centred).</summary>
+    public double? IdentifyX { get; set; }
+
+    public double? IdentifyY { get; set; }
+    public double? IdentifyWidth { get; set; }
+    public double? IdentifyHeight { get; set; }
+    public bool IdentifyMaximized { get; set; }
     public bool Maximized { get; set; }
     public bool MapView { get; set; }
     public string? Filter { get; set; }
