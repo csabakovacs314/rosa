@@ -19,34 +19,54 @@ una publicación en inglés, y al revés. Los archivos Darwin Core siempre van e
 
 ## 1. Una sola vez, antes de la primera jornada de campo
 
-**a. La cámara del teléfono debe guardar la ubicación.**
-- Android: en la configuración de la app Cámara, suele llamarse *Etiquetas de ubicación* o *Guardar ubicación*.
-- iPhone: Configuración > Privacidad y seguridad > Localización > Cámara > *Cuando se use la app*.
+**a. La cámara del teléfono debe guardar la ubicación.** Revísalo en la propia cámara y después en los permisos
+del teléfono:
+- Xiaomi, Redmi y POCO: Cámara > menú arriba a la derecha > Configuración > **Guardar información de ubicación**.
+  Viene **desactivado** en un teléfono nuevo.
+- Samsung: Cámara > Configuración (el engranaje) > **Etiquetas de ubicación**. Google Pixel: Cámara > Configuración >
+  **Guardar ubicación**.
+- Cualquier Android: Configuración > Aplicaciones > Cámara > Permisos > Ubicación: *Permitir solo mientras se usa la
+  app*, con *Ubicación precisa* activada.
+- iPhone: Configuración > Privacidad y seguridad > Localización > Cámara > *Cuando se use la app*, con *Ubicación
+  exacta* activada.
 
-**b. Decide cómo llegan las fotos al equipo.** Cualquiera de estas formas funciona:
+Para asegurarte, toma una foto al aire libre y abre sus detalles en la Galería del teléfono: debe aparecer un lugar
+o un pequeño mapa.
 
-| Forma | Qué hace ROSA |
-|---|---|
-| Google Drive, con *Google Drive para computadoras* instalado | Encuentra Drive por su nombre y lee la carpeta directamente. Es la mejor opción. |
-| Google Drive, sin Google Drive para computadoras | **Descargar desde Drive** abre drive.google.com. Tú descargas la carpeta y ROSA toma el zip de Descargas por sí sola. |
-| OneDrive, Dropbox, iCloud para Windows | Encuentra sus carpetas por nombre. Los zip descargados desde sus sitios web funcionan con **Archivo zip...** |
-| Cable USB o tarjeta SD | Un teléfono o una cámara que aparece con una carpeta DCIM se ofrece por su nombre. |
-| Cualquier carpeta | **Carpeta de este equipo...** |
-| Una foto o unas pocas | **Una o más fotos...** |
+**b. Decide cómo llegan las fotos al equipo.** La ubicación va dentro de cada archivo de foto. Se conserva cuando el
+archivo se copia tal cual, y se pierde cuando una app hace una "copia para compartir". Estas formas la conservan:
 
-Google Fotos no se admite a propósito: las fotos que se descargan con su interfaz para apps pierden la ubicación.
+| Forma | Qué tan segura | Cómo funciona con ROSA |
+|---|---|---|
+| **Cable USB** | La más segura (cerca del 99 %) | Conecta el teléfono, elige *Transferencia de archivos* en él, copia *Almacenamiento interno > DCIM > Camera* a una carpeta del equipo y luego usa **Carpeta de este equipo...** Un teléfono que aparece con una carpeta DCIM también se ofrece por su nombre. |
+| **Google Fotos**, descargando en el navegador | Muy buena (cerca del 90 %), la más fácil | El teléfono hace la copia de seguridad solo (Google Fotos > Configuración > Copia de seguridad, *Calidad original*). En ROSA, **Descargar desde Google Fotos** abre photos.google.com: selecciona las fotos del día (clic en la primera, Mayús+clic en la última) y pulsa **Mayús+D**. ROSA toma el zip de Descargas por sí sola. Una sola foto se descarga como archivo, no como zip: usa **Una o más fotos...** para ella. |
+| **Google Drive** | Buena (cerca del 70 %): compruébalo una vez | Sube con **+ > Subir** de la app Drive, eligiendo las fotos en *Almacenamiento interno > DCIM > Camera*. Con *Google Drive para computadoras*, ROSA lee la carpeta directamente; sin él, **Descargar desde Drive** funciona como Google Fotos. |
+| **Syncthing**, por el Wi-Fi de casa | Muy buena (cerca del 95 %), automática, sin nube | Syncthing-Fork en el teléfono y Syncthing en el equipo copian solos la carpeta Camera (configúrala como *Solo enviar*) a una carpeta del equipo. Elige esa carpeta una vez; después, **Buscar fotos nuevas**. En Xiaomi, pon el ahorro de batería de la app en *Sin restricciones*. |
+| OneDrive, Dropbox, iCloud para Windows | Varía: compruébalo una vez | ROSA encuentra sus carpetas por nombre, y sus zip descargados funcionan con **Archivo zip...** Las fotos de iPhone en iCloud conservan la ubicación. |
+| Cualquier carpeta, o unos pocos archivos | | **Carpeta de este equipo...**, **Una o más fotos...** |
 
-**c. Haz la comprobación de subida, una vez por cada teléfono.** Los teléfonos y las apps para subir fotos no son
-iguales: unas conservan la ubicación y otras la eliminan. Toma una foto al aire libre, súbela como lo harás en las
-jornadas de campo y luego, en ROSA, abre **Jornadas de campo > Comprobar una foto subida...** y elige esa foto.
+**Estas formas eliminan la ubicación; evítalas para las fotos de campo:**
+- **Compartir** desde la Galería del teléfono con su opción de privacidad activada (Xiaomi, Redmi y POCO: *Eliminar
+  información de ubicación* en la pantalla de compartir; Samsung tiene una opción parecida);
+- las apps de chat (WhatsApp, Messenger, Telegram) y el correo con "reducir tamaño";
+- la *subida automática de la cámara* de OneDrive o Dropbox en Android (se informa de fotos que llegan sin ubicación);
+- los programas que obtienen las fotos de Google Fotos con su interfaz para apps. Por eso ROSA usa la descarga en el
+  navegador para Google Fotos.
+
+**c. Haz la comprobación de subida, una vez por cada teléfono y forma.** Toma una foto al aire libre, envíala al
+equipo como lo harás en las jornadas de campo y luego, en ROSA, abre **Jornadas de campo > Comprobar una foto
+subida...** y elige esa foto. ROSA lee el archivo y dice:
 - *"Tu forma de subirlas conserva la ubicación. Todo listo."*: ya está.
-- *"Esta foto llegó sin ubicación."*: sigue los pasos numerados que muestra ROSA. En iPhone, la hoja para compartir
-  tiene **Opciones** arriba, con un interruptor de **Ubicación**. En Android, subir con el botón **+** de la app
-  Google Drive o desde la app Archivos suele conservar el archivo original.
-- *"Esta foto no tiene ningún dato de cámara."*: pasó por una app de chat (WhatsApp, Messenger) o se guardó como
-  copia. Sube el archivo original.
+- *"La cámara no guardó la ubicación."*: la foto no tiene ninguna sección de ubicación. Activa la opción de la cámara
+  (paso a). ROSA nombra la opción según la marca del teléfono.
+- *"Al compartirla se eliminaron la ubicación y los datos del teléfono."*: la opción de privacidad de la Galería al
+  compartir está activada. Desactívala, o usa un cable USB o Google Fotos.
+- *"Al subirla se eliminó la ubicación."*: la cámara la guardó y la forma de subirla la eliminó. Prueba otra forma de
+  la tabla.
+- *"Esta foto no tiene ningún dato de cámara."*: pasó por una app de chat o se guardó como copia. Envía el original.
 
-Nunca envíes fotos de campo por apps de chat ni por correo con "reducir tamaño": eso elimina la ubicación y la hora.
+Las mismas respuestas aparecen en la pantalla de una jornada con **¿Por qué?**, junto a la línea de las fotos sin
+ubicación.
 
 **d. Reconocimiento de plantas (opcional, gratuito).** Consigue una clave de Pl@ntNet en my.plantnet.org
 (500 identificaciones al día, una cuenta gratuita por persona). Pégala en
@@ -72,7 +92,8 @@ más pequeña de la imagen, sin ningún metadato: sin ubicación, fecha ni datos
   planta, sepáralas después con **Separar aquí**.
 - **GPS.** Al aire libre, dale a la cámara unos segundos después de abrirla, para que la primera foto tenga buena
   posición. No hace falta señal móvil: el teléfono registra la posición igualmente.
-- **Sube las fotos después**, con wifi y como originales.
+- **Sube las fotos después**, con wifi y como originales: copia de seguridad en Google Fotos, o cópialas con un
+  cable USB en casa (sección 1b). No las compartas desde la Galería ni por una app de chat.
 
 ---
 
@@ -85,6 +106,8 @@ más pequeña de la imagen, sin ningún metadato: sin ubicación, fecha ni datos
    dejaste). Debajo, en **Una nueva jornada de campo: ¿dónde están las fotos?**, elige una de estas opciones:
    - un lugar que ROSA encontró (Google Drive, OneDrive, Dropbox, iCloud, un teléfono o una tarjeta SD),
    - **Carpeta de este equipo...**, **Una o más fotos...**, **Archivo zip...** o **Fotos que ya están en ROSA**,
+   - **Descargar desde Google Fotos**: selecciona las fotos del día en el navegador, pulsa Mayús+D y espera; ROSA
+     toma el zip por sí sola,
    - **Descargar desde Drive**: descarga la carpeta de la jornada en el navegador y espera. Las carpetas grandes
      llegan en varios zip, y ROSA toma todas las partes cuando el navegador termina. Si tu navegador guarda las
      descargas en otro lugar, usa **Elegir el zip yo mismo...**
@@ -227,6 +250,8 @@ cada parte o todo. Siempre dice antes qué pasará. Tus archivos de fotos en otr
 |---|---|
 | Las fotos llegan sin ubicación | Haz clic en **¿Por qué?** en la pantalla de la jornada, o haz la comprobación de subida (sección 1c), y sigue sus pasos. Ubica las que faltan con **Ubicarlas...** o un recorrido GPX. |
 | "Al compartirla se eliminaron la ubicación y los datos del teléfono" | La opción de privacidad del teléfono al compartir está activada. Xiaomi, Redmi y POCO: en la pantalla de compartir de la Galería, desactiva **Eliminar información de ubicación**. O copia las fotos con un cable USB (Transferencia de archivos, DCIM, Camera), o súbelas desde la app Drive con **+** y **Subir**. |
+| "La cámara no guardó la ubicación" | Activa la opción de ubicación de la cámara (sección 1a). Las fotos ya tomadas pueden ubicarse con una cronología del teléfono o un recorrido GPX: **Ubicarlas...** |
+| "Al subirla se eliminó la ubicación" | Usa un cable USB o Google Fotos (sección 1b) y vuelve a comprobar una foto. |
 | "Las especies registradas cerca necesitan una ubicación" | Ninguna foto de la jornada tiene ubicación todavía, así que no se puede consultar a GBIF. No es un problema de internet. |
 | No se toma el zip | Espera a que el navegador marque la descarga como terminada, o usa **Elegir el zip yo mismo...** |
 | Dos plantas quedaron juntas, o una planta quedó separada | **Separar aquí** / **Unir con la planta anterior**. |

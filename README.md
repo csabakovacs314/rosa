@@ -67,14 +67,21 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 The full guide, for you and for colleagues on their own PCs: **[docs/field-guide.md](docs/field-guide.md)**
 (Spanish: **[docs/guia-de-campo.md](docs/guia-de-campo.md)**).
 
-1. **Once:** let the phone camera save the location, then run the **upload check** for each phone: take one photo
-   outdoors, upload it the way you will on field days, and in ROSA open **Field days > Check one uploaded
-   photo...**. ROSA says whether the location survived and, if not, what to change on Android or iPhone. Add your
-   free Pl@ntNet key in Settings > Licence and online services.
+1. **Once:** let the phone camera save the location (on Xiaomi, Redmi and POCO: Camera > Settings > *Save location
+   info*, off on a new phone), choose how photos reach the PC, then run the **upload check**: take one photo
+   outdoors, send it the way you will on field days, and in ROSA open **Field days > Check one uploaded photo...**.
+   ROSA says whether the location survived and, if not, what to change. Add your free Pl@ntNet key in Settings >
+   Licence and online services.
+
+   **Ways that keep the location:** a USB cable (the safest), Google Photos downloaded in the browser (the easiest:
+   **Download from Google Photos**), the Drive app's **+ > Upload**, or Syncthing over the home Wi-Fi. **Ways that
+   remove it:** Share from the Gallery with its privacy option on, chat apps, e-mail with reduced size, and the
+   automatic camera upload of OneDrive or Dropbox on Android. Details in the field guide, section 1b.
 2. **In the field:** several photos of each plant close together (habit, leaf, flower, fruit). Photos within
    3 minutes and 20 m become one plant; a gap of 45 minutes or 500 m starts a new stop.
 3. **Bring them in:** **Home > Open field days** (or Ctrl+K, "Field days"). Choose where the photos are (a place
-   ROSA found by name, a folder, a zip, the library, or **Download from Drive** for PCs without Drive for desktop),
+   ROSA found by name, a folder, a few photos, a zip, the library, **Download from Google Photos**, or **Download
+   from Drive** for PCs without Drive for desktop),
    which day, dates or area, a name and the recorder, then **Copy and scan**. The photos are copied unchanged into
    `Field days\<date> <place>`, with the map of the day and the GBIF species of the area, so the rest also works
    without internet.

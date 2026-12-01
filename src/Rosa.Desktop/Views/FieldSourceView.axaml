@@ -66,7 +66,7 @@
                           ToolTip.Tip="{l:T 'One photo or a few: for example one copied from the phone later, or sent by a colleague'}">
                     <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconImage}" /><TextBlock Text="{l:T 'One or more photos...'}" VerticalAlignment="Center" /></StackPanel>
                   </Button>
-                  <Button x:Name="PickFieldZip" Classes="cmd" Command="{Binding PickZipCommand}" Margin="0,0,8,8" ToolTip.Tip="{l:T 'A zip downloaded from Google Drive, OneDrive, Dropbox or iCloud (all parts of a split download are taken)'}">
+                  <Button x:Name="PickFieldZip" Classes="cmd" Command="{Binding PickZipCommand}" Margin="0,0,8,8" ToolTip.Tip="{l:T 'A zip downloaded from Google Photos, Google Drive, OneDrive, Dropbox or iCloud (all parts of a split download are taken)'}">
                     <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconOpen}" /><TextBlock Text="{l:T 'Zip file...'}" VerticalAlignment="Center" /></StackPanel>
                   </Button>
                   <Button x:Name="FieldFromLibrary" Classes="cmd" Command="{Binding ChooseLibraryCommand}" Margin="0,0,8,8" ToolTip.Tip="{l:T 'Photos you added to the library before (the 0.14 inbox)'}">
@@ -86,6 +86,27 @@
                     </Button>
                     <Button Classes="cmd" Content="{l:T 'About Drive for desktop'}" Command="{Binding OpenDriveForDesktopCommand}" IsVisible="{Binding !HasDriveForDesktop}"
                             ToolTip.Tip="{l:T 'Google’s free PC app shows Drive as a drive letter; ROSA then reads the folder directly, without downloading zips'}" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- 0.16.5: how to get photos here with their location, best ways first -->
+              <Border Classes="card" Padding="14" x:Name="TransferHelp">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{l:T 'Getting the photos to this PC, with their location'}" FontWeight="SemiBold" />
+                  <StackPanel Spacing="6">
+                    <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="{l:T 'USB cable, the safest.'}" /><Run Text=" " /><Run Text="{l:T 'Set the phone to File transfer, copy Internal storage, DCIM, Camera to a folder, then use Folder on this PC.'}" /></TextBlock>
+                    <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="{l:T 'Google Photos, the easiest.'}" /><Run Text=" " /><Run Text="{l:T 'The phone backs up by itself (choose Original quality). Download from Google Photos opens it in the browser; select the day’s photos and press Shift+D. ROSA takes the zip. Downloads in the browser keep the location.'}" /></TextBlock>
+                    <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="{l:T 'Google Drive.'}" /><Run Text=" " /><Run Text="{l:T 'Upload with the Drive app’s + and Upload, not with Share from the Gallery. Check one photo the first time.'}" /></TextBlock>
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextBrush}"><Run FontWeight="SemiBold" Text="{l:T 'These remove the location:'}" /><Run Text=" " /><Run Text="{l:T 'Share from the Gallery with its privacy option on, chat apps (WhatsApp, Messenger), e-mail with reduced size, and the automatic camera upload of OneDrive or Dropbox on Android.'}" /></TextBlock>
+                  </StackPanel>
+                  <WrapPanel>
+                    <Button x:Name="DownloadFromPhotos" Classes="cmd" Command="{Binding DownloadFromPhotosCommand}" Margin="0,0,8,0"
+                            ToolTip.Tip="{l:T 'Opens photos.google.com in your browser. Select the photos and press Shift+D; ROSA takes the zip from Downloads by itself.'}">
+                      <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IconExport}" /><TextBlock Text="{l:T 'Download from Google Photos'}" VerticalAlignment="Center" /></StackPanel>
+                    </Button>
+                    <Button x:Name="OpenFieldGuide" Classes="cmd" Content="{l:T 'More in the field guide'}" Command="{Binding OpenFieldGuideCommand}"
+                            ToolTip.Tip="{l:T 'Opens the field guide in your browser: every way, step by step'}" />
                   </WrapPanel>
                 </StackPanel>
               </Border>

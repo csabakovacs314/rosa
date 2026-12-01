@@ -336,7 +336,7 @@ public static class UploadCheck
                 "That is what a phone's privacy option for sharing does.\n" +
                 "1. Xiaomi, Redmi and POCO Gallery: when you tap Share, turn off Remove location info (privacy protection) at the top of the share screen. " +
                 "Samsung Gallery: turn off the option that removes location data when sharing. iPhone: in the share sheet, tap Options and turn Location on.\n" +
-                "2. Or skip sharing: copy the photos with a USB cable (File transfer, Internal storage, DCIM, Camera), or upload them from inside the Drive app with + and Upload.\n" +
+                "2. Or skip sharing: copy the photos with a USB cable (File transfer, Internal storage, DCIM, Camera), or let Google Photos back them up and use Download from Google Photos in ROSA, or upload them from inside the Drive app with + and Upload.\n" +
                 "3. Send one new photo that way and check again.");
         }
 
@@ -369,8 +369,8 @@ public static class UploadCheck
             return new Result(false, "The upload removed the location.",
                 $"{name}{(when != null ? $" (taken {when})" : "")} has camera data{which} and an empty GPS section: the camera saved a position, and the way the photo was uploaded removed it.\n" +
                 "1. iPhone: the share sheet has Options at the top with a Location switch: turn it on. " +
-                "Android: upload with the Google Drive app's + button or from the Files app instead of the Gallery's Share button.\n" +
-                "2. Never send field photos through chat apps or e-mail with reduced size.\n" +
+                "Android: copy the photos with a USB cable, or let Google Photos back them up and use Download from Google Photos in ROSA, or upload with the Google Drive app's + button instead of the Gallery's Share button.\n" +
+                "2. Never send field photos through chat apps, e-mail with reduced size, or the automatic camera upload of OneDrive or Dropbox on Android.\n" +
                 "3. Upload one new photo that way and check again.");
         }
 

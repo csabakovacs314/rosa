@@ -376,6 +376,45 @@ public class Features0150Tests
     }
 
     [AvaloniaFact]
+    public async Task Getting_photos_here_card_offers_Google_Photos_and_the_field_guide()
+    {
+        var e = await Start();
+        var (w, vm) = (e.W, e.Vm);
+        try
+        {
+            vm.OpenFieldDaysCommand.Execute(null);
+            Ui.Pump(5);
+            var fd = vm.FieldDays;
+            var card = w.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "TransferHelp");
+            Assert.True(card.IsEffectivelyVisible);
+            var texts = string.Join(" | ", card.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Inlines?.Count > 0 ? string.Concat(t.Inlines.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)) : t.Text ?? ""));
+            Assert.Contains("USB cable, the safest.", texts);
+            Assert.Contains("These remove the location:", texts);
+            card.BringIntoView();
+            Ui.Shot(w, "165-transfer-help.png");
+
+            // Download from Google Photos: the browser opens photos.google.com and ROSA waits for the zip
+            var photos = card.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DownloadFromPhotos");
+            photos.Command!.Execute(null);
+            Assert.Equal(FieldDaysViewModel.PhotosUrl, Assert.Single(e.Urls));
+            Assert.True(fd.IsWaiting);
+            Assert.Contains("Shift+D", fd.WaitText);
+            Assert.Contains(e.Downloads, fd.WaitText);
+            Assert.StartsWith("Download the photos", fd.StepText);
+            fd.BackCommand.Execute(null);
+            Assert.False(fd.IsWaiting);
+
+            // the field guide opens at the section on getting photos to the PC
+            card.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OpenFieldGuide").Command!.Execute(null);
+            Assert.EndsWith("field-guide.md#1-once-before-the-first-field-day", e.Urls[^1]);
+        }
+        finally
+        {
+            End(e);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Download_from_Drive_takes_the_zip_from_Downloads_and_the_upload_check_reads_a_photo()
     {
         var e = await Start();

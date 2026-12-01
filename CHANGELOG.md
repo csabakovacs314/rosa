@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.5 (1 Dec 2026): getting photos to the PC with their location
+
+The help said Google Photos was not supported. It is: a download in the browser keeps the location (only its
+interface for apps removes it). The ways are now ranked in the app and in the field guide:
+
+- **Field days** has a card **Getting the photos to this PC, with their location**: a USB cable (the safest),
+  Google Photos (the easiest), Google Drive's + and Upload, and what removes the location (Share from the Gallery with
+  its privacy option on, chat apps, e-mail with reduced size, the automatic camera upload of OneDrive or Dropbox on
+  Android).
+- **Download from Google Photos** opens photos.google.com; select the day's photos, press Shift+D, and ROSA takes the
+  zip from Downloads by itself, as with Drive. **More in the field guide** opens the guide at that section.
+- The upload check's advice now names the USB cable and Google Photos too.
+- Field guide (English and Spanish), section 1: the camera setting by maker (Xiaomi, Redmi and POCO have it off on a new
+  phone), a table of the ways with how sure each is (USB about 99 %, Syncthing about 95 %, Google Photos about 90 %,
+  Drive about 70 %), every answer of the upload check, and new rows in "When something goes wrong". README updated.
+- English and Spanish. Test: the card, Download from Google Photos waiting for the zip, the field guide link.
+
 ## 0.16.4 (1 Dec 2026): cleaning up made plain
 
 Cleaning up test photos led to "New empty library...", which opened a Windows Save box in Documents. Removing

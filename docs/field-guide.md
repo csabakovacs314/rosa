@@ -12,35 +12,51 @@ by one with the helper. **Add N plants to the study** turns them into records fo
 
 ## 1. Once, before the first field day
 
-**a. The phone camera must save the location.**
-- Android: the Camera app's settings, often called *Location tags* or *Save location*.
-- iPhone: Settings > Privacy > Location Services > Camera > *While Using*.
+**a. The phone camera must save the location.** Check it in the camera itself, then in the phone's permissions:
+- Xiaomi, Redmi and POCO: Camera > menu at the top right > Settings > **Save location info**. It is **off** on a
+  new phone.
+- Samsung: Camera > Settings (the gear) > **Location tags**. Google Pixel: Camera > Settings > **Save location**.
+- Every Android phone: Settings > Apps > Camera > Permissions > Location: *Allow only while using the app*, with
+  *Precise location* on.
+- iPhone: Settings > Privacy and Security > Location Services > Camera > *While Using the App*, with *Precise
+  Location* on.
 
-**b. Decide how the photos get to the PC.** Any of these works:
+To be sure, take a photo outdoors and open its details in the phone's Gallery: a place or a small map must show.
 
-| Way | What ROSA does |
-|---|---|
-| Google Drive, with *Drive for desktop* on the PC | Finds the Drive by its name and reads the folder directly. The best choice. |
-| Google Drive, without Drive for desktop | **Download from Drive** opens drive.google.com. You download the folder, and ROSA takes the zip from Downloads by itself. |
-| OneDrive, Dropbox, iCloud for Windows | Finds their folders by name. Their websites' zip downloads work with **Zip file...** |
-| USB cable or SD card | A phone or camera that shows up with a DCIM folder is offered by name. |
-| Any folder | **Folder on this PC...** |
-| One photo or a few | **One or more photos...** |
+**b. Decide how the photos get to the PC.** The location is inside each photo file. It survives when the file
+is copied as it is, and it is lost when an app makes a "copy for sharing". These ways keep it:
 
-Google Photos is not supported on purpose: photos downloaded from it through its interface for apps lose their
-location.
+| Way | How sure | How it works with ROSA |
+|---|---|---|
+| **USB cable** | The safest (about 99 %) | Plug in the phone, choose *File transfer* on it, copy *Internal storage > DCIM > Camera* to a folder on the PC, then **Folder on this PC...** A phone that shows up with a DCIM folder is also offered by name. |
+| **Google Photos**, downloaded in the browser | Very good (about 90 %), the easiest | The phone backs up by itself (Google Photos > Settings > Backup, *Original quality*). In ROSA, **Download from Google Photos** opens photos.google.com: select the day's photos (click the first, Shift+click the last) and press **Shift+D**. ROSA takes the zip from Downloads by itself. A single photo downloads as a file, not a zip: use **One or more photos...** for it. |
+| **Google Drive** | Good (about 70 %): check once | Upload with the Drive app's **+ > Upload**, choosing the photos from *Internal storage > DCIM > Camera*. With *Drive for desktop* on the PC, ROSA reads the folder directly; without it, **Download from Drive** works like Google Photos. |
+| **Syncthing**, over the home Wi-Fi | Very good (about 95 %), automatic, no cloud | Syncthing-Fork on the phone and Syncthing on the PC copy the Camera folder (set it to *Send only*) to a PC folder by themselves. Choose that folder once; afterwards **Check for new photos**. On Xiaomi, set the app's battery saver to *No restrictions*. |
+| OneDrive, Dropbox, iCloud for Windows | Varies: check once | ROSA finds their folders by name, and their zip downloads work with **Zip file...** iPhone photos in iCloud keep the location. |
+| Any folder, or a few files | | **Folder on this PC...**, **One or more photos...** |
 
-**c. Do the upload check, once for each phone.** Phones and upload apps differ: some keep the location, some
-remove it. Take one photo outdoors, upload it the way you will on field days, then in ROSA open
-**Field days > Check one uploaded photo...** and choose that photo.
-- *"Your upload keeps the location. Good to go."* means you are set.
-- *"This photo arrived without a location."* means you should follow the numbered steps ROSA shows. On iPhone,
-  the share sheet has **Options** at the top with a **Location** switch. On Android, uploading with the Google
-  Drive app's **+** button or from the Files app usually keeps the original file.
-- *"This photo has no camera data at all."* means it went through a chat app (WhatsApp, Messenger) or was saved
-  as a copy. Upload the original file instead.
+**These remove the location, so avoid them for field photos:**
+- **Share** from the phone's Gallery when its privacy option is on (Xiaomi, Redmi and POCO: *Remove location
+  info* in the share screen; Samsung has a similar option);
+- chat apps (WhatsApp, Messenger, Telegram) and e-mail with "reduce size";
+- the automatic *camera upload* of OneDrive or Dropbox on Android (people report photos arriving without their
+  location);
+- programs that fetch photos from Google Photos through its interface for apps. That is why ROSA uses the
+  browser download for Google Photos.
 
-Never send field photos through chat apps or e-mail with "reduce size": that removes the location and the time.
+**c. Do the upload check, once for each phone and way.** Take one photo outdoors, send it to the PC the way you
+will on field days, then in ROSA open **Field days > Check one uploaded photo...** and choose that photo. ROSA
+reads the file and says:
+- *"Your upload keeps the location. Good to go."*: you are set.
+- *"The camera did not save a location."*: the photo has no location section at all. Turn the camera's setting on
+  (step a). ROSA names the setting for the phone's maker.
+- *"Sharing removed the location and the phone's details."*: the Gallery's privacy option for sharing is on. Turn it
+  off, or use a USB cable or Google Photos.
+- *"The upload removed the location."*: the camera saved it, the way of uploading removed it. Try another way from
+  the table.
+- *"This photo has no camera data at all."*: it went through a chat app or was saved as a copy. Send the original.
+
+The same answers appear on a field day screen with **Why?** next to the line about photos without a location.
 
 **d. Plant recognition (optional, free).** Get a Pl@ntNet key at my.plantnet.org (500 identifications a day, one
 free account per person). Paste it in **Settings > Licence and online services**. ROSA asks once before the first
@@ -65,7 +81,8 @@ upload. It sends only a smaller copy of the picture with all metadata removed: n
   later with **Split here**.
 - **GPS.** Outdoors, give the camera a few seconds after opening it, so the first photo has a good position. No
   mobile signal is needed: the phone records the position anyway.
-- **Upload later** on Wi-Fi, as originals.
+- **Upload later** on Wi-Fi, as originals: back up to Google Photos, or copy them with a USB cable at home
+  (section 1b). Do not share them from the Gallery or through a chat app.
 
 ---
 
@@ -77,6 +94,8 @@ upload. It sends only a smaller copy of the picture with all metadata removed: n
    under **A new field day: where are the photos?**, choose one of these:
    - a place ROSA found (Google Drive, OneDrive, Dropbox, iCloud, a phone or SD card),
    - **Folder on this PC...**, **One or more photos...**, **Zip file...** or **Photos already in ROSA**,
+   - **Download from Google Photos**: select the day's photos in the browser, press Shift+D and wait; ROSA takes
+     the zip by itself,
    - **Download from Drive**: download the field day's folder in the browser and wait. Large folders come as
      several zips, and ROSA takes all parts once the browser has finished. If your browser saves downloads
      somewhere else, use **Choose the zip myself...**
@@ -216,6 +235,8 @@ will happen. Your photo files elsewhere are never deleted there.
 |---|---|
 | Photos arrive without a location | Click **Why?** on the field day screen, or run the upload check (section 1c), and follow its steps. Place the missing ones with **Place them...** or a GPX track. |
 | "Sharing removed the location and the phone's details" | The phone's privacy option for sharing is on. Xiaomi, Redmi and POCO: in the Gallery's share screen turn off **Remove location info**. Or copy the photos with a USB cable (File transfer, DCIM, Camera), or upload them from inside the Drive app with **+** and **Upload**. |
+| "The camera did not save a location" | Turn on the camera's location setting (section 1a). Photos already taken can be placed with a phone timeline or a GPX track: **Place them...** |
+| "The upload removed the location" | Use a USB cable or Google Photos (section 1b), then check one photo again. |
 | "The species recorded nearby need a location" | No photo of the field day has a location yet, so GBIF cannot be asked. It is not an internet problem. |
 | The zip is not picked up | Wait until the browser shows the download as finished, or use **Choose the zip myself...** |
 | Two plants are joined, or one plant is split | **Split here** / **Join with the plant before**. |

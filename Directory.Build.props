@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.16.4</Version>
+    <Version>0.16.5</Version>
     <Authors>Csaba Kovacs</Authors>
     <Product>ROSA</Product>
     <Copyright>Idea by Csaba Kovacs</Copyright>

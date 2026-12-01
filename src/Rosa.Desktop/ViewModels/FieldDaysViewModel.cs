@@ -150,7 +150,9 @@ public sealed partial class FieldDaysViewModel : ObservableObject
     public string StepText => Step switch
     {
         FieldStep.Which => "Step 2 of 2. Choose the day, the dates or the area. Nothing is copied until you say so.",
-        FieldStep.Waiting => "Download the folder in your browser. ROSA takes the zip from your Downloads folder by itself.",
+        FieldStep.Waiting => _fromPhotos
+            ? "Download the photos in your browser. ROSA takes the zip from your Downloads folder by itself."
+            : "Download the folder in your browser. ROSA takes the zip from your Downloads folder by itself.",
         FieldStep.Copying => "The photos are copied unchanged into their own folder, so the field day also works offline.",
         _ => "Step 1 of 2. ROSA only reads the photos there; it never changes or deletes them.",
     };
@@ -1066,12 +1068,36 @@ public sealed partial class FieldDaysViewModel : ObservableObject
         StartWaiting();
     }
 
+    public const string PhotosUrl = "https://photos.google.com";
+
+    /// <summary>
+    /// 0.16.5: Google Photos, downloaded in the browser: the files come back unchanged, with their location (only
+    /// programs using Google's interface for apps get them without it). Select the day's photos and press Shift+D.
+    /// </summary>
+    [RelayCommand]
+    private void DownloadFromPhotos()
+    {
+        _main.Ui.OpenUrl(PhotosUrl);
+        StartWaiting(fromPhotos: true);
+    }
+
+    /// <summary>The field guide on GitHub, in the interface language.</summary>
+    [RelayCommand]
+    private void OpenFieldGuide() => _main.Ui.OpenUrl(Rosa.Core.Text.L.Ui == Rosa.Core.Text.L.Spanish
+        ? "https://github.com/csabakovacs314/rosa/blob/main/docs/guia-de-campo.md#1-una-sola-vez-antes-de-la-primera-jornada-de-campo"
+        : "https://github.com/csabakovacs314/rosa/blob/main/docs/field-guide.md#1-once-before-the-first-field-day");
+
+    private bool _fromPhotos;
+
     /// <summary>Starts watching the Downloads folder (from now on) for the zip.</summary>
-    public void StartWaiting()
+    public void StartWaiting(bool fromPhotos = false)
     {
         CancelWork();
+        _fromPhotos = fromPhotos;
         _pickup = new ZipPickup(KnownFolders.Downloads, DateTime.UtcNow);
-        WaitText = $"On drive.google.com, right-click the field day's folder and choose Download. Waiting for the zip in {_pickup.Folder}...";
+        WaitText = fromPhotos
+            ? $"On photos.google.com, select the day's photos (click the first, Shift+click the last) and press Shift+D to download them. Waiting for the zip in {_pickup.Folder}..."
+            : $"On drive.google.com, right-click the field day's folder and choose Download. Waiting for the zip in {_pickup.Folder}...";
         Step = FieldStep.Waiting;
         _waitCts = new CancellationTokenSource();
         var ct = _waitCts.Token;
