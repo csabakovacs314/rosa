@@ -326,6 +326,20 @@ public static class UploadCheck
                 $"{name}: at {at}{(when != null ? $", taken {when}" : "")}. Photos uploaded the same way will go on the map by themselves.");
         }
 
+        if (p.GpsSection == true && string.IsNullOrEmpty(p.CameraMake) && string.IsNullOrEmpty(p.CameraModel))
+        {
+            // 0.16.2: an empty GPS section, and the maker, model and time taken out while the rest stays: the pattern of a
+            // phone's privacy option for sharing (Xiaomi Gallery, Samsung Gallery, iPhone share sheet). A chat app removes all.
+            var app = p.Software is { Length: > 0 } sw ? $" ({sw})" : "";
+            return new Result(false, "Sharing removed the location and the phone's details.",
+                $"{name} still has the camera app's own data{app}, but its location, phone model and capture time were taken out, and an empty GPS section was left behind. " +
+                "That is what a phone's privacy option for sharing does.\n" +
+                "1. Xiaomi, Redmi and POCO Gallery: when you tap Share, turn off Remove location info (privacy protection) at the top of the share screen. " +
+                "Samsung Gallery: turn off the option that removes location data when sharing. iPhone: in the share sheet, tap Options and turn Location on.\n" +
+                "2. Or skip sharing: copy the photos with a USB cable (File transfer, Internal storage, DCIM, Camera), or upload them from inside the Drive app with + and Upload.\n" +
+                "3. Send one new photo that way and check again.");
+        }
+
         if (p.TakenLocal == null && string.IsNullOrEmpty(p.CameraModel))
         {
             return new Result(false, "This photo has no camera data at all.",

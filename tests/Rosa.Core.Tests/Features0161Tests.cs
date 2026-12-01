@@ -54,6 +54,25 @@ public class Features0161Tests
     }
 
     [Fact]
+    public void A_phones_share_privacy_option_is_recognised()
+    {
+        // 0.16.2: as Csaba's POCO shared it: GPS section kept but empty; maker, model and time taken out; camera app kept
+        var rec = new PhotoMetadataReader().Read(Path.Combine(AppContext.BaseDirectory, "Fixtures", "share_privacy.jpg"));
+        Assert.True(rec.GpsSection);
+        Assert.False(rec.HasLocation);
+        Assert.Null(rec.CameraModel);
+        var r = UploadCheck.Evaluate(rec);
+        Assert.Equal("Sharing removed the location and the phone's details.", r.Headline);
+        Assert.Contains("(MediaTek Camera Application)", r.Detail);
+        Assert.Contains("Remove location info", r.Detail);
+        Assert.Contains("USB cable", r.Detail);
+
+        // a chat app removes everything, the GPS section too: still the old answer
+        var chat = UploadCheck.Evaluate(new PhotoMetadataReader().Read(Samples.Path_("whatsapp_stripped.jpg")));
+        Assert.Equal("This photo has no camera data at all.", chat.Headline);
+    }
+
+    [Fact]
     public void Not_read_from_a_file_the_advice_stays_general()
     {
         var p = new PhotoRecord { FilePath = "IMG_1.jpg", CameraMake = "Xiaomi", CameraModel = "POCO", TakenLocal = new DateTime(2026, 12, 1, 11, 31, 0) };
@@ -71,6 +90,18 @@ public class Features0161Tests
                 {
                     FilePath = "IMG_1.jpg", CameraMake = make, CameraModel = "X", TakenLocal = new DateTime(2026, 12, 1, 11, 31, 0), GpsSection = gps,
                 });
+                if (gps == true)
+                {
+                    // and the same photo shared with the privacy option on
+                    var shared = UploadCheck.Evaluate(new PhotoRecord { FilePath = "1796141884340.jpg", Software = "MediaTek Camera Application", GpsSection = true });
+                    foreach (var text in new[] { shared.Headline, shared.Detail })
+                    {
+                        var es = L.In(L.Spanish, text);
+                        Assert.NotEqual(text, es);
+                        Assert.DoesNotMatch(@"\b(the|and|your|with|photo|upload|has)\b", es);
+                    }
+                }
+
                 // the screen translates the headline and the whole explanation, as shown
                 foreach (var text in new[] { r.Headline, r.Detail })
                 {

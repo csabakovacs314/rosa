@@ -208,6 +208,7 @@ Abre el estudio en **Mapas para publicaciones** (Ctrl+4):
 | Lo que ves | Qué hacer |
 |---|---|
 | Las fotos llegan sin ubicación | Haz clic en **¿Por qué?** en la pantalla de la jornada, o haz la comprobación de subida (sección 1c), y sigue sus pasos. Ubica las que faltan con **Ubicarlas...** o un recorrido GPX. |
+| "Al compartirla se eliminaron la ubicación y los datos del teléfono" | La opción de privacidad del teléfono al compartir está activada. Xiaomi, Redmi y POCO: en la pantalla de compartir de la Galería, desactiva **Eliminar información de ubicación**. O copia las fotos con un cable USB (Transferencia de archivos, DCIM, Camera), o súbelas desde la app Drive con **+** y **Subir**. |
 | "Las especies registradas cerca necesitan una ubicación" | Ninguna foto de la jornada tiene ubicación todavía, así que no se puede consultar a GBIF. No es un problema de internet. |
 | No se toma el zip | Espera a que el navegador marque la descarga como terminada, o usa **Elegir el zip yo mismo...** |
 | Dos plantas quedaron juntas, o una planta quedó separada | **Separar aquí** / **Unir con la planta anterior**. |

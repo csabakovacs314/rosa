@@ -1,4 +1,4 @@
-# ROSA 0.16.1
+# ROSA 0.16.2
 
 **ROSA: Real Observations, Spatially Arranged.** In Spanish: *Registro de Observaciones Situadas y Auténticas*.
 "Real" stands for the photo checks, "Observations" for the field work, "Spatially Arranged" for the map and the
@@ -27,7 +27,7 @@ Idea by Csaba Kovacs. Free for research, teaching and non-profit use.
 
 ## Run it
 
-- `ROSA-Setup-0.16.1.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. It
+- `ROSA-Setup-0.16.2.exe` installs it for your user only (no admin rights), with an optional "Send to" entry. It
   first asks for the language (English or Español; the Windows language is offered first) and ROSA starts in it.
   Coming from Photo Location Identifier 0.9.x, it replaces the old program and its shortcuts. Uninstall from
   Windows Settings > Apps.

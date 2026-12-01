@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.2 (1 Dec 2026): ROSA recognises a phone's privacy option for sharing
+
+- A photo shared from the phone with its privacy option on still has the camera app's data, but the location, the
+  phone model and the capture time are taken out and an empty GPS section is left. The upload check and **Why?** now
+  say so ("Sharing removed the location and the phone's details") and give the steps: turn off **Remove location
+  info** in the Xiaomi, Redmi and POCO Gallery's share screen (the option in Samsung's Gallery, Options and Location
+  on iPhone), or skip sharing: a USB cable (File transfer, DCIM, Camera) or the Drive app's + and Upload.
+  Before, such a photo was called "sent through a chat app". Found on a POCO X8 Pro Max photo shared to the PC.
+- In English and Spanish. Test: a photo with that exact pattern, and a chat app photo still gets the old answer.
+
 ## 0.16.1 (1 Dec 2026): a large Identify window, and why photos have no location
 
 - **The Identify window.** On the field day screen, **I**, a double-click on a plant or **Identify...** opens a

@@ -197,6 +197,7 @@ Open the study in **Maps for papers** (Ctrl+4):
 | What you see | What to do |
 |---|---|
 | Photos arrive without a location | Click **Why?** on the field day screen, or run the upload check (section 1c), and follow its steps. Place the missing ones with **Place them...** or a GPX track. |
+| "Sharing removed the location and the phone's details" | The phone's privacy option for sharing is on. Xiaomi, Redmi and POCO: in the Gallery's share screen turn off **Remove location info**. Or copy the photos with a USB cable (File transfer, DCIM, Camera), or upload them from inside the Drive app with **+** and **Upload**. |
 | "The species recorded nearby need a location" | No photo of the field day has a location yet, so GBIF cannot be asked. It is not an internet problem. |
 | The zip is not picked up | Wait until the browser shows the download as finished, or use **Choose the zip myself...** |
 | Two plants are joined, or one plant is split | **Split here** / **Join with the plant before**. |
