@@ -137,11 +137,16 @@ Qué pasa entonces:
 
 **A la izquierda, las plantas**, en el orden en que las fotografiaste, bajo sus paradas.
 **En el centro, el mapa**: círculo gris = todavía sin nombre, cuadrado verde = con nombre, triángulo naranja = esta
-planta. **Todo el día / esta planta** cambia entre el día completo y 300 m alrededor de la planta.
+planta. Cada planta lleva su nombre al lado ("Planta 2" hasta que tenga nombre). **Todo el día / esta planta** cambia
+entre el día completo y 300 m alrededor de la planta.
 
 **Las fotos de la planta**, cada una con el órgano que muestra (hoja, flor, fruto, corteza o automático para la
 planta entera). Indicar el órgano ayuda a Pl@ntNet. Usa **Separar aquí** o **Unir con la planta anterior** cuando el
 agrupamiento está mal.
+Una foto que no es de la jornada: selecciónala y pulsa **Supr** (o **Quitar foto...**); una planta entera: **Quitar
+planta...**, o Supr en la lista de plantas. ROSA pregunta antes. Una foto que ROSA copió para la jornada sale de ROSA
+y su archivo va a la Papelera de reciclaje; una foto que ya estaba en tu biblioteca se queda allí. **Buscar fotos
+nuevas** no la vuelve a traer; **Agregar fotos...** sí, si la eliges de nuevo.
 
 **La ayuda de identificación** (a la derecha). Solo da sugerencias; tú decides:
 - **Consultar a Pl@ntNet (todas las fotos de esta planta)**: hasta 5 fotos en una consulta, con la puntuación de
@@ -199,8 +204,10 @@ responde a partir de tres letras):
 
 **Agregar N plantas al estudio** (arriba a la derecha, con el cuadro del estudio al lado) crea un registro por cada
 planta con nombre y ubicación. Cada registro guarda el observador, "cf." para las suposiciones, *cómo se encontró el
-nombre* (por ejemplo "Pl@ntNet 87 %, revisada" o "Vista aquí antes") y el nombre de la jornada. Las plantas ya
-agregadas no se agregan dos veces.
+nombre* (por ejemplo "Pl@ntNet 87 %, revisada" o "Vista aquí antes") y el nombre de la jornada. Una planta se agrega
+una vez a cada estudio: para poner las mismas plantas en una figura nueva, elige su estudio en el cuadro. Si la abres
+desde **Mapas para publicaciones** (Agregar fotos > De una jornada de campo), el cuadro empieza con el estudio de la
+figura. Cuando el botón está gris, una línea debajo dice por qué.
 
 ---
 
@@ -210,6 +217,9 @@ Abre el estudio en **Mapas para publicaciones** (Ctrl+4):
 - **Nombrar la especie...** para cualquier grupo que todavía no sea un nombre de planta válido.
 - **Obtener registros publicados** (GBIF): lo que ya se conocía, como puntos grises, y la distancia de cada uno de
   tus registros al publicado más cercano. "No está en GBIF" no es lo mismo que nuevo.
+- **Separar los símbolos superpuestos** (activado de forma predeterminada): los registros en un mismo punto, o más
+  cerca que un símbolo, se colocan en un pequeño anillo con una línea fina hasta cada posición real, para que cada
+  registro se vea y se pueda contar; el pie de la figura lo indica.
 - **A lo largo del tiempo**: un control de años y **Reproducir**. Se guarda como GIF animado o video MP4.
 - **Seguimiento**: presente, tratada o ya no encontrada para cada registro, y nuevas visitas al mismo rodal.
 - **Guardar**: la figura (PNG, PDF, SVG, o copiada para Word y Google Docs), Excel y Darwin Core (con
@@ -255,6 +265,8 @@ cada parte o todo. Siempre dice antes qué pasará. Tus archivos de fotos en otr
 | "Las especies registradas cerca necesitan una ubicación" | Ninguna foto de la jornada tiene ubicación todavía, así que no se puede consultar a GBIF. No es un problema de internet. |
 | No se toma el zip | Espera a que el navegador marque la descarga como terminada, o usa **Elegir el zip yo mismo...** |
 | Dos plantas quedaron juntas, o una planta quedó separada | **Separar aquí** / **Unir con la planta anterior**. |
+| Entró una foto de otro día u otro lugar | Selecciónala y pulsa **Supr** (**Quitar foto...**). |
+| **Agregar las plantas con nombre a un estudio** está gris | La línea debajo de la barra superior dice por qué: ninguna planta tiene nombre todavía, o las que tienen nombre ya están en ese estudio (elige otro estudio para una figura nueva). |
 | "El reconocimiento de plantas necesita tu propia clave gratuita de Pl@ntNet" | Configuración > Licencia y servicios en línea. |
 | Se agotó el límite diario de Pl@ntNet | Se renueva al día siguiente. Las demás fuentes de la ayuda siguen funcionando. |
 | Elegiste el día o la zona equivocados | **Cambiar el origen**, o **Cancelar** (Esc) antes de **Copiar y revisar**: todavía no cambió nada. Después, **Eliminar...** (o **Eliminar la jornada...** en su pantalla) quita la jornada y las fotos copiadas para ella; las copias van a la Papelera de reciclaje. Los registros de los estudios se quedan. |

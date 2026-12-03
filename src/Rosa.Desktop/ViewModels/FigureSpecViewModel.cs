@@ -155,6 +155,7 @@ public sealed class FigureSpecViewModel : ObservableObject
     public bool Inset { get => Spec.Inset; set => Set(Spec.Inset, value, (s, v) => s.Inset = v); }
     public bool Grid { get => Spec.Grid; set => Set(Spec.Grid, value, (s, v) => s.Grid = v); }
     public bool Numbers { get => Spec.Numbers; set => Set(Spec.Numbers, value, (s, v) => s.Numbers = v); }
+    public bool SpreadOverlaps { get => Spec.SpreadOverlaps; set => Set(Spec.SpreadOverlaps, value, (s, v) => s.SpreadOverlaps = v); }
     public bool PlaceLabels { get => Spec.PlaceLabels; set => Set(Spec.PlaceLabels, value, (s, v) => s.PlaceLabels = v); }
     public bool Frame { get => Spec.Frame; set => Set(Spec.Frame, value, (s, v) => s.Frame = v); }
 

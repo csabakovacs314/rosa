@@ -256,6 +256,12 @@ public sealed class FigureSpec
     public bool Numbers { get; set; }
     public bool PlaceLabels { get; set; } = true;
     public bool Frame { get; set; } = true;
+
+    /// <summary>
+    /// 0.16.6: symbols that would overlap are moved apart around their common spot, each with a thin line to its true
+    /// position, so every record stays visible and countable. On by default (also for figures saved before).
+    /// </summary>
+    public bool SpreadOverlaps { get; set; } = true;
     public string? Title { get; set; }
 
     // ----- Records -----

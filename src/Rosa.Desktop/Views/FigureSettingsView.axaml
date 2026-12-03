@@ -57,6 +57,8 @@
         <CheckBox IsChecked="{Binding NorthArrow}" Content="{l:T 'North arrow'}" />
         <CheckBox IsChecked="{Binding Inset}" Content="{l:T 'Locator map (where the area is)'}" />
         <CheckBox IsChecked="{Binding Grid}" Content="{l:T 'Latitude and longitude lines'}" />
+        <CheckBox x:Name="SpreadCheck" IsChecked="{Binding SpreadOverlaps}" Content="{l:T 'Move overlapping symbols apart'}"
+                  ToolTip.Tip="{l:T 'Records at the same spot, or closer than a symbol, are set in a small ring around it, each with a thin line to its true position, so every record can be seen and counted. The caption says so.'}" />
         <CheckBox IsChecked="{Binding Numbers}" Content="{l:T 'Numbers that match the table'}" />
         <CheckBox IsChecked="{Binding PlaceLabels}" Content="{l:T 'Town names (plain and satellite maps)'}" />
         <CheckBox IsChecked="{Binding Frame}" Content="{l:T 'Frame'}" />

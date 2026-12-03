@@ -62,6 +62,94 @@ public sealed partial class PhotoRepository
         tx.Commit();
     }
 
+    /// <summary>
+    /// Schema 9 (0.16.6): photos removed from a field day by hand, by SHA-256 (or "file:" and the path when there is none),
+    /// so Check for new photos does not bring them back.
+    /// </summary>
+    private static void MigrateV9(SqliteConnection c)
+    {
+        using var tx = c.BeginTransaction();
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS field_left_out (
+                day_id INTEGER NOT NULL REFERENCES field_days(id) ON DELETE CASCADE,
+                key TEXT NOT NULL,
+                PRIMARY KEY (day_id, key));
+            PRAGMA user_version = 9;
+            """;
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+    }
+
+    /// <summary>Photos added again by hand are no longer left out.</summary>
+    public void ForgetFieldLeftOut(long dayId, IEnumerable<string> keys)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        foreach (var k in keys)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM field_left_out WHERE day_id = $d AND key = $k";
+            cmd.Parameters.AddWithValue("$d", dayId);
+            cmd.Parameters.AddWithValue("$k", k);
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
+    /// <summary>The key a photo is left out by: its SHA-256, else its full path.</summary>
+    public static string LeftOutKey(string? sha256, string filePath) =>
+        sha256 is { Length: > 0 } s ? s.ToLowerInvariant() : "file:" + Path.GetFullPath(filePath).ToLowerInvariant();
+
+    public HashSet<string> GetFieldLeftOut(long dayId)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT key FROM field_left_out WHERE day_id = $id";
+        cmd.Parameters.AddWithValue("$id", dayId);
+        using var r = cmd.ExecuteReader();
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (r.Read())
+        {
+            set.Add(r.GetString(0));
+        }
+
+        return set;
+    }
+
+    /// <summary>
+    /// Takes photos out of a field day: their rows go, the keys are remembered, and plants left without photos are deleted.
+    /// The photos themselves are not touched here.
+    /// </summary>
+    public void RemoveFieldPhotos(long dayId, IReadOnlyCollection<(long PhotoId, string Key)> photos)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        foreach (var (id, key) in photos)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM field_photos WHERE day_id = $d AND photo_id = $p; INSERT OR IGNORE INTO field_left_out(day_id, key) VALUES ($d, $k);";
+            cmd.Parameters.AddWithValue("$d", dayId);
+            cmd.Parameters.AddWithValue("$p", id);
+            cmd.Parameters.AddWithValue("$k", key);
+            cmd.ExecuteNonQuery();
+        }
+
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM field_plants WHERE day_id = $d AND plant NOT IN (SELECT plant FROM field_photos WHERE day_id = $d);";
+            cmd.Parameters.AddWithValue("$d", dayId);
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
     private static string? DateText(DateOnly? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static DateOnly? ReadDate(SqliteDataReader r, int i) =>
@@ -167,7 +255,7 @@ public sealed partial class PhotoRepository
     {
         using var c = Open();
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "DELETE FROM field_photos WHERE day_id = $id; DELETE FROM field_plants WHERE day_id = $id; DELETE FROM field_days WHERE id = $id;";
+        cmd.CommandText = "DELETE FROM field_photos WHERE day_id = $id; DELETE FROM field_plants WHERE day_id = $id; DELETE FROM field_left_out WHERE day_id = $id; DELETE FROM field_days WHERE id = $id;";
         cmd.Parameters.AddWithValue("$id", id);
         cmd.ExecuteNonQuery();
     }

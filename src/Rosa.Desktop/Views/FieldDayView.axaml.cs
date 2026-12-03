@@ -77,6 +77,32 @@ public partial class FieldDayView : UserControl
             return;
         }
 
+        // 0.16.6: Delete removes the photo in the photo strip, or the plant in the list of plants (both ask first)
+        if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None && !FieldKeys.InText(e) && e.Source is Visual v)
+        {
+            if (v == PlantPhotoStrip || v.FindAncestorOfType<ListBox>() == PlantPhotoStrip)
+            {
+                if (vm.RemovePhotoCommand.CanExecute(null))
+                {
+                    vm.RemovePhotoCommand.Execute(null);
+                }
+
+                e.Handled = true;
+                return;
+            }
+
+            if (v == PlantList || v.FindAncestorOfType<ListBox>() == PlantList)
+            {
+                if (vm.RemovePlantCommand.CanExecute(null))
+                {
+                    vm.RemovePlantCommand.Execute(null);
+                }
+
+                e.Handled = true;
+                return;
+            }
+        }
+
         FieldKeys.Handle(vm, e, FieldNameBox);
     }
 

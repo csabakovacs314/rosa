@@ -20,6 +20,9 @@ public sealed class FigureInput
     /// <summary>Accuracy circle radius for the locator map, in metres.</summary>
     public double? LocatorAccuracyM { get; init; }
 
+    /// <summary>0.16.6: a text beside each point, by point number (the field day map names its plants). Italic for species names.</summary>
+    public IReadOnlyDictionary<int, (string Text, bool Italic)>? PointLabels { get; init; }
+
     /// <summary>0.11.0: a mark after some species names in the legend ("*" for invasive), keyed by species name.</summary>
     public IReadOnlyDictionary<string, string>? Marks { get; init; }
 
@@ -102,6 +105,9 @@ public sealed class FigureLayout
 
     /// <summary>Published records drawn inside the first map.</summary>
     public int KnownDrawn { get; set; }
+
+    /// <summary>0.16.6: symbols moved apart so they do not overlap (in the first map).</summary>
+    public int Spread { get; set; }
 }
 
 public static class Mercator
@@ -318,11 +324,18 @@ public static class FigureRenderer
 
         // place names under the markers, markers on top
         var markerRects = new List<SKRect>();
+        // 0.16.6: where each symbol is drawn: its true spot, or moved apart from symbols it would overlap
+        var drawAt = Spread(panel.Points, geo, s, input.Locator);
+        if (first)
+        {
+            layout.Spread = panel.Points.Select((p, i) => SKPoint.Distance(drawAt[i], geo.ToPt(p.Latitude, p.Longitude)) > 0.75f).Count(m => m);
+        }
+
         if (s.GridSquareKm <= 0)
         {
-            foreach (var p in panel.Points)
+            for (var i = 0; i < panel.Points.Count; i++)
             {
-                var pt = geo.ToPt(p.Latitude, p.Longitude);
+                var pt = drawAt[i];
                 var sz = (float)s.MarkerSizePt;
                 // a little room around each symbol, so town names keep clear of it
                 markerRects.Add(new SKRect(pt.X - sz / 2 - 2, pt.Y - sz / 2 - 2, pt.X + sz / 2 + 2, pt.Y + sz / 2 + 2));
@@ -353,14 +366,31 @@ public static class FigureRenderer
         if (s.GridSquareKm <= 0)
         {
             var outline = s.BaseMap == BaseMapKind.Satellite ? SKColors.White : new SKColor(0x1B, 0x1B, 0x1B);
-            foreach (var p in panel.Points)
+            // leader lines first, under every symbol: from the true spot (a small dot) to where the symbol is drawn
+            using (var lead = Stroke(s.BaseMap == BaseMapKind.Satellite ? SKColors.White : new SKColor(0x33, 0x33, 0x33, 220), 0.5f))
+            using (var dot = Fill(s.BaseMap == BaseMapKind.Satellite ? SKColors.White : new SKColor(0x33, 0x33, 0x33, 230)))
             {
+                for (var i = 0; i < panel.Points.Count; i++)
+                {
+                    var truePt = geo.ToPt(panel.Points[i].Latitude, panel.Points[i].Longitude);
+                    if (r.Contains(truePt) && SKPoint.Distance(truePt, drawAt[i]) > 0.75f)
+                    {
+                        c.DrawLine(truePt, drawAt[i], lead);
+                        c.DrawCircle(truePt, 0.9f, dot);
+                    }
+                }
+            }
+
+            for (var i = 0; i < panel.Points.Count; i++)
+            {
+                var p = panel.Points[i];
                 var g = groups.FirstOrDefault(x => string.Equals(x.Style.Name, p.Group, StringComparison.OrdinalIgnoreCase));
-                var pt = geo.ToPt(p.Latitude, p.Longitude);
-                if (!r.Contains(pt))
+                if (!r.Contains(geo.ToPt(p.Latitude, p.Longitude)))
                 {
                     continue;
                 }
+
+                var pt = drawAt[i];
 
                 var shape = input.Locator ? MarkerShape.Circle : g.Style?.Shape ?? MarkerShape.Circle;
                 var fill = input.Locator ? new SKColor(0xC6, 0x28, 0x28) : g.Style != null ? FillOf(g.Style, g.Index, s.BlackAndWhite) : SKColors.Gray;
@@ -372,19 +402,34 @@ public static class FigureRenderer
                 }
             }
 
-            if (s.Numbers && !input.Locator)
+            if ((s.Numbers || input.PointLabels != null) && !input.Locator)
             {
                 using var nf = new SKFont(Bold.Value, font * 0.9f);
-                foreach (var p in panel.Points)
+                using var itf = new SKFont(Italic.Value, font * 0.95f);
+                using var upf = new SKFont(Regular.Value, font * 0.95f);
+                // labels: the points drawn last (the selected one) get their place first
+                var order = Enumerable.Range(0, panel.Points.Count);
+                foreach (var i in input.PointLabels != null ? order.Reverse() : order)
                 {
-                    var pt = geo.ToPt(p.Latitude, p.Longitude);
-                    if (!r.Contains(pt))
+                    var p = panel.Points[i];
+                    if (!r.Contains(geo.ToPt(p.Latitude, p.Longitude)))
                     {
                         continue;
                     }
 
-                    var text = p.Number.ToString(CultureInfo.InvariantCulture);
-                    var tw = nf.MeasureText(L.X(text));
+                    var pt = drawAt[i];
+
+                    var labelled = input.PointLabels != null;
+                    var (text, italic) = labelled
+                        ? input.PointLabels!.TryGetValue(p.Number, out var lb) ? lb : ("", false)
+                        : (p.Number.ToString(CultureInfo.InvariantCulture), false);
+                    if (text.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var tf = labelled ? (italic ? itf : upf) : nf;
+                    var tw = tf.MeasureText(L.X(text));
                     var off = (float)s.MarkerSizePt / 2 + 1.5f;
                     var candidates = new[]
                     {
@@ -393,14 +438,20 @@ public static class FigureRenderer
                         new SKRect(pt.X - tw / 2, pt.Y - off - font * 0.9f, pt.X + tw / 2, pt.Y - off),
                         new SKRect(pt.X - tw / 2, pt.Y + off, pt.X + tw / 2, pt.Y + off + font * 0.9f),
                     };
-                    var box = candidates.FirstOrDefault(b => !occupied.Any(o => o.IntersectsWith(b) && !SameMarker(o, pt))) ;
+                    var box = candidates.FirstOrDefault(b => !occupied.Any(o => o.IntersectsWith(b) && !SameMarker(o, pt)) && (!labelled || r.Contains(b)));
                     if (box.IsEmpty)
                     {
+                        if (labelled && p != panel.Points[^1])
+                        {
+                            // a crowded name is left out rather than drawn over another; the list beside the map has them all
+                            continue;
+                        }
+
                         box = candidates[0];
                     }
 
                     occupied.Add(box);
-                    HaloText(c, text, box.Left, box.Bottom - font * 0.12f, nf, s.BaseMap == BaseMapKind.Satellite ? SKColors.White : pal.Text,
+                    HaloText(c, text, box.Left, box.Bottom - font * 0.12f, tf, s.BaseMap == BaseMapKind.Satellite ? SKColors.White : pal.Text,
                         s.BaseMap == BaseMapKind.Satellite ? SKColors.Black : pal.Halo, SKTextAlign.Left);
                 }
             }
@@ -570,6 +621,190 @@ public static class FigureRenderer
     }
 
     private static bool SameMarker(SKRect o, SKPoint pt) => o.Contains(pt);
+
+    /// <summary>
+    /// 0.16.6: where each symbol goes. Symbols closer than their size (joined in chains) form a group; a group is set in a
+    /// ring around its middle (more than 6: a sunflower spiral), keeping the order of the true spots around the middle, or the
+    /// record numbers when they share one spot. A spread group that then touches another symbol or group takes it in, and
+    /// is set again. Everything else stays exactly where it is.
+    /// </summary>
+    internal static SKPoint[] Spread(IReadOnlyList<FigurePoint> points, PanelGeometry geo, FigureSpec s, bool locator)
+    {
+        var n = points.Count;
+        var truePts = new SKPoint[n];
+        for (var i = 0; i < n; i++)
+        {
+            truePts[i] = geo.ToPt(points[i].Latitude, points[i].Longitude);
+        }
+
+        var at = (SKPoint[])truePts.Clone();
+        if (!s.SpreadOverlaps || locator || n < 2 || s.GridSquareKm > 0)
+        {
+            return at;
+        }
+
+        var d = (float)s.MarkerSizePt * 1.15f;
+        var parent = Enumerable.Range(0, n).ToArray();
+        int Find(int i)
+        {
+            while (parent[i] != i)
+            {
+                parent[i] = parent[parent[i]];
+                i = parent[i];
+            }
+
+            return i;
+        }
+
+        void Join(int a, int b)
+        {
+            a = Find(a);
+            b = Find(b);
+            if (a != b)
+            {
+                parent[Math.Max(a, b)] = Math.Min(a, b);
+            }
+        }
+
+        // neighbours closer than d, found through a grid of d-sized cells
+        var cells = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < n; i++)
+        {
+            var key = ((int)Math.Floor(truePts[i].X / d), (int)Math.Floor(truePts[i].Y / d));
+            if (!cells.TryGetValue(key, out var list))
+            {
+                cells[key] = list = new List<int>();
+            }
+
+            list.Add(i);
+        }
+
+        foreach (var ((cx, cy), list) in cells)
+        {
+            foreach (var i in list)
+            {
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    for (var dy = -1; dy <= 1; dy++)
+                    {
+                        if (cells.TryGetValue((cx + dx, cy + dy), out var other))
+                        {
+                            foreach (var j in other)
+                            {
+                                if (j > i && SKPoint.Distance(truePts[i], truePts[j]) < d)
+                                {
+                                    Join(i, j);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        for (var round = 0; round < 8; round++)
+        {
+            var groups = Enumerable.Range(0, n).GroupBy(Find).Select(g => g.ToList()).ToList();
+            var circles = new List<(SKPoint C, float R, int Root, bool Multi)>();
+            foreach (var g in groups)
+            {
+                if (g.Count == 1)
+                {
+                    at[g[0]] = truePts[g[0]];
+                    circles.Add((truePts[g[0]], d / 2, g[0], false));
+                    continue;
+                }
+
+                var (centre, radius) = Arrange(g, truePts, points, at, d);
+                circles.Add((centre, radius + d / 2, Find(g[0]), true));
+            }
+
+            // a spread group now touching something else takes it in
+            var merged = false;
+            var multi = circles.Where(c => c.Multi).ToList();
+            foreach (var a in multi)
+            {
+                foreach (var b in circles)
+                {
+                    if (a.Root != b.Root && Find(a.Root) != Find(b.Root) && SKPoint.Distance(a.C, b.C) < a.R + b.R - 0.5f)
+                    {
+                        Join(a.Root, b.Root);
+                        merged = true;
+                    }
+                }
+            }
+
+            if (!merged)
+            {
+                break;
+            }
+        }
+
+        return at;
+    }
+
+    /// <summary>Sets one group of symbols around its middle; gives the middle and the radius used.</summary>
+    private static (SKPoint Centre, float Radius) Arrange(List<int> g, SKPoint[] truePts, IReadOnlyList<FigurePoint> points, SKPoint[] at, float d)
+    {
+        var cx = g.Average(i => truePts[i].X);
+        var cy = g.Average(i => truePts[i].Y);
+        var centre = new SKPoint(cx, cy);
+        var oneSpot = g.All(i => SKPoint.Distance(truePts[i], centre) < 0.5f);
+        var k = g.Count;
+        if (k <= 6)
+        {
+            // around the middle, in the order of the true spots (or of the record numbers), starting where the first one is
+            var ordered = oneSpot
+                ? g.OrderBy(i => points[i].Number).ThenBy(i => i).ToList()
+                : g.OrderBy(i => Math.Atan2(truePts[i].Y - cy, truePts[i].X - cx)).ThenBy(i => i).ToList();
+            var start = oneSpot ? (k == 2 ? Math.PI : -Math.PI / 2) : Math.Atan2(truePts[ordered[0]].Y - cy, truePts[ordered[0]].X - cx);
+            var radius = k == 2 ? d / 2 : (float)(d / (2 * Math.Sin(Math.PI / k)));
+            for (var j = 0; j < k; j++)
+            {
+                var a = start + 2 * Math.PI * j / k;
+                at[ordered[j]] = new SKPoint(cx + (float)(radius * Math.Cos(a)), cy + (float)(radius * Math.Sin(a)));
+            }
+
+            return (centre, radius);
+        }
+
+        // many: a sunflower spiral, the symbols nearest the middle in the middle; spaced until no two touch
+        var byDistance = g.OrderBy(i => SKPoint.Distance(truePts[i], centre)).ThenBy(i => points[i].Number).ToList();
+        var golden = Math.PI * (3 - Math.Sqrt(5));
+        var c = d / 1.5f;
+        var slots = new SKPoint[k];
+        for (var tries = 0; tries < 30; tries++)
+        {
+            for (var j = 0; j < k; j++)
+            {
+                var r = c * Math.Sqrt(j + 0.5);
+                slots[j] = new SKPoint(cx + (float)(r * Math.Cos(j * golden)), cy + (float)(r * Math.Sin(j * golden)));
+            }
+
+            var closest = float.MaxValue;
+            for (var a = 0; a < k && closest >= d * 0.98f; a++)
+            {
+                for (var b = a + 1; b < k; b++)
+                {
+                    closest = Math.Min(closest, SKPoint.Distance(slots[a], slots[b]));
+                }
+            }
+
+            if (closest >= d * 0.98f)
+            {
+                break;
+            }
+
+            c *= 1.06f;
+        }
+
+        for (var j = 0; j < k; j++)
+        {
+            at[byDistance[j]] = slots[j];
+        }
+
+        return (centre, (float)(c * Math.Sqrt(k - 0.5)));
+    }
 
     // ----- Placing legend, scale, north arrow and inset in the corners -----
 

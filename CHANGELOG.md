@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.6 (3 Dec 2026): removing photos from a field day, names on its map, symbols apart
+
+- **Remove photo...** and **Remove plant...** on the field day screen (also Delete on a photo or in the list of
+  plants, and the right-click menus). ROSA asks first. A photo ROSA copied for the field day leaves ROSA and its file
+  goes to the Recycle Bin; a photo that was in the library before stays there. **Check for new photos** no longer
+  brings removed photos back (library schema 9 remembers them); choosing one again with **Add photos...** does.
+- The field day map writes each plant's name beside its mark (species in italics, "Plant 2" until named), slightly
+  larger.
+- A plant can be added to more than one study. Before, a plant added to any study could never be added again, so
+  opening a field day from **Maps for papers > Add photos > From a field day** for a new figure left only Close to
+  press. The study box now starts with the figure's study, and a line says why the add button is grey when it is.
+- **Maps for papers: Move overlapping symbols apart** (on by default, also for saved figures): records at one spot,
+  or closer than a symbol, are set in a small ring (a spiral when there are many), each with a thin line to its true
+  position, so every record can be seen and counted. Numbers follow their symbols. The caption says so when it
+  happens. The field day map uses it too.
+- English and Spanish. Field guides and tests updated.
+
 ## 0.16.5 (1 Dec 2026): getting photos to the PC with their location
 
 The help said Google Photos was not supported. It is: a download in the browser keeps the location (only its

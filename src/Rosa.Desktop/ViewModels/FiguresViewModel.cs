@@ -513,6 +513,7 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
     {
         _main = main;
         Preview = new PreviewEngine(BuildInput);
+        Preview.Drawn += OnPreviewDrawn;
         Wizard = new FigureWizardViewModel(main, this);
         Import = new TableImportViewModel(this);
         Picker = new LibraryPickerViewModel(main);
@@ -1540,8 +1541,25 @@ public sealed partial class FiguresViewModel : ObservableObject, IFigureCanvas
     public FigureInput? CurrentInput => BuildInput();
 
     public string DefaultCaption => CurrentSpec is { } s
-        ? Rosa.Core.Text.L.X(FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "") + KnownCaption(s))
+        ? Rosa.Core.Text.L.X(FigureData.DefaultCaption(_points, s, TileFetcher.Credit(s.BaseMap)) + (InvasiveMarks(s).Note is { } n ? " " + n + "." : "") + KnownCaption(s) + SpreadCaption(s))
         : "";
+
+    /// <summary>0.16.6: the sentence the caption needs when symbols were moved apart on the map.</summary>
+    private string SpreadCaption(FigureSpec s) =>
+        s.SpreadOverlaps && Preview.Layout?.Spread > 0 ? " Symbols that would overlap are drawn apart, with a thin line to each true position." : "";
+
+    private bool _lastSpread;
+
+    private void OnPreviewDrawn()
+    {
+        var spread = Preview.Layout?.Spread > 0;
+        if (spread != _lastSpread)
+        {
+            _lastSpread = spread;
+            OnPropertyChanged(nameof(DefaultCaption));
+            OnPropertyChanged(nameof(CaptionText));
+        }
+    }
 
     public string CaptionText => string.IsNullOrWhiteSpace(CurrentSpec?.Caption) ? DefaultCaption : CurrentSpec!.Caption!;
 

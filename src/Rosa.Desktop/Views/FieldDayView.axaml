@@ -32,6 +32,13 @@
 
       <!-- notes: offline state, photos without location, what just happened -->
       <StackPanel Grid.Row="1" Spacing="6">
+        <!-- 0.16.6: why Add plants is off -->
+        <Border x:Name="AddHintLine" IsVisible="{Binding HasAddHint}" Classes="card" Padding="10,6">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource IconInfo}" Width="14" Height="14" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding AddHint, Converter={x:Static l:Tr.Ui}}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
+          </StackPanel>
+        </Border>
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
           <PathIcon Data="{StaticResource IconInfo}" Width="14" Height="14" IsVisible="{Binding HasOffline}" VerticalAlignment="Center" />
           <TextBlock x:Name="OfflineLine" Grid.Column="1" Text="{Binding OfflineText, Converter={x:Static l:Tr.Ui}}" Classes="secondary" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -79,6 +86,14 @@
         <Border Classes="card" Padding="6">
           <ListBox x:Name="PlantList" ItemsSource="{Binding Plants}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{l:T 'Plants of the field day'}"
                    Background="Transparent">
+            <ListBox.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="{l:T 'Identify...'}" Command="{Binding OpenIdentifyCommand}" InputGesture="I" />
+                <MenuItem Header="{l:T 'Join with the plant before'}" Command="{Binding JoinWithBeforeCommand}" />
+                <Separator />
+                <MenuItem x:Name="PlantMenuRemove" Header="{l:T 'Remove plant...'}" Command="{Binding RemovePlantCommand}" InputGesture="Delete" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:PlantItem">
                 <StackPanel Spacing="4" AutomationProperties.Name="{Binding AccessibleText, Converter={x:Static l:Tr.Ui}}">
@@ -142,6 +157,13 @@
               </Border>
               <ListBox Grid.Row="2" x:Name="PlantPhotoStrip" ItemsSource="{Binding PlantPhotos}" SelectedItem="{Binding SelectedPhoto}" AutomationProperties.Name="{l:T 'Photos of this plant'}"
                        ScrollViewer.HorizontalScrollBarVisibility="Auto" Background="Transparent">
+                <ListBox.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="{l:T 'Split here'}" Command="{Binding SplitHereCommand}" />
+                    <Separator />
+                    <MenuItem x:Name="PhotoMenuRemove" Header="{l:T 'Remove photo...'}" Command="{Binding RemovePhotoCommand}" InputGesture="Delete" />
+                  </ContextMenu>
+                </ListBox.ContextMenu>
                 <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:FieldPhotoItem">
@@ -159,8 +181,13 @@
               <WrapPanel Grid.Row="3">
                 <Button Classes="cmd" Content="{l:T 'Split here'}" Command="{Binding SplitHereCommand}" Margin="0,0,8,0" MinHeight="30"
                         ToolTip.Tip="{l:T 'This photo and the ones after it are another plant'}" />
-                <Button Classes="cmd" Content="{l:T 'Join with the plant before'}" Command="{Binding JoinWithBeforeCommand}" MinHeight="30"
+                <Button Classes="cmd" Content="{l:T 'Join with the plant before'}" Command="{Binding JoinWithBeforeCommand}" MinHeight="30" Margin="0,0,8,0"
                         ToolTip.Tip="{l:T 'These photos show the same plant as the one before'}" />
+                <!-- 0.16.6: photos added by mistake -->
+                <Button x:Name="FieldRemovePhoto" Classes="cmd" Content="{l:T 'Remove photo...'}" Command="{Binding RemovePhotoCommand}" MinHeight="30" Margin="0,0,8,0"
+                        ToolTip.Tip="{l:T 'This photo leaves the field day (Delete). A copy ROSA made goes to the Recycle Bin; a photo from your library stays there.'}" />
+                <Button x:Name="FieldRemovePlant" Classes="cmd" Content="{l:T 'Remove plant...'}" Command="{Binding RemovePlantCommand}" MinHeight="30"
+                        ToolTip.Tip="{l:T 'All photos of this plant leave the field day (Delete in the list of plants)'}" />
               </WrapPanel>
             </Grid>
           </Border>

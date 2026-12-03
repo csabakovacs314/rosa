@@ -304,7 +304,7 @@ public static class SelfTest
                 balsamPhoto.Species = "Impatiens glandulifera";
                 balsamPhoto.SpeciesSource = Core.Models.SpeciesSource.You;
                 repo.SaveSpecies(new[] { balsamPhoto });
-                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 8)");
+                Check(repo.GetAll().Single(p => p.Id == balsamPhoto.Id).Species == "Impatiens glandulifera", "species of a photo saved and read back (library schema 9)");
                 var copy = PlantNetPictures.Prepare(balsamPhoto.FilePath);
                 using var ms = new MemoryStream(copy.Jpeg);
                 var dirs = MetadataExtractor.ImageMetadataReader.ReadMetadata(ms);

@@ -791,9 +791,13 @@ public partial class MainWindow : Window, IUiServices
     /// <summary>For tests: the last question's text.</summary>
     public static string? LastConfirmMessage { get; private set; }
 
+    /// <summary>For tests: the last question's title.</summary>
+    public static string? LastConfirmTitle { get; private set; }
+
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancel")
     {
         LastConfirmMessage = message;
+        LastConfirmTitle = title;
         if (ConfirmAnswer is { } answer)
         {
             return answer(title);

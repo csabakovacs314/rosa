@@ -7,7 +7,9 @@ using Rosa.Core.Field;
 using Rosa.Core.Figures;
 using Rosa.Core.Models;
 using Rosa.Core.Species;
+using Rosa.Core.Storage;
 using Rosa.Desktop.Figures;
+using Rosa.Desktop.Services;
 
 namespace Rosa.Desktop.ViewModels;
 
@@ -317,12 +319,12 @@ public sealed partial class FieldDayViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedTitle), nameof(CanSplit), nameof(CanJoin))]
     [NotifyCanExecuteChangedFor(nameof(UseCommand), nameof(UncertainCommand), nameof(SameAsBeforeCommand), nameof(SkipCommand), nameof(IdentifyCommand),
-        nameof(JoinWithBeforeCommand), nameof(SplitHereCommand), nameof(OpenIdentifyCommand))]
+        nameof(JoinWithBeforeCommand), nameof(SplitHereCommand), nameof(OpenIdentifyCommand), nameof(RemovePlantCommand))]
     private PlantItem? _selected;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBigPhoto), nameof(BigPhoto), nameof(BigPictureName), nameof(CanSplit))]
-    [NotifyCanExecuteChangedFor(nameof(SplitHereCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SplitHereCommand), nameof(RemovePhotoCommand))]
     private FieldPhotoItem? _selectedPhoto;
 
     [ObservableProperty]
@@ -366,9 +368,25 @@ public sealed partial class FieldDayViewModel : ObservableObject
     private string _offlineText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(AddText))]
+    [NotifyPropertyChangedFor(nameof(AddText), nameof(AddHint), nameof(HasAddHint))]
     [NotifyCanExecuteChangedFor(nameof(AddToStudyCommand))]
     private Study? _study;
+
+    /// <summary>0.16.6: photos that records of the chosen study came from, so a plant is added once per study (and can go to another study too).</summary>
+    private HashSet<long> _inStudy = new();
+
+    partial void OnStudyChanged(Study? value) => RefreshInStudy(value);
+
+    private void RefreshInStudy(Study? value)
+    {
+        _inStudy = value == null ? new HashSet<long>() : _main.Repository.GetRecords(value.Id).Where(r => r.PhotoId != null).Select(r => r.PhotoId!.Value).ToHashSet();
+        OnPropertyChanged(nameof(AddText));
+        OnPropertyChanged(nameof(AddHint));
+        OnPropertyChanged(nameof(HasAddHint));
+        AddToStudyCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool InStudy(PlantItem p) => p.Photos.Any(x => _inStudy.Contains(x.Photo.Id));
 
     [ObservableProperty]
     private bool _isChecking;
@@ -452,8 +470,11 @@ public sealed partial class FieldDayViewModel : ObservableObject
         $"{Plants.Count} {(Plants.Count == 1 ? "plant" : "plants")} at {Plants.Select(p => p.Stop).Distinct().Count()} {(Plants.Select(p => p.Stop).Distinct().Count() == 1 ? "stop" : "stops")} · " +
         $"{Named} named, {Waiting} without a name · from {d.SourceLabel}";
 
-    /// <summary>Plants that can become records: named, not set aside, with a location, not added yet.</summary>
-    private List<PlantItem> Addable => Plants.Where(p => p.IsNamed && !p.IsAdded && p.HasLocation).ToList();
+    /// <summary>
+    /// Plants that can become records of the chosen study: named, not set aside, with a location, not in that study yet
+    /// (0.16.6: before, a plant added to any study could never go to another one, so a new figure got nothing).
+    /// </summary>
+    private List<PlantItem> Addable => Plants.Where(p => p.IsNamed && p.HasLocation && !InStudy(p)).ToList();
 
     public string AddText
     {
@@ -463,6 +484,38 @@ public sealed partial class FieldDayViewModel : ObservableObject
             return n == 0 ? "Add named plants to a study" : n == 1 ? "Add 1 plant to the study" : $"Add {n} plants to the study";
         }
     }
+
+    /// <summary>Why nothing can be added, when that is so (the button alone only went grey).</summary>
+    public string AddHint
+    {
+        get
+        {
+            if (Day == null || Plants.Count == 0 || Addable.Count > 0)
+            {
+                return "";
+            }
+
+            if (Study == null)
+            {
+                return "Choose a study at the top to add the named plants to.";
+            }
+
+            var named = Plants.Where(p => p.IsNamed).ToList();
+            if (named.Count == 0)
+            {
+                return "Only named plants become records: give a plant its name first (Use, or a Pl@ntNet suggestion).";
+            }
+
+            if (named.All(InStudy))
+            {
+                return $"All named plants are in \"{Study.Name}\" already. Choose another study at the top to add them there too, or name the other plants.";
+            }
+
+            return "The named plants have no location, so they cannot be put on a map. Place them with Find locations, or a GPX track.";
+        }
+    }
+
+    public bool HasAddHint => AddHint.Length > 0;
 
     public Func<string?, CancellationToken, Task<IEnumerable<object>>> SpeciesPopulator => async (text, ct) =>
     {
@@ -492,7 +545,10 @@ public sealed partial class FieldDayViewModel : ObservableObject
             Studies.Add(s);
         }
 
-        Study = Studies.FirstOrDefault(s => s.Id == _main.Settings.FigureStudyId) ?? Studies.FirstOrDefault();
+        // 0.16.6: opened from Maps for papers, the plants go to the study of the figure on screen
+        var figureStudy = _main.IsFiguresOpen ? _main.Figures.CurrentStudy?.Id : null;
+        Study = Studies.FirstOrDefault(s => s.Id == (figureStudy ?? _main.Settings.FigureStudyId)) ?? Studies.FirstOrDefault();
+        RefreshInStudy(Study);   // also when the same study is chosen again: its records may have changed
         Build();
         LoadKnown();
         ShowNearby();
@@ -581,6 +637,8 @@ public sealed partial class FieldDayViewModel : ObservableObject
         OnPropertyChanged(nameof(Waiting));
         OnPropertyChanged(nameof(SubText));
         OnPropertyChanged(nameof(AddText));
+        OnPropertyChanged(nameof(AddHint));
+        OnPropertyChanged(nameof(HasAddHint));
         OnPropertyChanged(nameof(Unlocated));
         OnPropertyChanged(nameof(HasUnlocated));
         OnPropertyChanged(nameof(UnlocatedText));
@@ -1135,6 +1193,83 @@ public sealed partial class FieldDayViewModel : ObservableObject
         Note = $"Joined: plant {Selected?.Index} has {Selected?.Photos.Count} photos now.";
     }
 
+    // ----- removing photos added by mistake (0.16.6) -----
+
+    private bool CanRemovePhoto => SelectedPhoto != null && Day != null;
+
+    /// <summary>Remove photo...: the selected photo leaves this field day (Delete on the photos of the plant).</summary>
+    [RelayCommand(CanExecute = nameof(CanRemovePhoto))]
+    private async Task RemovePhotoAsync()
+    {
+        if (SelectedPhoto is { } photo && Selected is { } plant)
+        {
+            await RemoveFromDayAsync(new[] { photo }, plant.Photos.Count == 1 ? plant : null);
+        }
+    }
+
+    /// <summary>Remove plant...: all the photos of the selected plant leave this field day (Delete in the list of plants).</summary>
+    [RelayCommand(CanExecute = nameof(HasSelected))]
+    private async Task RemovePlantAsync()
+    {
+        if (Selected is { } plant)
+        {
+            await RemoveFromDayAsync(plant.Photos, plant);
+        }
+    }
+
+    /// <summary>
+    /// Photos leave the field day. A photo ROSA copied for this field day (its file is in the day's folder) also leaves ROSA,
+    /// and its file goes to the Recycle Bin; a photo that was in the library before stays there. Check for new photos does
+    /// not bring them back; Add photos... does, when they are chosen again. Records already added to a study stay.
+    /// </summary>
+    public async Task<bool> RemoveFromDayAsync(IReadOnlyList<FieldPhotoItem> photos, PlantItem? wholePlant)
+    {
+        if (Day is not { } day || photos.Count == 0)
+        {
+            return false;
+        }
+
+        var folder = day.Folder.Length > 0 ? Path.GetFullPath(day.Folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar : null;
+        // a copy is only deleted when no other field day uses the same photo
+        var elsewhere = _main.Repository.GetFieldDays().Where(d => d.Id != day.Id)
+            .SelectMany(d => _main.Repository.GetFieldPhotos(d.Id)).Select(p => p.PhotoId).ToHashSet();
+        var copies = folder == null ? new List<FieldPhotoItem>() : photos.Where(p =>
+            p.Photo.Record.FilePath is { Length: > 0 } f && Path.GetFullPath(f).StartsWith(folder, StringComparison.OrdinalIgnoreCase) && !elsewhere.Contains(p.Photo.Id)).ToList();
+        var kept = photos.Count - copies.Count;
+        var one = photos.Count == 1;
+        var title = wholePlant != null && !one
+            ? $"Remove {wholePlant.Title} from this field day?"
+            : $"Remove the photo {photos[0].FileName} from this field day?";
+        var what = (copies.Count, kept) switch
+        {
+            (1, 0) when one => "ROSA copied it for this field day: it leaves ROSA, and its file goes to the Recycle Bin.",
+            (0, 1) => "It was in the library before and stays there; only this field day forgets it.",
+            (_, 0) => $"ROSA copied the {copies.Count} photos for this field day: they leave ROSA, and their files go to the Recycle Bin.",
+            (0, _) => $"The {kept} photos were in the library before and stay there; only this field day forgets them.",
+            _ => $"{copies.Count} copied for this field day leave ROSA (their files go to the Recycle Bin); {kept} that were in the library before stay there.",
+        };
+        var message = what + (wholePlant is { IsAdded: true } ? "\n" + "Records already added to a study stay." : "") + "\n" +
+                      (one ? "Check for new photos will not bring it back." : "Check for new photos will not bring them back.") +
+                      " " + "The photos on the phone or in Google Drive are not touched.";
+        if (!await _main.Ui.ConfirmAsync(title, message, "Remove"))
+        {
+            return false;
+        }
+
+        var at = Selected != null ? Plants.IndexOf(Selected) : 0;
+        var keepPlant = wholePlant == null ? Selected?.Plant : null;
+        _main.Repository.RemoveFieldPhotos(day.Id, photos.Select(p => (p.Photo.Id, PhotoRepository.LeftOutKey(p.Photo.Record.Sha256, p.Photo.Record.FilePath))).ToList());
+        _main.RemovePhotosQuietly(copies.Select(p => p.Photo.Id).ToList());
+        var left = copies.Count == 0 ? new List<string>() : await Task.Run(() => RecycleBin.Send(copies.Select(p => p.Photo.Record.FilePath)));
+        Build();
+        Selected = keepPlant is { } k && Plants.FirstOrDefault(p => p.Plant == k) is { } same ? same
+            : Plants.Count == 0 ? null : Plants[Math.Clamp(at, 0, Plants.Count - 1)];
+        RenderMap();
+        Note = (one ? $"Removed {photos[0].FileName} from the field day." : $"Removed {photos.Count} photos from the field day.") +
+               (left.Count > 0 ? " Some files are in use and stay: " + string.Join(", ", left.Select(Path.GetFileName)) + "." : "");
+        return true;
+    }
+
     // ----- records -----
 
     private bool CanAdd => Study != null && Addable.Count > 0;
@@ -1172,6 +1307,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
         }
 
         _main.Repository.SaveRecords(records);
+        _inStudy.UnionWith(records.Where(r => r.PhotoId != null).Select(r => r.PhotoId!.Value));
         foreach (var p in plants)
         {
             p.State.StudyId = study.Id;
@@ -1188,7 +1324,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
         Counts();
         RenderMap();
         var unnamed = Plants.Count(p => p.NoName);
-        var noPlace = Plants.Count(p => p.IsNamed && !p.IsAdded && !p.HasLocation);
+        var noPlace = Plants.Count(p => p.IsNamed && !InStudy(p) && !p.HasLocation);
         var left = new List<string>();
         if (unnamed > 0)
         {
@@ -1234,11 +1370,12 @@ public sealed partial class FieldDayViewModel : ObservableObject
         try
         {
             var have = _main.Repository.GetFieldPhotos(day.Id).Select(p => p.PhotoId).ToHashSet();
+            var leftOut = _main.Repository.GetFieldLeftOut(day.Id);
             List<PhotoItemViewModel> added;
             if (day.SourceKind == FieldSourceKind.Library)
             {
                 var f = day.Filter;
-                added = _main.AllPhotos.Where(p => !have.Contains(p.Id) && p.Record.TakenLocal != null && p.Record.Source != SourceKind.ScreenshotOrGraphic &&
+                added = _main.AllPhotos.Where(p => !have.Contains(p.Id) && !leftOut.Contains(PhotoRepository.LeftOutKey(p.Record.Sha256, p.Record.FilePath)) && p.Record.TakenLocal != null && p.Record.Source != SourceKind.ScreenshotOrGraphic &&
                                                    f.InDates(p.Record.TakenLocal) && (f.Area is not { } a || !p.HasLocation || a.Contains(p.Record.Latitude!.Value, p.Record.Longitude!.Value)))
                     .ToList();
             }
@@ -1259,6 +1396,8 @@ public sealed partial class FieldDayViewModel : ObservableObject
                     var list = reader.List();
                     var r = FieldScanner.Select(reader, list, day.Filter, sha => bySha.TryGetValue(sha, out var id) ? id : null);
                     r.Chosen.RemoveAll(c => c.ExistingPhotoId is { } id && have.Contains(id));
+                    // 0.16.6: photos removed from this field day by hand stay out
+                    r.Chosen.RemoveAll(c => c.Sha256 is { } sha && leftOut.Contains(sha));
                     return (r, r.ToCopy.Any() ? FieldScanner.Copy(reader, r, folder) : new List<string>());
                 });
                 if (made.Count > 0)
@@ -1270,7 +1409,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
                     }
                 }
 
-                added = _owner.PhotosOf(result).Where(p => !have.Contains(p.Id)).ToList();
+                added = _owner.PhotosOf(result).Where(p => !have.Contains(p.Id) && !leftOut.Contains(PhotoRepository.LeftOutKey(p.Record.Sha256, p.Record.FilePath))).ToList();
             }
 
             day.LastScanUtc = DateTime.UtcNow;
@@ -1380,6 +1519,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
             var wanted = shas.ToHashSet(StringComparer.OrdinalIgnoreCase);
             var added = _main.AllPhotos.Where(p => wanted.Contains(p.Record.Sha256 ?? "") && !have.Contains(p.Id))
                 .GroupBy(p => p.Record.Sha256).Select(g => g.First()).ToList();
+            _main.Repository.ForgetFieldLeftOut(day.Id, added.Select(p => PhotoRepository.LeftOutKey(p.Record.Sha256, p.Record.FilePath)));
             _main.Repository.SaveFieldDay(day);
             if (added.Count == 0)
             {
@@ -1507,7 +1647,7 @@ public sealed partial class FieldDayViewModel : ObservableObject
         var spec = new FigureSpec
         {
             WidthCm = 16, HeightCm = 10.5, BaseMap = baseMap, Legend = false, ScaleBar = true, NorthArrow = false, Inset = false, Frame = false,
-            PlaceLabels = baseMap == BaseMapKind.Plain, MarkerSizePt = 8, FontSizePt = 8, AutoArea = false,
+            PlaceLabels = baseMap == BaseMapKind.Plain, MarkerSizePt = 10, FontSizePt = 12, AutoArea = false,
         };
         if (onPlant && sel?.Centre is { } c)
         {
@@ -1532,7 +1672,9 @@ public sealed partial class FieldDayViewModel : ObservableObject
             var g = p == sel ? "This plant" : p.IsNamed ? "Named" : "No name yet";
             return new FigurePoint(p.Index, g, lat, lon, p.Start, null, "", null, null, p.Plant);
         }).OrderBy(p => p.Group == "This plant" ? 1 : 0).ToList();
-        return new FigureInput { Spec = spec, Groups = groups, Points = points };
+        // 0.16.6: each plant's name beside its mark (species in italics, "Plant 2" for one without a name yet)
+        var labels = located.ToDictionary(p => p.Index, p => (p.Title, p.IsItalic));
+        return new FigureInput { Spec = spec, Groups = groups, Points = points, PointLabels = labels };
     }
 
     private void RenderMap(int delayMs = 0)

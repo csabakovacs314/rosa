@@ -123,11 +123,16 @@ What happens:
 ## 4. The field day screen: name the plants
 
 **Left: the plants** in the order you took them, under their stops.
-**Middle: the map**: grey circle = not named yet, green square = named, orange triangle = this plant.
+**Middle: the map**: grey circle = not named yet, green square = named, orange triangle = this plant. Each plant
+has its name beside it ("Plant 2" until it is named).
 **Whole day / this plant** switches between the day and 300 m around the plant.
 
 **The photos of the plant**, each with the organ it shows (leaf, flower, fruit, bark, or auto for a whole
 plant). Setting the organ helps Pl@ntNet. Use **Split here** or **Join with the plant before** when the grouping is wrong.
+A photo that does not belong to the field day: select it and press **Delete** (or **Remove photo...**); a whole plant:
+**Remove plant...**, or Delete in the list of plants. ROSA asks first. A photo ROSA copied for the field day leaves
+ROSA and its file goes to the Recycle Bin; a photo that was in your library before stays there. **Check for new
+photos** does not bring it back; **Add photos...** does, if you choose it again.
 
 **The identification helper** (right). It gives suggestions only, and you decide:
 - **Ask Pl@ntNet (all photos of this plant)**: up to 5 photos in one request, with Pl@ntNet's score in percent
@@ -182,7 +187,9 @@ answers after three letters):
 
 **Add N plants to the study** (top right, with the study box beside it) makes one record per named plant that has
 a location. Each record keeps the recorder, "cf." for best guesses, *how the name was found* (for example
-"Pl@ntNet 87 %, checked" or "Seen here before") and the field day's name. Plants already added are not added twice.
+"Pl@ntNet 87 %, checked" or "Seen here before") and the field day's name. A plant is added once to each study: to
+put the same plants on a new figure, choose its study in the box. Opened from **Maps for papers** (Add photos >
+From a field day), the box starts with the figure's study. When the button is grey, a line under it says why.
 
 ---
 
@@ -192,6 +199,8 @@ Open the study in **Maps for papers** (Ctrl+4):
 - **Name the species...** for any group that is not a valid plant name yet.
 - **Get published records (GBIF)**: what was already known, as grey dots, and the distance from each of your
   records to the nearest published one. "Not in GBIF" is not the same as new.
+- **Move overlapping symbols apart** (on by default): records at one spot, or closer than a symbol, sit in a small
+  ring with a thin line to each true position, so every record can be seen and counted; the caption says so.
 - **Over time**: a year slider and Play. Save as an animated GIF or an MP4 video.
 - **Monitoring**: present, treated or no longer found for each record, and revisits of the same stand.
 - **Save**: the figure (PNG, PDF, SVG, or copied for Word and Google Docs), Excel and Darwin Core (with
@@ -240,6 +249,8 @@ will happen. Your photo files elsewhere are never deleted there.
 | "The species recorded nearby need a location" | No photo of the field day has a location yet, so GBIF cannot be asked. It is not an internet problem. |
 | The zip is not picked up | Wait until the browser shows the download as finished, or use **Choose the zip myself...** |
 | Two plants are joined, or one plant is split | **Split here** / **Join with the plant before**. |
+| A photo from another day or place came in | Select it and press **Delete** (**Remove photo...**). |
+| **Add named plants to a study** is grey | The line under the top bar says why: no plant is named yet, or the named ones are in that study already (choose another study for a new figure). |
 | "Plant recognition needs your own free Pl@ntNet key" | Settings > Licence and online services. |
 | Pl@ntNet's daily limit is reached | It resets the next day. The other helper sources still work. |
 | Wrong day or area chosen | **Change source**, or **Cancel** (Esc) before **Copy and scan**: nothing has changed yet. Afterwards, **Delete...** (or **Delete field day...** on its screen) removes the field day and the photos copied for it; the copies go to the Recycle Bin. Records in studies stay. |
